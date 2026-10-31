@@ -66,7 +66,6 @@ function Workspace({
         presentation,
         activeSlideIndex,
         selectedObjectId,
-        setSelectedObjectId,
         containerRef,
         onPresentationChange
     );
@@ -99,11 +98,14 @@ function Workspace({
     // Множественное выделение — при зажатом Shift + клик добавляет/убирает объект из выделения
     const handleObjectClick = (objectId: string, shiftKey: boolean) => {
         setSelectedObjectId((prevent) => {
-            if (shiftKey) {
-                const result = prevent.includes(objectId) ? prevent.filter((id) => id !== objectId) : [...prevent, objectId];
-                return result
+            if (!shiftKey) {
+                return [objectId];
             }
-            return [objectId];
+            if (prevent.includes(objectId)) {
+                return prevent.filter((id) => id !== objectId);
+            } else {
+                return [...prevent, objectId];
+            }
         });
     };
     // Клик на пустое место снимает выделение

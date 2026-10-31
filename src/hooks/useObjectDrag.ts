@@ -13,7 +13,6 @@ export function useObjectDrag(
     presentation: Presentation,
     activeSlideIndex: number,
     selectedObjectId: string[],
-    setSelectedObjectId: React.Dispatch<React.SetStateAction<string[]>>,
     containerRef: React.RefObject<HTMLDivElement | null>,
     onPresentationChange: (presentation: Presentation) => void) {
 
@@ -34,7 +33,6 @@ export function useObjectDrag(
             } else {
                 currentSelected = [objectId];
             }
-            setSelectedObjectId(currentSelected);
         }
     
         const rectCoordinate = containerRef.current?.getBoundingClientRect();

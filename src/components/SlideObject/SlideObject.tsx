@@ -89,8 +89,7 @@ function SlideObjectView({
                 value={draftText}
                 style={inputStyle}
                 onChange={(event) => setDraftText(event.target.value)}
-                onMouseDown={(event) => event.stopPropagation()}
-                onClick={(event) => event.stopPropagation()}
+                
                 onKeyDown={(event) => {
                     if (event.key === 'Escape') {
                         event.preventDefault();
@@ -160,9 +159,10 @@ function SlideObjectView({
                         left: `${object.x + object.width - 5}px`,
                         top: `${object.y + object.height - 5}px`
                     }}
-                    onMouseDown={(event) =>
+                    onMouseDown={(event) => {
+                        event.stopPropagation()
                         onResizeMouseDown?.(event, object)
-                    }
+                    }}
                 />
             )}
         </>
