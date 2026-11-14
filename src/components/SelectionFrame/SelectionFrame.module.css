@@ -1,0 +1,28 @@
+.selectionFrame {
+    position: absolute;
+    border: 1px solid #5af560;
+    box-sizing: border-box;
+    pointer-events: none;
+    z-index: 100;
+}
+
+.selectionFrame {
+    position: absolute;
+    border: 1px solid #5af560;
+    box-sizing: border-box;
+    pointer-events: none;
+    z-index: 100;
+}
+
+.resizeHandle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    right: -3px;
+    bottom: -3px;
+    background: white;
+    border: 1px solid #5af560;
+    box-sizing: border-box;
+    cursor: nwse-resize;
+    pointer-events: auto;
+}

@@ -1,0 +1,271 @@
+.selectFont {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 200px;
+    height: 25px;
+    box-sizing: border-box;
+    padding: 0 32px 0 10px;
+    font: 400 13px / 16px "EuclidCircularA-Light", sans-serif;
+    color: #333;
+    background-color: transparent;
+    border: 1px solid #E5E5E5;
+    border-radius: 5px;
+    outline: none;
+    cursor: pointer;
+    background-repeat: no-repeat;
+    background-position: right 3px center;
+    scrollbar-width: none;
+    overflow-y: auto;  
+    overflow-x: hidden; 
+    margin-left: 15px;
+}
+
+.selectFont:hover {
+    border-color: #c9d4e3;
+}
+
+.selectFont:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.selectFont option {
+    background-color: #fff;
+    color: #333;
+    font-size: 13px;
+    padding: 6px 10px;
+}
+
+
+.container {
+    position: relative;
+    width: 100%;
+}
+
+.arrow {
+    font-size: 18px;
+    color: #777;
+}
+
+.fontWindow {
+    position: absolute;
+    z-index: 1000;
+    right: calc(100% + 12px);
+    top: 0;
+    width: 240px;
+    height: 400px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    background: #ffffff;
+    border: 1px solid #e5e5e5;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+}
+
+.fontHeader {
+    height: 40px;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    box-sizing: border-box;
+    font-size: 12px;
+    font-weight: 600;
+    color: #252525;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.closeButton {
+    border: none;
+    background: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #777777;
+}
+
+.closeButton::after {
+    background-image: url('../../assets/images/Close.svg');
+}
+
+.searchContainer {
+    padding: 8px;
+    box-sizing: border-box;
+}
+
+.searchInput {
+    width: 100%;
+    height: 25px;
+    padding: 0 9px;
+    box-sizing: border-box;
+    border: 1px solid #dddddd;
+    border-radius: 6px;
+    outline: none;
+    font-size: 12px;
+    color: #333333;
+}
+
+.searchInput:focus {
+    border-color: #5689ed;
+}
+
+.fontList {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+    padding: 0 8px 8px;
+}
+
+.fontItem {
+    width: 100%;
+    min-height: 35px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fontItem:hover {
+    background: #f3f5f8;
+}
+
+.activeFont {
+    background: #edf3ff;
+}
+
+.fontInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.fontName {
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    color: #777777;
+}
+
+.fontPreview {
+    font-size: 18px;
+    color: #222222;
+}
+
+.empty {
+    padding: 20px 5px;
+    text-align: center;
+    font-size: 12px;
+    color: #888888;
+}
+
+.check {
+    font-size: 14px;
+    color: #777777;
+}
+
+
+.container {
+    position: relative;
+    width: 100%;
+}
+
+.fontWindow {
+    position: absolute;
+    z-index: 1000;
+    right: calc(100% + 12px);
+    top: 0;
+    width: 240px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+}
+
+.fontHeader {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    border-bottom: 1px solid #eee;
+    font-size: 13px;
+    color: #252525;
+}
+
+.colorContent {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 12px;
+}
+
+.colorValue {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 34px;
+}
+
+.colorPreview {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+.hexInput {
+    width: 100%;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid #e5e5e5;
+    border-radius: 5px;
+    outline: none;
+    font: 13px "EuclidCircularA-Light", sans-serif;
+    color: #333;
+}
+
+.hexInput:focus {
+    border-color: #5689ed;
+}
+
+.paletteTitle {
+    font-size: 12px;
+    color: #777;
+}
+
+.colorPalette {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 9px;
+}
+
+.colorItem {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid #e5e5e5;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.colorItem:hover {
+    transform: scale(1.08);
+}
+
+.selectedColor {
+    outline: 2px solid #5689ed;
+    outline-offset: 2px;
+}
+

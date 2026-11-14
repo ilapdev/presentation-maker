@@ -1,6 +1,13 @@
 import type { Slide } from '../types/slide.js';
-import type { TextObject, ImageObject } from '../types/objects.js';
+import type { TextObject, ImageObject, SlideObject } from '../types/objects.js';
 import  { generateId } from '../functions/generateId.js';
+
+type SelectionBounds = {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+};
 
 function addTextObject(
     slide: Slide,
@@ -11,7 +18,9 @@ function addTextObject(
     height: number,
     fontFamily: string,
     fontSize: number,
-    fontColor: string
+    fontColor: string,
+    fontWeight: TextObject['fontWeight'] = 400,
+    textAlign: TextObject['textAlign'] = 'left'
 ): Slide {
     const objectText: TextObject = {
         id: generateId(),
@@ -22,7 +31,9 @@ function addTextObject(
         height: height,
         fontFamily: fontFamily,
         fontSize: fontSize,
-        fontColor: fontColor
+        fontColor: fontColor,
+        fontWeight: fontWeight,
+        textAlign: textAlign
     }
     
     return {
@@ -98,6 +109,48 @@ function resizeObject(
     }
 }
 
+
+
+function resizeSelectedObjects(
+    slide: Slide,
+    selectedIds: string[],
+    startBounds: SelectionBounds,
+    newWidth: number,
+    newHeight: number
+): Slide {
+    const scaleX = newWidth / startBounds.width;
+    const scaleY = newHeight / startBounds.height;
+
+    return {
+        ...slide,
+        objects: slide.objects.map((object: SlideObject) => {
+            if (!selectedIds.includes(object.id)) {
+                return object;
+            }
+
+            const newObject = {
+                ...object,
+                x: startBounds.x + (object.x - startBounds.x) * scaleX,
+                y: startBounds.y + (object.y - startBounds.y) * scaleY,
+                width: Math.max(30, object.width * scaleX),
+                height: Math.max(30, object.height * scaleY)
+            };
+
+            if (newObject.type === 'text') {
+                return {
+                    ...newObject,
+                    fontSize: Math.max(
+                        1,
+                        newObject.fontSize * scaleY
+                    )
+                };
+            }
+
+            return newObject;
+        })
+    };
+}
+
 function updateTextObjectStyle(
     slide: Slide,
     id: string,
@@ -147,6 +200,7 @@ export {
     removeObject,
     moveObject,
     resizeObject,
+    resizeSelectedObjects,
     updateTextObjectStyle,
     updateTextObjectContent
 };

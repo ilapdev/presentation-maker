@@ -10,6 +10,20 @@
     overflow: hidden;
 }
 
+.templatePanel {
+    position: absolute;
+    top: 0;
+    left: 210px;
+    width: 280px;
+    height: 100%;
+    background: #ffffff;
+    border-right: 1px solid #E5E5E5;
+    box-shadow: 4px 0 16px rgba(0, 0, 0, 0.08);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+}
+
 .titleSection {
     display: flex;
     flex-direction: column;
@@ -29,19 +43,6 @@
     border-top: solid #E5E5E5 1px;
 }
 
-.slideItem {
-    width: 184px;                    
-    height: 99px;                  
-    display: flex;
-    flex-direction: row;      
-    gap: 12px;
-    box-sizing: border-box;
-    background-color: #ffffff;
-    border-radius: 8px;
-    cursor: pointer;
-    padding: 8px 8px 8px 8px;
-    margin-left: 13px;
-}
 
 .slideItem p {
     text-align: center;
@@ -80,4 +81,69 @@
     background-color: rgba(13, 153, 255, 0.1); 
     border-radius: 5px;
     box-shadow: 0 0 0 1px rgba(13, 153, 255, 0.2);
+}
+
+.slideItem {
+    width: 184px;
+    height: 99px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: row;
+    gap: 12px;
+    box-sizing: border-box;
+    background-color: #ffffff;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    cursor: grab;
+    padding: 8px;
+    margin-left: 13px;
+
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        box-shadow 180ms ease,
+        transform 220ms ease;
+}
+
+.selected {
+    background-color: rgba(13, 153, 255, 0.08);
+    border-color: rgba(13, 153, 255, 0.25);
+    border-radius: 6px;
+}
+
+.dragging {
+    opacity: 1;
+    background-color: #F8FCFF;
+    border: 1px solid #8CCAFF;
+    border-radius: 8px;
+
+    box-shadow:
+        0 8px 24px rgba(40, 90, 140, 0.18),
+        0 0 0 3px rgba(13, 153, 255, 0.08);
+
+    transform: scale(1.025);
+    cursor: grabbing;
+    z-index: 200;
+    pointer-events: none;
+}
+
+.dragPlaceholder {
+    width: 184px;
+    height: 99px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+
+    margin-left: 13px;
+    padding: 8px;
+
+    border: 1px dashed #91C9F5;
+    border-radius: 8px;
+    background-color: #F2F8FE;
+}
+
+.dragTarget {
+    background-color: #EDF7FF;
+    border: 1px solid #A8D5FA;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px rgba(13, 153, 255, 0.08);
 }

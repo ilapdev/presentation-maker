@@ -9,6 +9,8 @@ import { dispatch } from '../../editor';
 import { useObjectResize } from '../../hooks/useObjectResize';
 import { useObjectDrag } from '../../hooks/useObjectDrag';
 import { updateTextObjectContent } from '../../functions/objects';
+import TemplatePanel from '../TemplatePanel/TemplatePanel';
+import { slideTemplates, type SlideTemplate } from '../../data/slideTemplates';
 
 type WorkspaceProps = {
     presentation: Presentation
@@ -30,6 +32,10 @@ type WorkspaceProps = {
     canRedo: boolean
     onUndo: () => void
     onRedo: () => void
+    slideTemplates: SlideTemplate[];
+    onAddSlideFromTemplate: (template: SlideTemplate) => void;
+    isTemplatePanelOpen: boolean;
+    onCloseTemplatePanel: () => void;
 }
 
 function Workspace({
@@ -49,7 +55,10 @@ function Workspace({
     backgroundGradientChange,
     addTextToCurrentSlide,
     canUndo, canRedo,
-    onUndo, onRedo
+    onUndo, onRedo,
+    onAddSlideFromTemplate,
+    onCloseTemplatePanel,
+    isTemplatePanelOpen
 }: WorkspaceProps) {
     // Состояние выделенных объектов хранить в useState<string[]> внутри компонента рабочей области
     const [selectedObjectId, setSelectedObjectId] = useState<string[]>([]);
@@ -57,17 +66,27 @@ function Workspace({
     const containerRef = useRef<HTMLDivElement | null>(null);
     const slides = presentation.slides ?? [];
     const slideCurrent = slides[activeSlideIndex];
+    const [zoom, setZoom] = useState(108);
+    const canvasRef = useRef<HTMLDivElement | null>(null);  
 
     const { handleResizeMouseDown } = useObjectResize(
-        activeSlideIndex, onPresentationChange
-    );
-
-    const { handleDragMouseDown } = useObjectDrag(
-        presentation,
+        slideCurrent!,
         activeSlideIndex,
         selectedObjectId,
         containerRef,
         onPresentationChange
+    );
+
+    const {
+        handleDragMouseDown,
+        shouldIgnoreClick
+    } = useObjectDrag(
+        presentation,
+        activeSlideIndex,
+        selectedObjectId,
+        containerRef,
+        onPresentationChange,
+        setSelectedObjectId
     );
 
     useEffect(() => {
@@ -164,29 +183,101 @@ function Workspace({
         }
     }
 
+
+    const handleSelectTemplate = (template: SlideTemplate) => {
+        onAddSlideFromTemplate(template);
+        onCloseTemplatePanel();
+    };
+
+    useEffect(() => {
+        const canvas = canvasRef.current;
+
+        if (!canvas) return;
+
+        const handleWheel = (event: WheelEvent) => {
+            if (!event.ctrlKey) return;
+
+            event.preventDefault();
+
+            setZoom((prev) => {
+                const step = 5;
+                const next = event.deltaY < 0
+                    ? prev + step
+                    : prev - step;
+
+                return Math.min(200, Math.max(25, next));
+            });
+        };
+
+        canvas.addEventListener('wheel', handleWheel, {
+            passive: false
+        });
+
+        return () => {
+            canvas.removeEventListener('wheel', handleWheel);
+        };
+    }, []);
+    
     if (!slideCurrent) return null;
     return (
         <div  className={styles.container}>
-            <div className={styles.containerMain}> 
-                <SlidePreview
-                    ref={containerRef}
-                    size='large'
-                    slide={slideCurrent}
-                    selectedObjectId={selectedObjectId}
-                    onObjectClick={handleObjectClick}
-                    onEmptyFonClick={handleEmptyFonClick}
-                    onObjectMouseDown={handleDragMouseDown} 
-                    onObjectResizeMouseDown={handleResizeMouseDown} 
-                    onTextChange={handleTextChange}
-                />
-                <ToolbarModal 
+            <div className={styles.containerMain}>
+                <div
+                    ref={canvasRef}
+                    className={styles.canvasViewport}
+                >
+                    <div
+                        className={styles.canvasScaled}
+                        style={{
+                            width: `${960 * zoom / 100}px`,
+                            height: `${540 * zoom / 100}px`
+                        }}
+                    >
+                        <div
+                            style={{
+                                width: '960px',
+                                height: '540px',
+                                transform: `scale(${zoom / 100})`,
+                                transformOrigin: 'top left'
+                            }}
+                        >
+                        <SlidePreview
+                            ref={containerRef}
+                            size="large"
+                            slide={slideCurrent}
+                            selectedObjectId={selectedObjectId}
+                            onObjectClick={(objectId, shiftKey) => {
+                                if (shouldIgnoreClick()) return;
+                                handleObjectClick(objectId, shiftKey);
+                            }}
+                            onEmptyFonClick={handleEmptyFonClick}
+                            onObjectMouseDown={handleDragMouseDown}
+                            onResizeMouseDown={handleResizeMouseDown}
+                            onTextChange={handleTextChange}
+                            
+                        />
+                        </div>
+                        
+                    </div>
+                </div>
+
+                <ToolbarModal
                     onSavePdf={handleExportPdf}
                     onAddImage={onAddImage}
                     addTextToCurrentSlide={addTextToCurrentSlide}
                     canUndo={canUndo}
                     canRedo={canRedo}
                     onUndo={onUndo}
-                    onRedo={onRedo} />
+                    onRedo={onRedo}
+                />
+
+                {isTemplatePanelOpen && (
+                    <TemplatePanel
+                        slideTemplates={slideTemplates}
+                        onSelect={handleSelectTemplate}
+                        onClose={onCloseTemplatePanel}
+                    />
+                )}
             </div>
             <div className={styles.containerTools}>
                 <SlideProperties 

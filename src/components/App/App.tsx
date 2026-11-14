@@ -14,6 +14,7 @@ import {
     setInitialState,
     addEditorChangeHandler
 } from '../../editor.js';
+import '../../assets/fonts/fonts.css';
 import { dispatch } from '../../editor'; 
 import type { Presentation } from '../../types/presentation.js';
 import type { Slide } from '../../types/slide.js';
@@ -23,6 +24,8 @@ import SlideList from '../SlideList/SlideList.js';
 import PreviewOverlay from '../PreviewOverlay/PreviewOverlay.js';
 import { savePresentation, updatePresentationName } from '../../functions/presentation.js';
 import { addSlide } from '../../functions/slide.js';
+import { addSlideFromTemplate } from '../../functions/slide.js';
+import { createSlideFromTemplate } from '../../functions/slide.js';
 import { addImageObject, addTextObject } from '../../functions/objects.js';
 import { 
     clearSlideBackground,
@@ -30,10 +33,12 @@ import {
     setSlideBackgroundGradient,
     setSlideBackgroundImage
 } from '../../functions/background.js';
+import { slideTemplates, type SlideTemplate } from '../../data/slideTemplates.js';
+import ExportInPdf from '../ExportInPdf/ExportInPdf.js';
 
 type AppProps = {
-    presentation: Presentation
-}
+    presentation: Presentation;
+};
 
 function App({ presentation }: AppProps) {
     useState(() => {
@@ -55,39 +60,49 @@ function App({ presentation }: AppProps) {
 
     useEffect(() => {
         const handleEditorChange = () => {
-            setEditorState({
-                presentation: getState() ?? presentation,
+            setEditorState((prev) => ({
+                presentation: getState() ?? prev.presentation,
                 isPreviewMode: getPreviewMode()
-            });
+            }));
         };
-        
-        addEditorChangeHandler(handleEditorChange);
-    }, [presentation]);
+
+        return addEditorChangeHandler(handleEditorChange);
+    }, []);
     
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
-            const isCtrlKey = event.ctrlKey;
-            if (!isCtrlKey || event.repeat) {
+            if (!(event.ctrlKey || event.metaKey) || event.repeat) {
                 return;
             }
-            if (event.key.toLowerCase() === 'z') {
+
+            if (event.code === 'KeyZ') {
                 event.preventDefault();
-                onUndo();
+
+                if (event.shiftKey) {
+                    onRedo();
+                } else {
+                    onUndo();
+                }
             }
-            if (event.key.toLowerCase() === 'y') {
+
+            if (event.code === 'KeyY') {
                 event.preventDefault();
                 onRedo();
             }
         };
+
         window.addEventListener('keydown', handleKeyDown);
+
         return () => {
             window.removeEventListener('keydown', handleKeyDown);
         };
     }, [onUndo, onRedo]);
     
+    
     const [currentSlideIndex, setCurrentIndex] = useState(0);
-
-    const [gradientColors, setGradientColors] = useState<string[]>(['#000000', '#FFFFFF']);
+    
+    const [gradientColors, setGradientColors] = useState<string[]>
+        (['#000000', '#FFFFFF']);
     const [gradientAngle, setGradientAngle] = useState<number>(40);
 
     const currentPresentation = editorState.presentation;
@@ -96,7 +111,7 @@ function App({ presentation }: AppProps) {
     const { exportToPdf, isExporting } = usePdfExport();
 
     const handleExportPdf = () => {
-        exportToPdf(currentPresentation)
+        exportToPdf(currentPresentation);
     };
 
     const togglePreviewMode = () => {
@@ -112,12 +127,23 @@ function App({ presentation }: AppProps) {
         const updated = addSlide(currentPresentation);
         dispatch(() => updated);
     };
+    const activeSlideIndex = Math.min(
+        currentSlideIndex,
+        Math.max(0, currentPresentation.slides.length - 1)
+    );
+
+    const addSlideFromTemplateHandler = (template: SlideTemplate) => {
+        const updated = addSlideFromTemplate(currentPresentation, template);
+
+        dispatch(() => updated);
+        setCurrentIndex(updated.slides.length - 1);
+    };
 
     function updateCurrentSlideBackground(updateBackground: (slide: Slide) => Slide) {
         const newPresentation = {
             ...currentPresentation,
             slides: currentPresentation.slides.map((slide, index) => {
-                if (index === currentSlideIndex) {
+                if (index === activeSlideIndex) {
                     return updateBackground(slide);
                 }
                 return slide;
@@ -137,7 +163,7 @@ function App({ presentation }: AppProps) {
     function handleBackgroundGradientChange(colors: string[], angle: number) {
         updateCurrentSlideBackground((slide) =>
             setSlideBackgroundGradient(slide, colors, angle)
-        )
+        );
     }
 
     function setGradientColor(index: 0 | 1, color: string) {
@@ -146,7 +172,7 @@ function App({ presentation }: AppProps) {
             next[index] = color;
             handleBackgroundGradientChange(next, gradientAngle);
             return next;
-        })
+        });
     }     
 
     function handleBackgroundImageChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -167,7 +193,6 @@ function App({ presentation }: AppProps) {
         
     const handleImageChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
-
         if (file && file.type.startsWith('image/')) {
             const reader = new FileReader();
 
@@ -175,7 +200,7 @@ function App({ presentation }: AppProps) {
                 const baseUrl = event.target?.result as string;
                 if(!baseUrl) return;
 
-                const slide = currentPresentation.slides[currentSlideIndex];
+                const slide = currentPresentation.slides[activeSlideIndex];
                 if (slide) {
                     const updatedSlide = addImageObject(
                         slide,
@@ -189,7 +214,7 @@ function App({ presentation }: AppProps) {
                     const newPresentation = {
                         ...currentPresentation,
                         slides: currentPresentation.slides.map((item, index) =>
-                            index === currentSlideIndex ? updatedSlide : item
+                            index === activeSlideIndex ? updatedSlide : item
                         )
                     };
                     
@@ -198,12 +223,11 @@ function App({ presentation }: AppProps) {
             };
             reader.readAsDataURL(file);
         }
-    }, [currentPresentation, currentSlideIndex]);
+    }, [currentPresentation, activeSlideIndex]);
 
     function addTextToCurrentSlide() {
-        const slide = currentPresentation.slides[currentSlideIndex];
+        const slide = currentPresentation.slides[activeSlideIndex];
         if (!slide) return;
-        
         const updatedSlide = addTextObject(
             slide,
             'Введите текст',
@@ -211,15 +235,17 @@ function App({ presentation }: AppProps) {
             100,                
             300,                
             100,                 
-            'Arial',             
+            'Inter',             
             32,                 
-            '#000000'
+            '#000000',
+            400,
+            'center'
         );
 
         const updatedPresentation = {
             ...currentPresentation,
             slides: currentPresentation.slides.map((item, index) =>
-                index === currentSlideIndex ? updatedSlide : item
+                index === activeSlideIndex ? updatedSlide : item
             )
         };
 
@@ -231,13 +257,52 @@ function App({ presentation }: AppProps) {
         alert("Save Presentation");
     };
 
+    const [isTemplatePanelOpen, setIsTemplatePanelOpen] = useState(false);
+
+    const openTemplatePanel = () => {
+        setIsTemplatePanelOpen(true);
+    };
+
+    useEffect(() => {
+        const handleWheel = (event: WheelEvent) => {
+            if (event.ctrlKey || event.metaKey) {
+                event.preventDefault();
+            }
+        };
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (!event.ctrlKey && !event.metaKey) return;
+
+            if (
+                event.key === '+' ||
+                event.key === '-' ||
+                event.key === '=' ||
+                event.key === '0'
+            ) {
+                event.preventDefault();
+            }
+        };
+
+        document.addEventListener('wheel', handleWheel, {
+            passive: false
+        });
+
+        document.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            document.removeEventListener('wheel', handleWheel);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
+    }, []);
+
     if (getPreviewMode()) {
         return (
             <PreviewOverlay
                 onChangeSlide={setCurrentIndex}
-                activeSlideIndex={currentSlideIndex}
+                activeSlideIndex={activeSlideIndex}
                 presentation={currentPresentation}
-                onClose={togglePreviewMode} 
+                onClose={togglePreviewMode}
+                handleExportPdf={handleExportPdf} 
             />
         );
     }
@@ -247,22 +312,30 @@ function App({ presentation }: AppProps) {
             <div className={styles.main}>
                 <div className={styles.mainLeft}>
                     <SlideList
-                        onAddSlide={addSlideInPresentation} 
+                        onAddSlide={addSlideInPresentation}
+                        onAddSlideFromTemplate={openTemplatePanel}
                         onClick={setCurrentIndex}
                         presentation={currentPresentation}
                         onNameChange={updateNamePresentation}
-                        activeSlideIndex={currentSlideIndex} />
+                        activeSlideIndex={activeSlideIndex}
+                        onPresentationChange={(newPresentation) => {
+                            dispatch(() => newPresentation);
+                        }}
+                        onActiveSlideChange={setCurrentIndex}
+                    />
                 </div>
                 <div className={styles.mainRight}>
                     <Workspace  
                         onAddImage={openFile}
+                        slideTemplates={slideTemplates}
                         backgroundColorChange={handleBackgroundColorChange}
                         backgroundImageChange={handleBackgroundImageChange}
-                        activeSlideIndex={currentSlideIndex}
+                        activeSlideIndex={activeSlideIndex}
                         presentation={currentPresentation}
                         setGradientColor={setGradientColor} 
                         gradientColors={gradientColors}     
                         setGradientAngle={handleGradientAngleChange} 
+                        onAddSlideFromTemplate={addSlideFromTemplateHandler}
                         onPresentationChange={((newPresentation) => {
                             dispatch(() => newPresentation)
                         })} 
@@ -270,12 +343,16 @@ function App({ presentation }: AppProps) {
                         onPreview={togglePreviewMode}
                         onClearBackground={handleClearBackground}
                         handleExportPdf={handleExportPdf} 
-                        backgroundGradientChange={() => handleBackgroundGradientChange(gradientColors, gradientAngle)}
+                        backgroundGradientChange={() =>
+                            handleBackgroundGradientChange(gradientColors, gradientAngle)
+                        }
                         addTextToCurrentSlide={addTextToCurrentSlide}
                         canUndo={canUndo}
                         canRedo={canRedo}
                         onUndo={onUndo}
-                        onRedo={onRedo}          
+                        onRedo={onRedo}         
+                        isTemplatePanelOpen={isTemplatePanelOpen}
+                        onCloseTemplatePanel={() => setIsTemplatePanelOpen(false)} 
                     />
                 </div>
             </div>
@@ -285,27 +362,7 @@ function App({ presentation }: AppProps) {
                 accept='image/*' onChange={handleImageChange}
                 hidden
             />
-            <div 
-                id="pdf-export-hidden" 
-                style={{ 
-                    position: 'fixed',
-                    left: '-10000px',
-                    top: '0',
-                    pointerEvents: 'none'
-                }}
-            >
-            {currentPresentation.slides.map((slide) => (
-                <div 
-                    key={slide.id} 
-                    style={{ width: '960px', height: '540px', position: 'relative' }}
-                >
-                    <SlidePreview 
-                        size="large-export"
-                        slide={slide} 
-                    />
-                </div>
-                ))}
-            </div>
+            <ExportInPdf currentPresentation={currentPresentation} />
         </div> 
     );
 }

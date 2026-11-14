@@ -1,114 +1,174 @@
-import { useState, useRef, useEffect } from 'react';
+import { useCallback, useRef } from 'react';
 import type { Presentation } from '../types/presentation';
-import { dispatch } from '../editor';
 import { moveObject } from '../functions/objects';
+import { useDomDrag } from './useDomDrag';
 
-type DragState = {
-    initialMouseX: number
-    initialMouseY: number
-    initialObjectsPos: Map<string, { dx: number; dy: number }>
-}
+type ObjectPosition = {
+    id: string;
+    x: number;
+    y: number
+};
 
-export function useObjectDrag( 
+export function useObjectDrag(
     presentation: Presentation,
     activeSlideIndex: number,
     selectedObjectId: string[],
     containerRef: React.RefObject<HTMLDivElement | null>,
-    onPresentationChange: (presentation: Presentation) => void) {
+    onPresentationChange: (presentation: Presentation) => void,
+    onSelectionChange: (ids: string[]) => void
+) {
+    const { startDrag } = useDomDrag();
 
-    const [isDragging, setIsDragging] = useState(false);  // флаг перемещаем ли мы объект прямо сейчас или нет
-    const dragState = useRef<DragState | null>(null); // сохраняем данные кординат в памяти без перирисовки интрфейса
+    const suppressClickRef = useRef(false);
 
-    const slides = presentation.slides ?? [];
-    const slideCurrent = slides[activeSlideIndex];
+    const shouldIgnoreClick = useCallback(() => {
+        if (!suppressClickRef.current) return false;
 
-    // начало перетаскивания — срабатывает при mousedown на объекте
-    const handleDragMouseDown = (objectId: string, event: React.MouseEvent) => {
+        suppressClickRef.current = false;
+        return true;
+    }, []);
+
+    const handleDragMouseDown = useCallback((
+        objectId: string,
+        event: React.MouseEvent
+    ) => {
         event.preventDefault();
 
         let currentSelected = [...selectedObjectId];
+
+        // Если объект ещё не выделен, добавляю его в выделение
         if (!currentSelected.includes(objectId)) {
-            if (event.shiftKey) {
-                currentSelected = [...currentSelected, objectId];
-            } else {
-                currentSelected = [objectId];
-            }
+            currentSelected = event.shiftKey
+                ? [...currentSelected, objectId]
+                : [objectId];
         }
-    
-        const rectCoordinate = containerRef.current?.getBoundingClientRect();
-        if (!rectCoordinate) return;
 
-        setIsDragging(true);
-        // Координаты мыши переводить в координаты слайда относительно его левого верхнего угла
-        const mouseX = event.clientX - rectCoordinate.left; // event.clientX — это положение мыши относительно всего экрана. Метод getBoundingClientRect() возвращает положение холста слайда на экране. Вычитая left и top,  получаем точные координаты мыши внутри слайда
-        const mouseY = event.clientY - rectCoordinate.top;
+        const container = containerRef.current;
+        const slide = presentation.slides[activeSlideIndex];
 
-        const offsets = new Map<string, { dx: number; dy: number }>(); // Расчет смещения
+        if (!container || !slide) return;
 
-        slideCurrent?.objects.forEach(object => {
-            if (currentSelected.includes(object.id)) {
-                offsets.set(object.id, {
-                    dx: mouseX - object.x,
-                    dy: mouseY - object.y
-                });
-            }
-        });
-
-        dragState.current = {
-            initialMouseX: mouseX,
-            initialMouseY: mouseY,
-            initialObjectsPos: offsets 
-        };
-    };
-
-    useEffect(() => {
-        if (!isDragging) return;
-
-        const handleDragMouseMove = (event: MouseEvent) => {
-            if (!dragState.current || !containerRef.current || !slideCurrent) return;
-
-            const rectCoordinate = containerRef.current.getBoundingClientRect();
-            const currentMouseX = event.clientX - rectCoordinate.left;
-            const currentMouseY = event.clientY - rectCoordinate.top;
-
-            let updatedSlide = slideCurrent;
-
-            selectedObjectId.forEach((id) => {
-                const offset = dragState.current!.initialObjectsPos.get(id);
-                if (!offset) return;
-
-                const newX = currentMouseX - offset.dx;
-                const newY = currentMouseY - offset.dy;
-
-                updatedSlide = moveObject(updatedSlide, id, newX, newY);
-            });
-
-            const updatedPresentation = dispatch(() => ({
-                ...presentation,
-                slides: presentation.slides.map((slide, index) => 
-                    index === activeSlideIndex ? updatedSlide : slide
-                )
+        const initialObjects: ObjectPosition[] = slide.objects
+            .filter((object) => currentSelected.includes(object.id))
+            .map((object) => ({
+                id: object.id,
+                x: object.x,
+                y: object.y
             }));
 
-            if (updatedPresentation) {
-                onPresentationChange(updatedPresentation);
+        if (initialObjects.length === 0) return;
+
+        const rect = container.getBoundingClientRect();
+
+        const scaleX = rect.width / container.offsetWidth || 1;
+        const scaleY = rect.height / container.offsetHeight || 1;
+
+        let selectionUpdated = false;
+
+        startDrag(event, {
+            onMove: (mouseDeltaX, mouseDeltaY) => {
+                // Выделяю объект при фактическом начале перемещения
+                if (!selectionUpdated) {
+                    onSelectionChange(currentSelected);
+                    selectionUpdated = true;
+                }
+
+                const deltaX = mouseDeltaX / scaleX;
+                const deltaY = mouseDeltaY / scaleY;
+
+                const elements = container.querySelectorAll<HTMLElement>(
+                    '[data-object-id], [data-resize-handle-for]'
+                );
+
+                elements.forEach((element) => {
+                    const id =
+                        element.dataset.objectId ??
+                        element.dataset.resizeHandleFor;
+
+                    if (!id || !currentSelected.includes(id)) return;
+
+                    element.style.transform =
+                        `translate(${deltaX}px, ${deltaY}px)`;
+                });
+
+                // Перемещаю рамку вместе с объектами
+                const selectionFrame =
+                    container.querySelector<HTMLElement>(
+                        '[data-selection-frame]'
+                    );
+
+                if (selectionFrame) {
+                    selectionFrame.style.transform =
+                        `translate(${deltaX}px, ${deltaY}px)`;
+                }
+            },
+
+            onEnd: (mouseDeltaX, mouseDeltaY, moved) => {
+                const deltaX = mouseDeltaX / scaleX;
+                const deltaY = mouseDeltaY / scaleY;
+
+                if (moved) {
+                    suppressClickRef.current = true;
+
+                    const updatedPresentation = {
+                        ...presentation,
+                        slides: presentation.slides.map((slide, index) => {
+                            if (index !== activeSlideIndex) return slide;
+
+                            let updatedSlide = slide;
+
+                            initialObjects.forEach((object) => {
+                                updatedSlide = moveObject(
+                                    updatedSlide,
+                                    object.id,
+                                    object.x + deltaX,
+                                    object.y + deltaY
+                                );
+                            });
+
+                            return updatedSlide;
+                        })
+                    };
+
+                    onPresentationChange(updatedPresentation);
+                }
+
+                const elements = container.querySelectorAll<HTMLElement>(
+                    '[data-object-id], [data-resize-handle-for]'
+                );
+
+                elements.forEach((element) => {
+                    element.style.transform = '';
+                });
+
+                const selectionFrame =
+                    container.querySelector<HTMLElement>(
+                        '[data-selection-frame]'
+                    );
+
+                if (selectionFrame) {
+                    selectionFrame.style.transform = '';
+                }
+
+                if (moved) {
+                    window.setTimeout(() => {
+                        suppressClickRef.current = false;
+                    }, 0);
+                }
             }
-        };
+        });
+    }, [
+        presentation,
+        activeSlideIndex,
+        selectedObjectId,
+        containerRef,
+        onPresentationChange,
+        onSelectionChange,
+        startDrag
+    ]);
 
-        const handleDragMouseUp = () => {
-            setIsDragging(false); // Выключает режим перетаскивания
-            dragState.current = null;
-        };
-
-        document.addEventListener('mousemove', handleDragMouseMove);
-        document.addEventListener('mouseup', handleDragMouseUp);
-
-        return () => {
-            document.removeEventListener('mousemove', handleDragMouseMove);
-            document.removeEventListener('mouseup', handleDragMouseUp);
-        };
-
-    }, [isDragging, selectedObjectId, presentation, activeSlideIndex, slideCurrent, onPresentationChange, containerRef]);
-
-    return { handleDragMouseDown, isDragging };
+    return {
+        handleDragMouseDown,
+        shouldIgnoreClick
+    };
 }

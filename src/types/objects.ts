@@ -1,6 +1,8 @@
 type TextObject = FontBase & BaseObject & {
     type: 'text'
     content?: string
+    fontWeight?: 300| 400 | 500 | 600 | 700 | 800
+    textAlign?: 'left' | 'center' | 'right'
 }
 
 type ImageObject = BaseObject & {
