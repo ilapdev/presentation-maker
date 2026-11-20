@@ -1,47 +1,38 @@
-import { useState, useEffect, useCallback } from "react";
+import { useAppDispatch, useAppSelector } from '../store/hooks.js';
 import {
     undo,
-    redo,
-    getCanUndo,
-    getCanRedo,
-    addEditorChangeHandler,
-} from "../editor.js";
+    redo
+} from '../store/slices/historyActions.js';
 
 type HistoryUI = {
-    canUndo: boolean
-    canRedo: boolean
-    onUndo: () => void
-    onRedo: () => void
-}
+    canUndo: boolean;
+    canRedo: boolean;
+    onUndo: () => void;
+    onRedo: () => void;
+};
 
 export function useHistoryUI(): HistoryUI {
-    const [canUndo, setCanUndo] = useState(getCanUndo());
-    const [canRedo, setCanRedo] = useState(getCanRedo());
+    const dispatch = useAppDispatch();
+    const canUndo = useAppSelector(
+        state => state.history.canUndo
+    );
 
-    useEffect(() => {
-        const syncHistory = () => {
-            setCanUndo(getCanUndo());
-            setCanRedo(getCanRedo());
-        };
+    const canRedo = useAppSelector(
+        state => state.history.canRedo
+    );
 
-        const unsubscribe = addEditorChangeHandler(syncHistory);
-        syncHistory();
+    const onUndo = () => {
+        dispatch(undo());
+    };
 
-        return unsubscribe;
-    }, []);
-
-    const onUndo = useCallback(() => {
-        undo();
-    }, []);
-
-    const onRedo = useCallback(() => {
-        redo();
-    }, []);
-
+    const onRedo = () => {
+        dispatch(redo());
+    };
+    
     return {
         canUndo,
         canRedo,
         onUndo,
-        onRedo,
+        onRedo
     };
 }

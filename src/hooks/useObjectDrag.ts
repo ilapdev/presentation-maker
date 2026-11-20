@@ -1,7 +1,8 @@
 import { useCallback, useRef } from 'react';
-import type { Presentation } from '../types/presentation';
-import { moveObject } from '../functions/objects';
+import { useAppDispatch } from '../store/hooks';
+import { moveObject } from '../store/slices/presentationSlice';
 import { useDomDrag } from './useDomDrag';
+import type { Presentation } from '../types/presentation';
 
 type ObjectPosition = {
     id: string;
@@ -14,9 +15,9 @@ export function useObjectDrag(
     activeSlideIndex: number,
     selectedObjectId: string[],
     containerRef: React.RefObject<HTMLDivElement | null>,
-    onPresentationChange: (presentation: Presentation) => void,
     onSelectionChange: (ids: string[]) => void
 ) {
+    const dispatch = useAppDispatch();
     const { startDrag } = useDomDrag();
 
     const suppressClickRef = useRef(false);
@@ -110,27 +111,13 @@ export function useObjectDrag(
                 if (moved) {
                     suppressClickRef.current = true;
 
-                    const updatedPresentation = {
-                        ...presentation,
-                        slides: presentation.slides.map((slide, index) => {
-                            if (index !== activeSlideIndex) return slide;
-
-                            let updatedSlide = slide;
-
-                            initialObjects.forEach((object) => {
-                                updatedSlide = moveObject(
-                                    updatedSlide,
-                                    object.id,
-                                    object.x + deltaX,
-                                    object.y + deltaY
-                                );
-                            });
-
-                            return updatedSlide;
-                        })
-                    };
-
-                    onPresentationChange(updatedPresentation);
+                    initialObjects.forEach((object) => {
+                        dispatch(moveObject({
+                            id: object.id,
+                            newX: object.x + deltaX,
+                            newY: object.y + deltaY
+                        }));
+                    });
                 }
 
                 const elements = container.querySelectorAll<HTMLElement>(
@@ -162,9 +149,9 @@ export function useObjectDrag(
         activeSlideIndex,
         selectedObjectId,
         containerRef,
-        onPresentationChange,
         onSelectionChange,
-        startDrag
+        startDrag,
+        dispatch
     ]);
 
     return {

@@ -5,15 +5,15 @@ import Button from '../Button/Button';
 import TextInput from '../TextInput/TextInput.js';
 import { useSlideDrag } from '../../hooks/useSlideDrag';
 import { Fragment } from 'react';
+import { useAppDispatch } from '../../store/hooks';
+import { updatePresentationName } from '../../store/slices/presentationSlice';
 
 type SlideListProps = {
     presentation: Presentation
     onClick: (index: number) => void
     onAddSlide: () => void
-    onNameChange: (name: string) => void
     activeSlideIndex: number
     onAddSlideFromTemplate: () => void
-    onPresentationChange: (presentation: Presentation) => void
     onActiveSlideChange: (index: number) => void
 }
 
@@ -21,10 +21,8 @@ function SlideList({
     presentation,
     onClick,
     onAddSlide,
-    onNameChange,
     activeSlideIndex,
     onAddSlideFromTemplate,
-    onPresentationChange,
     onActiveSlideChange
 }: SlideListProps) {
 
@@ -36,9 +34,14 @@ function SlideList({
     } = useSlideDrag({
         presentation,
         activeSlideIndex,
-        onPresentationChange,
         onActiveSlideChange
     });
+
+    const dispatch = useAppDispatch();
+
+    const handleNameChange = (name: string) => {
+        dispatch(updatePresentationName(name));
+    };
     
     return (
         <div className={styles.container}>
@@ -47,7 +50,7 @@ function SlideList({
                     className="title"
                     value={presentation.name}
                     placeholder="Название презентации"
-                    onChange={onNameChange}
+                    onChange={handleNameChange}
                 />
             </div>
             <div className={styles.addSlideSection}>
@@ -120,7 +123,6 @@ function SlideList({
                     );
                 })}
             </div>
-
         </div>
     )
 }

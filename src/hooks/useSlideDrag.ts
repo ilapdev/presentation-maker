@@ -1,12 +1,12 @@
 import { useState, useRef, useCallback } from 'react';
 import { useDomDrag } from './useDomDrag';
 import type { Presentation } from '../types/presentation';
-import { moveSlide } from '../functions/slide';
+import { useAppDispatch } from '../store/hooks';
+import { moveSlide } from '../store/slices/presentationSlice';
 
 type SlideDragProps = {
     presentation: Presentation;
     activeSlideIndex: number;
-    onPresentationChange: (presentation: Presentation) => void;
     onActiveSlideChange: (index: number) => void;
 };
 
@@ -21,9 +21,9 @@ type DragPosition = {
 export function useSlideDrag({
     presentation,
     activeSlideIndex,
-    onPresentationChange,
     onActiveSlideChange
 }: SlideDragProps) {
+    const dispatch = useAppDispatch();
     const { startDrag } = useDomDrag();
 
     const [dragPosition, setDragPosition] =
@@ -88,11 +88,11 @@ export function useSlideDrag({
                 if (!targetId || targetId === slideId) return;
 
                 const targetIndex = presentation.slides.findIndex(
-                    (slide) => slide.id === targetId
+                    slide => slide.id === targetId
                 );
 
                 const sourceIndex = presentation.slides.findIndex(
-                    (slide) => slide.id === slideId
+                    slide => slide.id === slideId
                 );
 
                 if (targetIndex === -1 || sourceIndex === -1) return;
@@ -109,20 +109,22 @@ export function useSlideDrag({
                     newIndex--;
                 }
 
-                const updatedPresentation = moveSlide(
-                    presentation,
+                if (sourceIndex === newIndex) return;
+                dispatch(moveSlide({
                     slideId,
                     newIndex
-                );
+                }));
 
-                if (updatedPresentation === presentation) return;
-
-                onPresentationChange(updatedPresentation);
-
-                // Сохраняю активный слайд по его ID
                 if (activeSlideId) {
-                    const newActiveIndex = updatedPresentation.slides.findIndex(
-                        (slide) => slide.id === activeSlideId
+                    const reorderedSlides = [...presentation.slides];
+                    const [movedSlide] = reorderedSlides.splice(sourceIndex, 1);
+
+                    if (movedSlide) {
+                        reorderedSlides.splice(newIndex, 0, movedSlide);
+                    }
+
+                    const newActiveIndex = reorderedSlides.findIndex(
+                        slide => slide.id === activeSlideId
                     );
 
                     if (newActiveIndex !== -1) {
@@ -135,7 +137,7 @@ export function useSlideDrag({
         presentation,
         activeSlideIndex,
         startDrag,
-        onPresentationChange,
+        dispatch,
         onActiveSlideChange
     ]);
 

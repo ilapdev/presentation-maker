@@ -1,18 +1,16 @@
 import { useEffect, useRef, useCallback } from 'react';
 import type { SlideObject } from '../types/objects';
 import type { Slide } from '../types/slide';
-import type { Presentation } from '../types/presentation';
-import { dispatch } from '../editor';
+import { useAppDispatch } from '../store/hooks';
+import { resizeSelectedObjects } from '../store/slices/presentationSlice';
 import getSelectionBounds from '../functions/getSelectionBounds';
 import {
     calculateResize,
-    resizeObjectByScale,
     updateResizePreview,
     type ResizeBounds
 } from '../functions/resizeSelection';
 
 type ResizeState = {
-    slideIndex: number;
     startObjects: SlideObject[];
     startBounds: ResizeBounds;
     startMouseX: number;
@@ -27,9 +25,9 @@ export function useObjectResize(
     slide: Slide,
     activeSlideIndex: number,
     selectedObjectId: string[],
-    containerRef: React.RefObject<HTMLDivElement | null>,
-    onPresentationChange: (presentation: Presentation) => void
+    containerRef: React.RefObject<HTMLDivElement | null>
 ) {
+    const dispatch = useAppDispatch();
     const resizeState = useRef<ResizeState | null>(null);
 
     // Начало изменения размера
@@ -49,15 +47,12 @@ export function useObjectResize(
         );
 
         if (!bounds || bounds.width === 0 || bounds.height === 0) return;
-
         const container = containerRef.current;
 
         if (!container) return;
-
         const rect = container.getBoundingClientRect();
 
         resizeState.current = {
-            slideIndex: activeSlideIndex,
             startObjects: selectedObjects.map((object) => ({ ...object })),
             startBounds: bounds,
             startMouseX: event.clientX,
@@ -67,7 +62,7 @@ export function useObjectResize(
             resizeScaleX: 1,
             resizeScaleY: 1
         };
-    }, [slide, activeSlideIndex, selectedObjectId, containerRef]);
+    }, [slide, selectedObjectId, containerRef]);
 
     // Изменение размера при движении мыши
     const handleResizeMouseMove = useCallback((event: MouseEvent) => {
@@ -78,7 +73,6 @@ export function useObjectResize(
 
         const deltaX =
             (event.clientX - state.startMouseX) / state.mouseScaleX;
-
         const deltaY =
             (event.clientY - state.startMouseY) / state.mouseScaleY;
 
@@ -99,47 +93,22 @@ export function useObjectResize(
         );
     }, [containerRef]);
 
-    // Сохранение результата после отпускания мыши
+    // Сохранение результата через Redux
     const handleResizeMouseUp = useCallback(() => {
         const state = resizeState.current;
 
         if (!state) return;
-
         resizeState.current = null;
-
         const { resizeScaleX, resizeScaleY } = state;
 
         if (resizeScaleX === 1 && resizeScaleY === 1) return;
-
-        const updatedPresentation = dispatch((model) => ({
-            ...model,
-            slides: model.slides.map((slide, index) => {
-                if (index !== state.slideIndex) return slide;
-
-                return {
-                    ...slide,
-                    objects: slide.objects.map((object) => {
-                        const original = state.startObjects.find(
-                            (item) => item.id === object.id
-                        );
-
-                        if (!original) return object;
-
-                        return resizeObjectByScale(
-                            original,
-                            state.startBounds,
-                            resizeScaleX,
-                            resizeScaleY
-                        );
-                    })
-                };
-            })
+        dispatch(resizeSelectedObjects({
+            selectedIds: state.startObjects.map((object) => object.id),
+            startBounds: state.startBounds,
+            newWidth: state.startBounds.width * resizeScaleX,
+            newHeight: state.startBounds.height * resizeScaleY
         }));
-
-        if (updatedPresentation) {
-            onPresentationChange(updatedPresentation);
-        }
-    }, [onPresentationChange]);
+    }, [dispatch]);
 
     // Подключение событий мыши
     useEffect(() => {
