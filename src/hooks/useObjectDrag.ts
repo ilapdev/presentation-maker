@@ -1,23 +1,30 @@
 import { useCallback, useRef } from 'react';
-import { useAppDispatch } from '../store/hooks';
-import { moveObject } from '../store/slices/presentationSlice';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import {
+    moveObject,
+    clearSelection,
+    toggleSelectObject
+} from '../store/slices/presentationSlice';
+import {
+    getActiveSlide,
+    getSelectedObjectIds
+} from '../store/slices/selectors';
 import { useDomDrag } from './useDomDrag';
-import type { Presentation } from '../types/presentation';
 
 type ObjectPosition = {
     id: string;
     x: number;
-    y: number
+    y: number;
 };
 
 export function useObjectDrag(
-    presentation: Presentation,
-    activeSlideIndex: number,
-    selectedObjectId: string[],
-    containerRef: React.RefObject<HTMLDivElement | null>,
-    onSelectionChange: (ids: string[]) => void
+    containerRef: React.RefObject<HTMLDivElement | null>
 ) {
     const dispatch = useAppDispatch();
+
+    const slide = useAppSelector(getActiveSlide);
+    const selectedObjectId = useAppSelector(getSelectedObjectIds);
+
     const { startDrag } = useDomDrag();
 
     const suppressClickRef = useRef(false);
@@ -26,6 +33,7 @@ export function useObjectDrag(
         if (!suppressClickRef.current) return false;
 
         suppressClickRef.current = false;
+
         return true;
     }, []);
 
@@ -35,23 +43,21 @@ export function useObjectDrag(
     ) => {
         event.preventDefault();
 
+        const container = containerRef.current;
+
+        if (!container || !slide) return;
+
         let currentSelected = [...selectedObjectId];
 
-        // Если объект ещё не выделен, добавляю его в выделение
         if (!currentSelected.includes(objectId)) {
             currentSelected = event.shiftKey
                 ? [...currentSelected, objectId]
                 : [objectId];
         }
 
-        const container = containerRef.current;
-        const slide = presentation.slides[activeSlideIndex];
-
-        if (!container || !slide) return;
-
         const initialObjects: ObjectPosition[] = slide.objects
-            .filter((object) => currentSelected.includes(object.id))
-            .map((object) => ({
+            .filter(object => currentSelected.includes(object.id))
+            .map(object => ({
                 id: object.id,
                 x: object.x,
                 y: object.y
@@ -68,9 +74,13 @@ export function useObjectDrag(
 
         startDrag(event, {
             onMove: (mouseDeltaX, mouseDeltaY) => {
-                // Выделяю объект при фактическом начале перемещения
                 if (!selectionUpdated) {
-                    onSelectionChange(currentSelected);
+                    dispatch(clearSelection());
+
+                    currentSelected.forEach(id => {
+                        dispatch(toggleSelectObject(id));
+                    });
+
                     selectionUpdated = true;
                 }
 
@@ -81,7 +91,7 @@ export function useObjectDrag(
                     '[data-object-id], [data-resize-handle-for]'
                 );
 
-                elements.forEach((element) => {
+                elements.forEach(element => {
                     const id =
                         element.dataset.objectId ??
                         element.dataset.resizeHandleFor;
@@ -92,7 +102,6 @@ export function useObjectDrag(
                         `translate(${deltaX}px, ${deltaY}px)`;
                 });
 
-                // Перемещаю рамку вместе с объектами
                 const selectionFrame =
                     container.querySelector<HTMLElement>(
                         '[data-selection-frame]'
@@ -111,7 +120,7 @@ export function useObjectDrag(
                 if (moved) {
                     suppressClickRef.current = true;
 
-                    initialObjects.forEach((object) => {
+                    initialObjects.forEach(object => {
                         dispatch(moveObject({
                             id: object.id,
                             newX: object.x + deltaX,
@@ -124,7 +133,7 @@ export function useObjectDrag(
                     '[data-object-id], [data-resize-handle-for]'
                 );
 
-                elements.forEach((element) => {
+                elements.forEach(element => {
                     element.style.transform = '';
                 });
 
@@ -145,11 +154,9 @@ export function useObjectDrag(
             }
         });
     }, [
-        presentation,
-        activeSlideIndex,
+        slide,
         selectedObjectId,
         containerRef,
-        onSelectionChange,
         startDrag,
         dispatch
     ]);

@@ -1,19 +1,112 @@
 .modalTools {
     position: fixed;
     z-index: 10;
+    bottom: 10px;
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    bottom: 0;
-    margin-bottom: 10px;
+    gap: 4px;
     width: 428px;
     height: 48px;
+    padding: 0 8px;
     border-radius: 8px;
     outline: none;
-    padding-left: 8px;
-    padding-right: 8px;
-    background-color: #FFFFFF;
+    background-color: #ffffff;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    box-sizing: border-box;
+}
+
+.tool {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 36px;
+}
+
+.tool button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.tool button:hover {
+    background: transparent;
+}
+
+.indicator {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    width: 40px;
+    height: 36px;
+    border-radius: 7px;
+    background-color: #eeeeee;
+    pointer-events: none;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tooltip {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background-color: #252525;
+    color: #ffffff;
+    font-size: 12px;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 5px);
+    pointer-events: none;
+    transition:
+        left 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.2s ease,
+        opacity 0.2s ease;
+}
+
+.tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #252525;
+}
+
+.tooltipVisible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.shortcut {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background-color: #454545;
+    color: #ffffff;
+    font-size: 11px;
+    box-sizing: border-box;
 }
 
 .Move::after {
@@ -32,13 +125,16 @@
     background-image: url('../../assets/images/Comment.svg');
 }
 
+.Logout::after {
+    background-image: url('../../assets/images/Close.svg');
+}
+
 .Pdf::after {
     content: '';
-    background-image: none;
+    background-image: url('../../assets/images/pdff.svg');
 }
 
 .Image::after {
-    outline: none;
     background-image: url('../../assets/images/Image.svg');
 }
 
@@ -48,4 +144,11 @@
 
 .backTwo::after {
     background-image: url('../../assets/images/BackTwo.svg');
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .indicator,
+    .tooltip {
+        transition: none;
+    }
 }

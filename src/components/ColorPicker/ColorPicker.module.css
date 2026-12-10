@@ -48,12 +48,13 @@
 }
 
 .fontWindow {
-    position: absolute;
+    position: fixed;
     z-index: 1000;
-    right: calc(100% + 12px);
-    top: 0;
+    right: 272px;
+    top: 50%;
+    transform: translateY(-50%);
     width: 240px;
-    height: 400px;
+    height: auto;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -209,20 +210,46 @@
     gap: 14px;
     padding: 12px;
 }
-
 .colorValue {
     display: flex;
     align-items: center;
-    gap: 9px;
-    height: 34px;
+    gap: 8px;
+    width: 100%;
+    height: 30px;
+    padding: 0 8px;
+    background: #f5f5f5;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    box-sizing: border-box;
+}
+
+.colorValue:focus-within {
+    border-color: #2685f7;
+}
+
+.colorValue input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+    color: #252525;
+    box-sizing: border-box;
 }
 
 .colorPreview {
-    width: 30px;
-    height: 30px;
+    display: block;
+    width: 16px;
+    height: 16px;
     flex-shrink: 0;
-    border: 1px solid #ddd;
-    border-radius: 5px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 3px;
+    box-sizing: border-box;
 }
 
 .hexInput {
@@ -269,3 +296,42 @@
     outline-offset: 2px;
 }
 
+.gradientEditor {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+}
+
+.gradientTrack {
+    padding: 0 8px 20px;
+}
+
+.gradientBar {
+    position: relative;
+    width: 100%;
+    height: 24px;
+    border: 1px solid #e5e5e5;
+    border-radius: 5px;
+    box-sizing: border-box;
+    cursor: crosshair;
+}
+
+.gradientStop {
+    position: absolute;
+    top: 100%;
+    width: 14px;
+    height: 17px;
+    padding: 0;
+    transform: translateX(-50%);
+    border: 2px solid #ffffff;
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px #aaaaaa;
+    cursor: ew-resize;
+    outline: none;
+}
+
+.activeStop {
+    box-shadow: 0 0 0 2px #2685f7;
+    z-index: 2;
+}

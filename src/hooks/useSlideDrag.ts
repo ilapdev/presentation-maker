@@ -1,14 +1,8 @@
 import { useState, useRef, useCallback } from 'react';
 import { useDomDrag } from './useDomDrag';
-import type { Presentation } from '../types/presentation';
-import { useAppDispatch } from '../store/hooks';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { moveSlide } from '../store/slices/presentationSlice';
-
-type SlideDragProps = {
-    presentation: Presentation;
-    activeSlideIndex: number;
-    onActiveSlideChange: (index: number) => void;
-};
+import { getPresentation } from '../store/slices/selectors';
 
 type DragPosition = {
     slideId: string;
@@ -18,12 +12,10 @@ type DragPosition = {
     height: number;
 };
 
-export function useSlideDrag({
-    presentation,
-    activeSlideIndex,
-    onActiveSlideChange
-}: SlideDragProps) {
+export function useSlideDrag() {
     const dispatch = useAppDispatch();
+    const presentation = useAppSelector(getPresentation);
+
     const { startDrag } = useDomDrag();
 
     const [dragPosition, setDragPosition] =
@@ -38,13 +30,13 @@ export function useSlideDrag({
         event: React.MouseEvent<HTMLDivElement>,
         slideId: string
     ) => {
+        if (!presentation) return;
+
         const element = event.currentTarget;
         const rect = element.getBoundingClientRect();
 
         const startX = event.clientX;
         const startY = event.clientY;
-
-        const activeSlideId = presentation.slides[activeSlideIndex]?.id;
 
         startDrag(event, {
             onMove: (deltaX, deltaY) => {
@@ -85,7 +77,7 @@ export function useSlideDrag({
 
                 const targetId = target?.dataset.slideId;
 
-                if (!targetId || targetId === slideId) return;
+                if (!target || !targetId || targetId === slideId) return;
 
                 const targetIndex = presentation.slides.findIndex(
                     slide => slide.id === targetId
@@ -97,7 +89,7 @@ export function useSlideDrag({
 
                 if (targetIndex === -1 || sourceIndex === -1) return;
 
-                const targetRect = target!.getBoundingClientRect();
+                const targetRect = target.getBoundingClientRect();
 
                 let newIndex = targetIndex;
 
@@ -110,41 +102,20 @@ export function useSlideDrag({
                 }
 
                 if (sourceIndex === newIndex) return;
+
                 dispatch(moveSlide({
                     slideId,
                     newIndex
                 }));
-
-                if (activeSlideId) {
-                    const reorderedSlides = [...presentation.slides];
-                    const [movedSlide] = reorderedSlides.splice(sourceIndex, 1);
-
-                    if (movedSlide) {
-                        reorderedSlides.splice(newIndex, 0, movedSlide);
-                    }
-
-                    const newActiveIndex = reorderedSlides.findIndex(
-                        slide => slide.id === activeSlideId
-                    );
-
-                    if (newActiveIndex !== -1) {
-                        onActiveSlideChange(newActiveIndex);
-                    }
-                }
             }
         });
-    }, [
-        presentation,
-        activeSlideIndex,
-        startDrag,
-        dispatch,
-        onActiveSlideChange
-    ]);
+    }, [presentation, startDrag, dispatch]);
 
     const shouldIgnoreClick = useCallback(() => {
         if (!ignoreClick.current) return false;
 
         ignoreClick.current = false;
+
         return true;
     }, []);
 

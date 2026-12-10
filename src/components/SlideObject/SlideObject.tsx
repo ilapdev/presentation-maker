@@ -1,6 +1,8 @@
 import styles from './SlideObject.module.css';
 import type { SlideObject } from '../../types/objects';
 import { useState, useRef, useEffect } from 'react';
+import { formatTextList } from '../../functions/objects';
+import getTextFillStyle from '../../functions/getTextFillStyle';
 
 type SlideObjectProps = {
     object: SlideObject;
@@ -62,7 +64,6 @@ function SlideObjectView({
     let renderedObject: React.ReactNode = null;
 
     if (object.type === 'text') {
-        
         const textStyle: React.CSSProperties = {
             position: 'absolute',
             left: `${object.x}px`,
@@ -72,15 +73,23 @@ function SlideObjectView({
             fontFamily: object.fontFamily,
             fontSize: `${object.fontSize}px`,
             fontWeight: object.fontWeight ?? 400,
+            fontStyle: object.fontStyle ?? 'normal',
             textAlign: object.textAlign ?? 'left',
-            color: object.fontColor,
+            textDecoration: [
+                object.underline ? 'underline' : '',
+                object.strikethrough ? 'line-through' : ''
+            ].join(' ').trim() || 'none',
+            lineHeight: `${object.lineHeight ?? 120}%`,
+            letterSpacing: `${(object.letterSpacing ?? 0) / 100}em`,
+            opacity: object.opacity ?? 1,
             boxSizing: 'border-box',
             padding: '8px',
             whiteSpace: 'pre-wrap',
             overflowWrap: 'break-word',
             border: 'none',
             background: 'transparent',
-            outline: 'none'
+            outline: 'none',
+            ...getTextFillStyle(object)
         };
 
         renderedObject = (
@@ -127,7 +136,10 @@ function SlideObjectView({
                 }}
                 onBlur={saveText}
             >
-                {object.content ?? ''}
+                { isEditing
+                    ? object.content ?? ''
+                    : formatTextList(object.content ?? '', object.listType)
+                }
             </div>
         );
     }

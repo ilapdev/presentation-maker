@@ -20,4 +20,8 @@ Thumbs.db
 *.tsbuildinfo
 coverage/
 .nyc_output/
-
+server/.env
+server/data.db
+server/data.db-wal
+server/data.db-shm
+server/dist/

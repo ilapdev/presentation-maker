@@ -60,20 +60,6 @@ export function resizeObjectByScale(
     const width = Math.max(30, Math.round(object.width * scaleX));
     const height = Math.max(30, Math.round(object.height * scaleY));
 
-    if (object.type === 'text') {
-        return {
-            ...object,
-            x,
-            y,
-            width,
-            height,
-            fontSize: Math.max(
-                1,
-                Math.round(object.fontSize * Math.min(scaleX, scaleY))
-            )
-        };
-    }
-
     return {
         ...object,
         x,
@@ -109,10 +95,6 @@ export function updateResizePreview(
         element.style.width = `${resizedObject.width}px`;
         element.style.height = `${resizedObject.height}px`;
         element.style.transform = 'none';
-
-        if (resizedObject.type === 'text') {
-            element.style.fontSize = `${resizedObject.fontSize}px`;
-        }
     });
 
     const frame = container.querySelector<HTMLElement>(

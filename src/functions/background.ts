@@ -1,4 +1,5 @@
 import type { Slide } from '../types/slide.js';
+import type { ColorFill } from '../types/fill';
 
 function setSlideBackgroundColor(slide: Slide, color: string): Slide {
     return {
@@ -32,11 +33,22 @@ function clearSlideBackground(slide: Slide): Slide {
     };
 }
 
+function setSlideBackgroundFill(
+    slide: Slide,
+    fill: ColorFill
+): Slide {
+    return {
+        ...slide,
+        background: fill
+    };
+}
+
 export {
     setSlideBackgroundColor,
     setSlideBackgroundImage,
     setSlideBackgroundGradient,
     clearSlideBackground,
+    setSlideBackgroundFill
 };
 
 

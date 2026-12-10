@@ -171,3 +171,16 @@
     color: #777777;
 }
 
+.selectFont {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.selectFont span {
+    display: block;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

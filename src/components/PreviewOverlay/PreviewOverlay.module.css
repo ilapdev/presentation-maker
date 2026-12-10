@@ -9,19 +9,32 @@
     font-family: "EuclidCircularA-Light", sans-serif;
 }
 
+.headerZone {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 44px;
+    z-index: 20;
+}
+
 .header {
     position: relative;
-    z-index: 10;
     display: flex;
     align-items: center;
     justify-content: space-between;
     width: 100%;
     height: 44px;
-    min-height: 44px;
     padding: 0 14px;
     box-sizing: border-box;
     background: #2c2c2c;
     color: #ffffff;
+    opacity: 0;
+    transform: translateY(-15px);
+    pointer-events: none;
+    transition:
+        opacity 0.35s ease-in-out,
+        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .headerLeft,
@@ -51,24 +64,19 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
     height: 24px;
-    padding: 0;
+    padding: 0 8px;
     border: none;
-    border-radius: 50%;
+    border-radius: 5px;
     background: transparent;
     color: #ffffff;
     font-size: 14px;
     cursor: pointer;
+    transition: background 0.2s ease;
 }
 
-.headerIcon:hover {
+.export:hover {
     background: #414141;
-}
-
-.profileButton {
-    background: #0878d1;
-    font-size: 15px;
 }
 
 .shareButton {
@@ -80,6 +88,7 @@
     color: #ffffff;
     font-size: 12px;
     cursor: pointer;
+    transition: background 0.2s ease;
 }
 
 .shareButton:hover {
@@ -107,11 +116,40 @@
     transform-origin: center center;
 }
 
+.footerZone {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    z-index: 20;
+}
+
+.footer {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transform: translateY(15px);
+    pointer-events: none;
+    transition:
+        opacity 0.35s ease-in-out,
+        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.overlay:has(.headerZone:hover, .footerZone:hover) .header,
+.overlay:has(.headerZone:hover, .footerZone:hover) .footer,
+.overlay:has(.headerZone:focus-within, .footerZone:focus-within) .header,
+.overlay:has(.headerZone:focus-within, .footerZone:focus-within) .footer {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
 .slideCounter {
     position: absolute;
     bottom: 12px;
     left: 50%;
-    z-index: 10;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -130,29 +168,29 @@
     position: absolute;
     right: 12px;
     bottom: 12px;
-    z-index: 10;
     display: flex;
     align-items: center;
-    gap: 5px;
+    justify-content: center;
+    width: 70px;
+    min-width: 0;
     height: 26px;
-    padding: 0 20px;
+    padding: 0;
+    margin: 0;
+    padding-left: 20px;
     border: none;
     border-radius: 14px;
     background: #2c2c2c;
     color: #ffffff;
     font-size: 11px;
+    line-height: 1;
+    text-align: center;
     cursor: pointer;
     box-sizing: border-box;
+    transition: background 0.2s ease;
 }
 
 .restartButton:hover {
     background: #414141;
-}
-
-.restartShortcut {
-    margin-left: 3px;
-    color: #aaaaaa;
-    font-size: 10px;
 }
 
 .emptyPreview {
@@ -167,3 +205,18 @@
     color: #ffffff;
 }
 
+@media (hover: none) {
+    .header,
+    .footer {
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .header,
+    .footer {
+        transition: none;
+    }
+}

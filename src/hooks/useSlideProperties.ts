@@ -1,93 +1,128 @@
 import { useState } from 'react';
-import type { Slide } from '../types/slide.js';
 import type { TextObject } from '../types/objects.js';
-import { useAppDispatch } from '../store/hooks.js';
-import { updateTextObjectStyle } from '../store/slices/presentationSlice.js';
+import type { ColorFill } from '../types/fill.js';
+import type { TextStyleChanges } from '../functions/objects.js';
+import {
+    createGradient,
+    normalizeGradient
+} from '../functions/gradient.js';
+import { useAppDispatch, useAppSelector } from '../store/hooks.js';
+import {
+    getActiveSlide,
+    getSelectedObjectIds
+} from '../store/slices/selectors';
+import {
+    updateTextObjectStyle,
+    setSlideBackgroundFill
+} from '../store/slices/presentationSlice.js';
 
-type ColorTarget = 'background' | 'text' | 0 | 1;
+type ColorTarget = 'background' | 'text';
 
-type UseSlidePropertiesProps = {
-    slide: Slide;
-    selectedObjectIds: string[];
-    backgroundColorChange: (color: string) => void;
-    setGradientColor?: (index: 0 | 1, color: string) => void;
-    gradientColors: string[];
-};
-
-export function useSlideProperties({
-    slide,
-    selectedObjectIds,
-    backgroundColorChange,
-    setGradientColor,
-    gradientColors
-}: UseSlidePropertiesProps) {
+export function useSlideProperties() {
     const dispatch = useAppDispatch();
 
-    const selectedObject = slide.objects.find(
+    const slide = useAppSelector(getActiveSlide);
+    const selectedObjectIds = useAppSelector(getSelectedObjectIds);
+
+    const selectedObject = slide?.objects.find(
         object => selectedObjectIds.includes(object.id)
     );
 
     const textObject: TextObject | null =
         selectedObject?.type === 'text' ? selectedObject : null;
 
-    const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
+    const [isColorPickerOpen, setIsColorPickerOpen] =
+        useState(false);
+
     const [activeColorTarget, setActiveColorTarget] =
         useState<ColorTarget>('background');
 
-    const applyTextStyleChange = (
-        changes: {
-            fontFamily?: string;
-            fontSize?: number;
-            fontColor?: string;
-        }
-    ) => {
+    const textFill: ColorFill = textObject?.fill ?? {
+        type: 'solid',
+        color: textObject?.fontColor ?? '#000000'
+    };
+
+    const backgroundFill: ColorFill =
+        slide?.background.type === 'gradient'
+            ? normalizeGradient(slide.background)
+            : {
+                type: 'solid',
+                color: slide?.background.type === 'solid'
+                    ? slide.background.color
+                    : '#FFFFFF'
+            };
+
+    const currentFill = activeColorTarget === 'text'
+        ? textFill
+        : backgroundFill;
+
+    const applyTextStyleChange = (changes: TextStyleChanges) => {
         if (!textObject) return;
 
         dispatch(updateTextObjectStyle({
             id: textObject.id,
-            fontFamily: changes.fontFamily ?? textObject.fontFamily ?? 'Arial',
-            fontSize: changes.fontSize ?? textObject.fontSize ?? 16,
-            fontColor: changes.fontColor ?? textObject.fontColor ?? '#000000'
+            changes
         }));
     };
 
-    const openColorPicker = (target: ColorTarget) => {
-        setActiveColorTarget(target);
-        setIsColorPickerOpen(true);
-    };
+    const applyFill = (target: ColorTarget, fill: ColorFill) => {
+        if (!slide) return;
 
-    const handleColorChange = (color: string) => {
-        if (activeColorTarget === 'background') {
-            backgroundColorChange(color);
-        } else if (activeColorTarget === 'text') {
-            applyTextStyleChange({ fontColor: color });
+        if (target === 'background') {
+            dispatch(setSlideBackgroundFill(fill));
+            return;
+        }
+
+        if (fill.type === 'solid') {
+            applyTextStyleChange({
+                fill,
+                fontColor: fill.color
+            });
         } else {
-            setGradientColor?.(activeColorTarget, color);
+            applyTextStyleChange({ fill });
         }
     };
 
-    const currentColor =
-        activeColorTarget === 'text'
-            ? textObject?.fontColor ?? '#000000'
-            : activeColorTarget === 'background'
-                ? slide.background.type === 'solid'
-                    ? slide.background.color
-                    : '#FFFFFF'
-                : gradientColors[activeColorTarget] ?? '#000000';
+    const openColorPicker = (
+        target: ColorTarget,
+        type?: 'solid' | 'gradient'
+    ) => {
+        if (!slide) return;
 
-    const colorPickerTitle =
-        activeColorTarget === 'text'
-            ? 'Color'
-            : activeColorTarget === 'background'
-                ? 'Color Background'
-                : `Color ${activeColorTarget + 1}`;
+        setActiveColorTarget(target);
+
+        const fill = target === 'text'
+            ? textFill
+            : backgroundFill;
+
+        if (type === 'gradient' && fill.type === 'solid') {
+            applyFill(target, createGradient(fill.color));
+        }
+
+        if (type === 'solid' && fill.type === 'gradient') {
+            applyFill(target, {
+                type: 'solid',
+                color: fill.stops[0]?.color ?? '#000000'
+            });
+        }
+
+        setIsColorPickerOpen(true);
+    };
+
+    const handleColorChange = (fill: ColorFill) => {
+        applyFill(activeColorTarget, fill);
+    };
+
+    const colorPickerTitle = activeColorTarget === 'text'
+        ? 'Color'
+        : 'Color Background';
 
     return {
         textObject,
         applyTextStyleChange,
         openColorPicker,
         handleColorChange,
-        currentColor,
+        currentFill,
         colorPickerTitle,
         isColorPickerOpen,
         setIsColorPickerOpen

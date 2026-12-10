@@ -1,16 +1,15 @@
 import { useEffect } from 'react';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { getSelectedObjectIds } from '../store/slices/selectors';
+import {
+    removeObject,
+    clearSelection
+} from '../store/slices/presentationSlice';
 
-type UseDeleteSelectionProps = {
-    selectedObjectId: string[];
-    activeSlideIndex: number;
-    onDelete: () => void;
-};
+export function useDeleteSelection() {
+    const dispatch = useAppDispatch();
+    const selectedObjectId = useAppSelector(getSelectedObjectIds);
 
-export function useDeleteSelection({
-    selectedObjectId,
-    activeSlideIndex,
-    onDelete
-}: UseDeleteSelectionProps) {
     useEffect(() => {
         function handleKeyDown(event: KeyboardEvent) {
             if (event.key !== 'Delete' && event.key !== 'Backspace') return;
@@ -28,7 +27,12 @@ export function useDeleteSelection({
             if (selectedObjectId.length === 0) return;
 
             event.preventDefault();
-            onDelete();
+
+            selectedObjectId.forEach(id => {
+                dispatch(removeObject(id));
+            });
+
+            dispatch(clearSelection());
         }
 
         document.addEventListener('keydown', handleKeyDown);
@@ -36,5 +40,5 @@ export function useDeleteSelection({
         return () => {
             document.removeEventListener('keydown', handleKeyDown);
         };
-    }, [selectedObjectId, activeSlideIndex, onDelete]);
+    }, [selectedObjectId, dispatch]);
 }

@@ -9,6 +9,10 @@ type SelectionBounds = {
     height: number;
 };
 
+export type TextStyleChanges = Partial<
+    Omit<TextObject, 'id' | 'type' | 'content'>
+>;
+
 function addTextObject(
     slide: Slide,
     content: string,
@@ -26,16 +30,24 @@ function addTextObject(
         id: generateId(),
         type: 'text',
         content: content,
-        x: x, y: y,
+        x: x,
+        y: y,
         width: width,
         height: height,
         fontFamily: fontFamily,
         fontSize: fontSize,
         fontColor: fontColor,
         fontWeight: fontWeight,
-        textAlign: textAlign
-    }
-    
+        textAlign: textAlign,
+        fontStyle: 'normal',
+        underline: false,
+        strikethrough: false,
+        lineHeight: 120,
+        letterSpacing: 0,
+        opacity: 1,
+        listType: 'none',
+    };
+
     return {
         ...slide,
         objects: [...slide.objects, objectText]
@@ -128,50 +140,37 @@ function resizeSelectedObjects(
                 return object;
             }
 
-            const newObject = {
+            return {
                 ...object,
                 x: startBounds.x + (object.x - startBounds.x) * scaleX,
                 y: startBounds.y + (object.y - startBounds.y) * scaleY,
                 width: Math.max(30, object.width * scaleX),
                 height: Math.max(30, object.height * scaleY)
             };
-
-            if (newObject.type === 'text') {
-                return {
-                    ...newObject,
-                    fontSize: Math.max(
-                        1,
-                        newObject.fontSize * scaleY
-                    )
-                };
-            }
-
-            return newObject;
         })
     };
 }
 
+
+
 function updateTextObjectStyle(
     slide: Slide,
     id: string,
-    fontFamily: string,
-    fontSize: number,
-    fontColor: string
+    changes: TextStyleChanges
 ): Slide {
     return {
         ...slide,
         objects: slide.objects.map((object) => {
-            if(object.id === id && object.type === 'text') {
+            if (object.id === id && object.type === 'text') {
                 return {
                     ...object,
-                    fontFamily: fontFamily,
-                    fontSize: fontSize,
-                    fontColor: fontColor
+                    ...changes
                 };
             }
+
             return object;
         })
-    }
+    };
 }
 
 function updateTextObjectContent(
@@ -194,6 +193,24 @@ function updateTextObjectContent(
     };
 }
 
+function formatTextList(
+    content: string,
+    listType: TextObject['listType']
+): string {
+    if (!listType || listType === 'none') {
+        return content;
+    }
+
+    return content.split('\n').map((line, index) => {
+        if (listType === 'bullet') {
+            return `• ${line}`;
+        }
+
+        return `${index + 1}. ${line}`;
+    }).join('\n');
+}
+
+
 export {
     addTextObject,
     addImageObject,
@@ -202,5 +219,6 @@ export {
     resizeObject,
     resizeSelectedObjects,
     updateTextObjectStyle,
-    updateTextObjectContent
+    updateTextObjectContent,
+    formatTextList
 };

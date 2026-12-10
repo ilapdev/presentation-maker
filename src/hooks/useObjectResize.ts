@@ -1,8 +1,11 @@
 import { useEffect, useRef, useCallback } from 'react';
 import type { SlideObject } from '../types/objects';
-import type { Slide } from '../types/slide';
-import { useAppDispatch } from '../store/hooks';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { resizeSelectedObjects } from '../store/slices/presentationSlice';
+import {
+    getActiveSlide,
+    getSelectedObjectIds
+} from '../store/slices/selectors';
 import getSelectionBounds from '../functions/getSelectionBounds';
 import {
     calculateResize,
@@ -22,22 +25,24 @@ type ResizeState = {
 };
 
 export function useObjectResize(
-    slide: Slide,
-    activeSlideIndex: number,
-    selectedObjectId: string[],
     containerRef: React.RefObject<HTMLDivElement | null>
 ) {
     const dispatch = useAppDispatch();
+
+    const slide = useAppSelector(getActiveSlide);
+    const selectedObjectId = useAppSelector(getSelectedObjectIds);
+
     const resizeState = useRef<ResizeState | null>(null);
 
-    // Начало изменения размера
     const handleResizeMouseDown = useCallback((
         event: React.MouseEvent<HTMLDivElement>
     ) => {
         event.preventDefault();
         event.stopPropagation();
 
-        const selectedObjects = slide.objects.filter((object) =>
+        if (!slide) return;
+
+        const selectedObjects = slide.objects.filter(object =>
             selectedObjectId.includes(object.id)
         );
 
@@ -47,13 +52,15 @@ export function useObjectResize(
         );
 
         if (!bounds || bounds.width === 0 || bounds.height === 0) return;
+
         const container = containerRef.current;
 
         if (!container) return;
+
         const rect = container.getBoundingClientRect();
 
         resizeState.current = {
-            startObjects: selectedObjects.map((object) => ({ ...object })),
+            startObjects: selectedObjects.map(object => ({ ...object })),
             startBounds: bounds,
             startMouseX: event.clientX,
             startMouseY: event.clientY,
@@ -64,7 +71,6 @@ export function useObjectResize(
         };
     }, [slide, selectedObjectId, containerRef]);
 
-    // Изменение размера при движении мыши
     const handleResizeMouseMove = useCallback((event: MouseEvent) => {
         const state = resizeState.current;
         const container = containerRef.current;
@@ -73,6 +79,7 @@ export function useObjectResize(
 
         const deltaX =
             (event.clientX - state.startMouseX) / state.mouseScaleX;
+
         const deltaY =
             (event.clientY - state.startMouseY) / state.mouseScaleY;
 
@@ -93,24 +100,25 @@ export function useObjectResize(
         );
     }, [containerRef]);
 
-    // Сохранение результата через Redux
     const handleResizeMouseUp = useCallback(() => {
         const state = resizeState.current;
 
         if (!state) return;
+
         resizeState.current = null;
+
         const { resizeScaleX, resizeScaleY } = state;
 
         if (resizeScaleX === 1 && resizeScaleY === 1) return;
+
         dispatch(resizeSelectedObjects({
-            selectedIds: state.startObjects.map((object) => object.id),
+            selectedIds: state.startObjects.map(object => object.id),
             startBounds: state.startBounds,
             newWidth: state.startBounds.width * resizeScaleX,
             newHeight: state.startBounds.height * resizeScaleY
         }));
     }, [dispatch]);
 
-    // Подключение событий мыши
     useEffect(() => {
         document.addEventListener('mousemove', handleResizeMouseMove);
         document.addEventListener('mouseup', handleResizeMouseUp);

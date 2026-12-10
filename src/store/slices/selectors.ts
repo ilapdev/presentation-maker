@@ -3,9 +3,12 @@ import type { RootState } from '../index.js';
 export const getPresentation = (state: RootState) =>
     state.presentation.presentation;
 
+export const getActiveSlideId = (state: RootState) =>
+    state.presentation.activeSlideId;
+
 export const getActiveSlide = (state: RootState) => {
-    const presentation = state.presentation.presentation;
-    const activeSlideId = state.presentation.activeSlideId;
+    const presentation = getPresentation(state);
+    const activeSlideId = getActiveSlideId(state);
 
     if (!presentation || !activeSlideId) return null;
 
@@ -14,12 +17,23 @@ export const getActiveSlide = (state: RootState) => {
     ) ?? null;
 };
 
+export const getActiveSlideIndex = (state: RootState) => {
+    const presentation = getPresentation(state);
+    const activeSlideId = getActiveSlideId(state);
+
+    if (!presentation || !activeSlideId) return -1;
+
+    return presentation.slides.findIndex(
+        slide => slide.id === activeSlideId
+    );
+};
+
 export const getSelectedObjectIds = (state: RootState) =>
     state.presentation.selectedObjectIds;
 
 export const getSelectedObjects = (state: RootState) => {
     const slide = getActiveSlide(state);
-    const selectedIds = state.presentation.selectedObjectIds;
+    const selectedIds = getSelectedObjectIds(state);
 
     if (!slide) return [];
 
@@ -28,5 +42,14 @@ export const getSelectedObjects = (state: RootState) => {
     );
 };
 
+export const getActiveSlideObjects = (state: RootState) =>
+    getActiveSlide(state)?.objects ?? [];
+
 export const getIsPreviewMode = (state: RootState) =>
     state.presentation.isPreviewMode;
+
+export const getCanUndo = (state: RootState) =>
+    state.history.canUndo;
+
+export const getCanRedo = (state: RootState) =>
+    state.history.canRedo;
