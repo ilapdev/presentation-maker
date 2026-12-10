@@ -1,8 +1,17 @@
 import styles from './ToolbarModal.module.css';
 import Button from '../Button/Button';
 import { useState } from 'react';
-import { useAppDispatch } from '../../store/hooks';
-import { addTextObject } from '../../store/slices/presentationSlice';
+import {
+    useAppDispatch,
+    useAppSelector
+} from '../../store/hooks';
+import {
+    addTextObject,
+    clearSelection
+} from '../../store/slices/presentationSlice';
+import { setActiveTool } from '../../store/slices/editorSlice';
+import type { EditorTool } from '../../store/slices/editorSlice';
+import { getActiveTool } from '../../store/slices/selectors';
 
 type ToolbarModalProps = {
     onAddImage: () => void;
@@ -12,15 +21,27 @@ type ToolbarModalProps = {
 
 function ToolbarModal({
     onAddImage,
-    onSavePdf,
     onLogout
 }: ToolbarModalProps) {
     const dispatch = useAppDispatch();
 
-    const [activeIndex, setActiveIndex] = useState(0);
+    const activeTool = useAppSelector(getActiveTool);
+
     const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
+    const activeIndex = activeTool === 'move' ? 0 : 1;
+
+    function selectTool(tool: EditorTool) {
+        dispatch(setActiveTool(tool));
+
+        if (tool === 'comment') {
+            dispatch(clearSelection());
+        }
+    }
+
     function addTextToCurrentSlide() {
+        selectTool('move');
+
         dispatch(addTextObject({
             content: 'Введите текст',
             x: 100,
@@ -35,18 +56,23 @@ function ToolbarModal({
         }));
     }
 
+    function addImageToCurrentSlide() {
+        selectTool('move');
+        onAddImage();
+    }
+
     const tools = [
         {
             name: 'Move',
             shortcut: '',
             item: styles.Move,
-            onClick: () => setActiveIndex(0)
+            onClick: () => selectTool('move')
         },
         {
             name: 'Comment',
             shortcut: '',
             item: styles.Comment,
-            onClick: () => setActiveIndex(1)
+            onClick: () => selectTool('comment')
         },
         {
             name: 'Text',
@@ -58,14 +84,14 @@ function ToolbarModal({
             name: 'Image',
             shortcut: '',
             item: styles.Image,
-            onClick: onAddImage
+            onClick: addImageToCurrentSlide
         },
         {
             name: 'Logout',
             shortcut: '',
             item: styles.Logout,
             onClick: onLogout
-        },
+        }
     ];
 
     const currentIndex = hoverIndex ?? activeIndex;

@@ -4,6 +4,7 @@ import Button from '../Button/Button';
 import ColorPicker from '../ColorPicker/ColorPicker';
 import TextProperties from './TextProperties';
 import BackgroundProperties from './BackgroundProperties';
+import UserProfile from '../UserProfile/UserProfile';
 import { useSlideProperties } from '../../hooks/useSlideProperties';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
@@ -11,12 +12,7 @@ import {
     setSlideBackgroundImage,
     setPreviewMode
 } from '../../store/slices/presentationSlice';
-import {
-    getPresentation,
-    getActiveSlide
-} from '../../store/slices/selectors';
-import { savePresentation } from '../../functions/presentation';
-import UserProfile from '../UserProfile/UserProfile';
+import { getActiveSlide } from '../../store/slices/selectors';
 import playIcon from '../../assets/images/play_p.svg';
 import chevronIcon from '../../assets/images/Play_down.svg';
 
@@ -30,8 +26,6 @@ function SlideProperties({
     slideHeight
 }: SlidePropertiesProps) {
     const dispatch = useAppDispatch();
-
-    const presentation = useAppSelector(getPresentation);
     const slide = useAppSelector(getActiveSlide);
 
     const imageInputRef = useRef<HTMLInputElement>(null);
@@ -69,48 +63,35 @@ function SlideProperties({
         dispatch(setSlideBackgroundImage(imageUrl));
     }
 
-    const savePresentationInProject = () => {
-        if (!presentation) return;
-
-        const json = JSON.stringify(presentation, null, 4);
-
-        const blob = new Blob([json], {
-            type: 'application/json'
-        });
-
-        const url = URL.createObjectURL(blob);
-
-        const link = document.createElement('a');
-
-        link.href = url;
-        link.download = `${presentation.name}.json`;
-        link.click();
-
-        URL.revokeObjectURL(url);
-    };
-
     return (
         <div className={styles.container}>
             <div className={styles.header}>
-                <div className={styles.headerActions}>
-                    <UserProfile />
+                <UserProfile />
 
-                    <div className={styles.presentationActions}>
-                        <Button
-                            className={styles.playButton}
-                            onClick={() => dispatch(setPreviewMode(true))}
-                            title="Present"
-                        >
-                            <img src={playIcon} alt="" />
-                            <img src={chevronIcon} alt="" />
-                        </Button>
-
-                        <Button
-                            className={styles.shareButton}
-                            text="Share"
-                            disabled
+                <div className={styles.presentationActions}>
+                    <Button
+                        className={styles.playButton}
+                        onClick={() => dispatch(setPreviewMode(true))}
+                        title="Present"
+                    >
+                        <img
+                            className={styles.playImage}
+                            src={playIcon}
+                            alt=""
                         />
-                    </div>
+
+                        <img
+                            className={styles.playChevron}
+                            src={chevronIcon}
+                            alt=""
+                        />
+                    </Button>
+
+                    <Button
+                        className={styles.shareButton}
+                        text="Share"
+                        disabled
+                    />
                 </div>
             </div>
 
@@ -118,11 +99,6 @@ function SlideProperties({
                 <span className={styles.slideName}>
                     {slide.name}
                 </span>
-
-                <Button
-                    item={styles.saveIcon}
-                    onClick={savePresentationInProject}
-                />
             </div>
 
             {textObject ? (

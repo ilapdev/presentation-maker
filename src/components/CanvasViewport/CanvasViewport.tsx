@@ -62,6 +62,7 @@ function CanvasViewport({
             >
                 <div
                     style={{
+                        position: 'relative',
                         width: `${CANVAS_WIDTH}px`,
                         height: `${CANVAS_HEIGHT}px`,
                         transform: `scale(${zoom / 100})`,

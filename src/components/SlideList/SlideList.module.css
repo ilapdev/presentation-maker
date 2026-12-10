@@ -1,23 +1,26 @@
 .container {
-    width: 210px;
+    position: relative;
     display: flex;
     flex-direction: column;
-    background-color: #ffffff;
+    flex-shrink: 0;
+    width: 210px;
+    min-width: 190px;
+    max-width: 210px;
+    height: 100%;
     gap: 8px;
-    height: 100%; 
+    background-color: #ffffff;
     box-sizing: border-box;
-    border-right: solid #E5E5E5 1px;
-    overflow: hidden;
+    border-right: 1px solid #e5e5e5;
 }
 
 .templatePanel {
     position: absolute;
     top: 0;
-    left: 210px;
+    left: 100%;
     width: 280px;
     height: 100%;
     background: #ffffff;
-    border-right: 1px solid #E5E5E5;
+    border-right: 1px solid #e5e5e5;
     box-shadow: 4px 0 16px rgba(0, 0, 0, 0.08);
     z-index: 100;
     display: flex;
@@ -27,6 +30,15 @@
 .titleSection {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.titleSection input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    text-overflow: ellipsis;
 }
 
 .slidesList {
@@ -34,27 +46,36 @@
     flex-direction: column;
     flex-wrap: nowrap;
     scrollbar-width: none;
-    flex: 1;        
-    min-height: 0;     
-    overflow-y: auto;  
-    overflow-x: hidden; 
-    gap: 2px;
-    padding-top: 10px;
-    border-top: solid #E5E5E5 1px;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    gap: 4px;
+    padding: 10px 0;
+    border-top: 1px solid #e5e5e5;
 }
 
-
-.slideItem p {
+.slideNumber {
+    flex-shrink: 0;
+    width: 12px;
+    margin: 0;
     text-align: center;
     font: 400 14px / 18px "EuclidCircularA-Light", sans-serif;
     color: #00000080;
 }
 
 .newSlideBth {
-    padding: 0 0 0 51px;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 0;
     box-sizing: border-box;
     font: 400 12px / 14px "EuclidCircularA-Light", sans-serif;
     color: #000000;
+    white-space: nowrap;
 }
 
 .newSlideBth::after {
@@ -62,41 +83,47 @@
 }
 
 .addSlideSection {
-    margin: 0 8px 0 13px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border: 1px solid #E5E5E5; 
-    border-radius: 5px;       
-    width: 184px;     
+    width: auto;
+    min-width: 0;
+    margin: 0 10px;
+    border: 1px solid #e5e5e5;
+    border-radius: 5px;
     background-color: #ffffff;
     box-sizing: border-box;
+}
+
+.addSlideSection .newSlideBth {
+    width: auto;
+    min-width: 0;
+    padding: 0;
+}
+
+.addSlideSection .plus {
+    flex-shrink: 0;
 }
 
 .plus::after {
     background-image: url('../../assets/images/Add.svg');
 }
 
-.selected {
-    background-color: rgba(13, 153, 255, 0.1); 
-    border-radius: 5px;
-    box-shadow: 0 0 0 1px rgba(13, 153, 255, 0.2);
-}
-
 .slideItem {
-    width: 184px;
-    height: 99px;
-    flex-shrink: 0;
     display: flex;
     flex-direction: row;
-    gap: 12px;
+    align-items: flex-start;
+    flex-shrink: 0;
+    width: 184px;
+    height: 99px;
+    gap: 8px;
+    padding: 8px;
+    margin: 0 auto;
     box-sizing: border-box;
     background-color: #ffffff;
     border: 1px solid transparent;
     border-radius: 8px;
     cursor: grab;
-    padding: 8px;
-    margin-left: 13px;
 
     transition:
         background-color 180ms ease,
@@ -105,16 +132,33 @@
         transform 220ms ease;
 }
 
+.slideCard {
+    position: relative;
+    flex-shrink: 0;
+    width: 144px;
+    min-width: 144px;
+    max-width: 144px;
+    height: 81px;
+    min-height: 81px;
+    max-height: 81px;
+    overflow: hidden;
+    border-radius: 6px;
+    background-color: #ffffff;
+    box-shadow: 0 0 0 1px #e5e5e5;
+}
+
 .selected {
     background-color: rgba(13, 153, 255, 0.08);
     border-color: rgba(13, 153, 255, 0.25);
     border-radius: 6px;
+    box-shadow: 0 0 0 1px rgba(13, 153, 255, 0.2);
 }
 
 .dragging {
     opacity: 1;
-    background-color: #F8FCFF;
-    border: 1px solid #8CCAFF;
+    margin: 0;
+    background-color: #f8fcff;
+    border: 1px solid #8ccaff;
     border-radius: 8px;
 
     box-shadow:
@@ -132,18 +176,16 @@
     height: 99px;
     flex-shrink: 0;
     box-sizing: border-box;
-
-    margin-left: 13px;
+    margin: 0 auto;
     padding: 8px;
-
-    border: 1px dashed #91C9F5;
+    border: 1px dashed #91c9f5;
     border-radius: 8px;
-    background-color: #F2F8FE;
+    background-color: #f2f8fe;
 }
 
 .dragTarget {
-    background-color: #EDF7FF;
-    border: 1px solid #A8D5FA;
+    background-color: #edf7ff;
+    border: 1px solid #a8d5fa;
     border-radius: 8px;
     box-shadow: inset 0 0 0 1px rgba(13, 153, 255, 0.08);
 }

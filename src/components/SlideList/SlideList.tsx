@@ -2,6 +2,8 @@ import styles from './SlideList.module.css';
 import SlidePreview from '../SlidePreview/SlidePreview.js';
 import Button from '../Button/Button';
 import TextInput from '../TextInput/TextInput.js';
+import PanelResizer from '../PanelResizer/PanelResizer';
+import usePanelResize from '../../hooks/usePanelResize';
 import { useSlideDrag } from '../../hooks/useSlideDrag';
 import { Fragment } from 'react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks.js';
@@ -27,6 +29,8 @@ function SlideList({
     const presentation = useAppSelector(getPresentation);
     const activeSlideIndex = useAppSelector(getActiveSlideIndex);
 
+    const leftPanel = usePanelResize(210, 190, 210, 'left');
+
     const {
         handleSlideMouseDown,
         dragPosition,
@@ -49,7 +53,18 @@ function SlideList({
     };
 
     return (
-        <div className={styles.container}>
+        <div
+            className={styles.container}
+            style={{ width: leftPanel.width }}
+        >
+            <PanelResizer
+                side="left"
+                isResizing={leftPanel.isResizing}
+                onPointerDown={leftPanel.handlePointerDown}
+                onPointerMove={leftPanel.handlePointerMove}
+                onPointerUp={leftPanel.handlePointerUp}
+            />
+
             <div className={styles.titleSection}>
                 <TextInput
                     className="title"
@@ -74,8 +89,11 @@ function SlideList({
 
             <div className={styles.slidesList}>
                 {presentation.slides.map((slide, index) => {
-                    const isDragging = dragPosition?.slideId === slide.id;
-                    const isTarget = targetSlideId === slide.id;
+                    const isDragging =
+                        dragPosition?.slideId === slide.id;
+
+                    const isTarget =
+                        targetSlideId === slide.id;
 
                     return (
                         <Fragment key={slide.id}>
@@ -95,17 +113,24 @@ function SlideList({
                                     handleSlideMouseDown(event, slide.id)
                                 }
                                 className={`${styles.slideItem} ${
-                                    index === activeSlideIndex ? styles.selected : ''
+                                    index === activeSlideIndex
+                                        ? styles.selected
+                                        : ''
                                 } ${
-                                    isDragging ? styles.dragging : ''
+                                    isDragging
+                                        ? styles.dragging
+                                        : ''
                                 } ${
-                                    isTarget && !isDragging ? styles.dragTarget : ''
+                                    isTarget && !isDragging
+                                        ? styles.dragTarget
+                                        : ''
                                 }`}
                                 style={isDragging ? {
                                     position: 'fixed',
                                     left: dragPosition.left,
                                     top: dragPosition.top,
                                     width: dragPosition.width,
+                                    height: dragPosition.height,
                                     zIndex: 1000,
                                     pointerEvents: 'none'
                                 } : undefined}
@@ -115,11 +140,12 @@ function SlideList({
                                 </p>
 
                                 <div
+                                    className={styles.slideCard}
                                     onClick={() => {
                                         if (shouldIgnoreClick()) return;
+
                                         handleSlideChange(slide.id);
                                     }}
-                                    className={styles.slideCard}
                                 >
                                     <SlidePreview
                                         size="small"

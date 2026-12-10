@@ -39,15 +39,17 @@ async function login(
 
     if (!res.ok) throw new Error('Login failed');
 
-    const data = await res.json();
+    const data: AuthResponse = await res.json();
 
     localStorage.setItem('token', data.token);
+    localStorage.setItem('user', JSON.stringify(data.user));
 
     return data;
 }
 
 function logout(): void {
     localStorage.removeItem('token');
+    localStorage.removeItem('user');
 }
 
 function getToken(): string | null {

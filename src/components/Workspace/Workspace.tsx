@@ -11,10 +11,11 @@ import { useTextChange } from '../../hooks/useTextChange';
 import { useDeleteSelection } from '../../hooks/useDeleteSelection';
 import { useRef } from 'react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-
 import {
     getActiveSlide,
     getSelectedObjectIds,
+    getPresentation,
+    getActiveTool
 } from '../../store/slices/selectors';
 import { useAddImage } from '../../hooks/useAddImage';
 import {
@@ -22,14 +23,17 @@ import {
     clearSelection,
     addSlideFromTemplate
 } from '../../store/slices/presentationSlice';
-
+import usePanelResize from '../../hooks/usePanelResize';
+import PanelResizer from '../PanelResizer/PanelResizer';
+import CommentLayer from '../CommentLayer/CommentLayer';
+import { getUser } from '../../services/auth';
 
 type WorkspaceProps = {
-    handleExportPdf: () => void
+    handleExportPdf: () => void;
     isTemplatePanelOpen: boolean;
     onCloseTemplatePanel: () => void;
     onLogout: () => void;
-}
+};
 
 function Workspace({
     handleExportPdf,
@@ -41,7 +45,13 @@ function Workspace({
 
     const selectedObjectId = useAppSelector(getSelectedObjectIds);
     const slideCurrent = useAppSelector(getActiveSlide);
+    const presentation = useAppSelector(getPresentation);
+    const activeTool = useAppSelector(getActiveTool);
+
     const containerRef = useRef<HTMLDivElement | null>(null);
+
+    const user = getUser();
+    const isCommentMode = activeTool === 'comment';
 
     const {
         handleDragMouseDown,
@@ -53,6 +63,8 @@ function Workspace({
     } = useObjectResize(containerRef);
 
     const handleObjectClick = (objectId: string, shiftKey: boolean) => {
+        if (isCommentMode) return;
+
         if (!shiftKey) {
             dispatch(clearSelection());
         }
@@ -79,9 +91,12 @@ function Workspace({
         handleImageChange
     } = useAddImage();
 
-    if (!slideCurrent) return null;
+    const rightPanel = usePanelResize(250, 220, 400, 'right');
+
+    if (!slideCurrent || !presentation) return null;
+
     return (
-        <div  className={styles.container}>
+        <div className={styles.container}>
             <div className={styles.containerMain}>
                 <CanvasViewport>
                     <SlidePreview
@@ -89,14 +104,35 @@ function Workspace({
                         size="large"
                         slide={slideCurrent}
                         selectedObjectId={selectedObjectId}
+                        readOnly={isCommentMode}
                         onObjectClick={(objectId, shiftKey) => {
-                        if (shouldIgnoreClick()) return;
-                        handleObjectClick(objectId, shiftKey);
+                            if (shouldIgnoreClick()) return;
+
+                            handleObjectClick(objectId, shiftKey);
                         }}
                         onEmptyFonClick={handleEmptyFonClick}
-                        onObjectMouseDown={handleDragMouseDown}
-                        onResizeMouseDown={handleResizeMouseDown}
-                        onTextChange={handleTextChange}
+                        onObjectMouseDown={
+                            isCommentMode
+                                ? undefined
+                                : handleDragMouseDown
+                        }
+                        onResizeMouseDown={
+                            isCommentMode
+                                ? undefined
+                                : handleResizeMouseDown
+                        }
+                        onTextChange={
+                            isCommentMode
+                                ? undefined
+                                : handleTextChange
+                        }
+                    />
+
+                    <CommentLayer
+                        key={`${presentation.id}:${slideCurrent.id}`}
+                        presentationId={presentation.id}
+                        slideId={slideCurrent.id}
+                        user={user}
                     />
                 </CanvasViewport>
 
@@ -114,12 +150,25 @@ function Workspace({
                     />
                 )}
             </div>
-            <div className={styles.containerTools}>
-                <SlideProperties 
+
+            <div
+                className={styles.containerTools}
+                style={{ width: rightPanel.width }}
+            >
+                <PanelResizer
+                    side="right"
+                    isResizing={rightPanel.isResizing}
+                    onPointerDown={rightPanel.handlePointerDown}
+                    onPointerMove={rightPanel.handlePointerMove}
+                    onPointerUp={rightPanel.handlePointerUp}
+                />
+
+                <SlideProperties
                     slideWidth={containerRef.current?.clientWidth ?? 960}
-                    slideHeight={containerRef.current?.clientHeight ?? 540}         
+                    slideHeight={containerRef.current?.clientHeight ?? 540}
                 />
             </div>
+
             <input
                 type="file"
                 ref={imageInputRef}

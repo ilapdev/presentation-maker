@@ -1,0 +1,11 @@
+.layer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.commentMode {
+    pointer-events: auto;
+    cursor: crosshair;
+}
