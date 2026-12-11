@@ -1,6 +1,11 @@
 import type { Middleware } from '@reduxjs/toolkit';
 import { pushHistory, clearHistory } from './slices/historySlice.js';
 import {
+    createPresentationAsync,
+    removePresentationAsync
+} from './slices/serverSlice.js';
+
+import {
     setPresentation,
     createPresentation,
     updatePresentationName,
@@ -55,7 +60,9 @@ export const historyMiddleware: Middleware =
 
             if (
                 actionType === setPresentation.type ||
-                actionType === createPresentation.type
+                actionType === createPresentation.type ||
+                actionType === createPresentationAsync.fulfilled.type ||
+                actionType === removePresentationAsync.fulfilled.type
             ) {
                 store.dispatch(clearHistory());
             }

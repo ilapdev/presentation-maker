@@ -129,11 +129,6 @@
     background-image: url('../../assets/images/Close.svg');
 }
 
-.Pdf::after {
-    content: '';
-    background-image: url('../../assets/images/pdff.svg');
-}
-
 .Image::after {
     background-image: url('../../assets/images/Image.svg');
 }

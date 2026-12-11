@@ -5,7 +5,7 @@ import SelectionFrame from '../SelectionFrame/SelectionFrame';
 import getStyle from '../../functions/getStyle';
 import getSelectionBounds from '../../functions/getSelectionBounds';
 import type { SlideObject } from '../../types/objects';
-import { forwardRef } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 
 type SlidePreviewProps = {
     slide: Slide;
@@ -30,6 +30,23 @@ const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
     readOnly = false,
     onResizeMouseDown,
 }, ref) => {
+
+    const galleryRef = useRef<HTMLDivElement>(null);
+    const [scale, setScale] = useState(364 / 960);
+
+    useEffect(() => {
+        if (size !== 'gallery' || !galleryRef.current) {
+            return;
+        }
+
+        const observer = new ResizeObserver(([entry]) => {
+            setScale(entry!.contentRect.width / 960);
+        });
+
+        observer.observe(galleryRef.current);
+
+        return () => observer.disconnect();
+    }, [size]);
 
     const selectionBounds = getSelectionBounds(
         slide.objects,
@@ -56,13 +73,21 @@ const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
         ));
     }
 
-    if (size === 'small') {
+    if (size === 'small' || size === 'gallery') {
         return (
             <div
-                className={styles.small}
+                ref={size === 'gallery' ? galleryRef : undefined}
+                className={styles[size]}
                 style={getStyle(slide.background)}
             >
-                <div className={styles.scaleBox}>
+                <div
+                    className={styles.scaleBox}
+                    style={{
+                        transform: `scale(${
+                            size === 'small' ? 148 / 960 : scale
+                        })`
+                    }}
+                >
                     {slide.objects.map((object) => (
                         <SlideObjectView
                             readOnly={true}

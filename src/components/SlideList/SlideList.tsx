@@ -3,8 +3,10 @@ import SlidePreview from '../SlidePreview/SlidePreview.js';
 import Button from '../Button/Button';
 import TextInput from '../TextInput/TextInput.js';
 import PanelResizer from '../PanelResizer/PanelResizer';
+import PresentationMenu from '../PresentationMenu/PresentationMenu';
 import usePanelResize from '../../hooks/usePanelResize';
 import { useSlideDrag } from '../../hooks/useSlideDrag';
+import type { SaveStatus } from '../../hooks/useAutoSave';
 import { Fragment } from 'react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks.js';
 import {
@@ -19,10 +21,14 @@ import {
 
 type SlideListProps = {
     onAddSlideFromTemplate: () => void;
+    saveStatus: SaveStatus;
+    onSave: () => void;
 };
 
 function SlideList({
-    onAddSlideFromTemplate
+    onAddSlideFromTemplate,
+    saveStatus,
+    onSave
 }: SlideListProps) {
     const dispatch = useAppDispatch();
 
@@ -69,8 +75,14 @@ function SlideList({
                 <TextInput
                     className="title"
                     value={presentation.name}
-                    placeholder="Название презентации"
+                    placeholder="Untitled"
                     onChange={handleNameChange}
+                />
+
+                <PresentationMenu
+                    presentation={presentation}
+                    saveStatus={saveStatus}
+                    onSave={onSave}
                 />
             </div>
 

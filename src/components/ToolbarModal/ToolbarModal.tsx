@@ -86,12 +86,6 @@ function ToolbarModal({
             item: styles.Image,
             onClick: addImageToCurrentSlide
         },
-        {
-            name: 'Logout',
-            shortcut: '',
-            item: styles.Logout,
-            onClick: onLogout
-        }
     ];
 
     const currentIndex = hoverIndex ?? activeIndex;

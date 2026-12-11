@@ -16,10 +16,12 @@ import {
 
 type PreviewOverlayProps = {
     handleExportPdf: () => void;
+    onExit?: () => void;
 };
 
 function PreviewOverlay({
-    handleExportPdf
+    handleExportPdf,
+    onExit
 }: PreviewOverlayProps) {
     const dispatch = useAppDispatch();
 
@@ -33,7 +35,11 @@ function PreviewOverlay({
 
     const onClose = useCallback(() => {
         dispatch(setPreviewMode(false));
-    }, [dispatch]);
+
+        if (onExit) {
+            onExit();
+        }
+    }, [dispatch, onExit]);
 
     const onChangeSlide = useCallback((index: number) => {
         const slide = presentation?.slides[index];
@@ -93,7 +99,10 @@ function PreviewOverlay({
                 }
             }
 
-            if (event.key === 'ArrowRight') {
+            if (
+                event.key === 'ArrowRight' ||
+                event.key === ' '
+            ) {
                 event.preventDefault();
 
                 if (activeSlideIndex < totalSlides - 1) {
@@ -117,7 +126,11 @@ function PreviewOverlay({
         return (
             <div className={styles.emptyPreview}>
                 <p>Слайдов в презентации нет!</p>
-                <button onClick={onClose}>Закрыть</button>
+
+                <Button
+                    text="Закрыть"
+                    onClick={onClose}
+                />
             </div>
         );
     }
@@ -139,9 +152,10 @@ function PreviewOverlay({
                             onClick={handleExportPdf}
                         />
 
-                        <button className={styles.shareButton}>
-                            Share
-                        </button>
+                        <Button
+                            className={styles.shareButton}
+                            text="Share"
+                        />
                     </div>
                 </header>
             </div>
@@ -170,6 +184,12 @@ function PreviewOverlay({
                         className={styles.restartButton}
                         onClick={restartPreview}
                         text="Restart"
+                    />
+
+                    <Button
+                        className={styles.restartButton}
+                        onClick={onClose}
+                        text="Exit"
                     />
                 </div>
             </div>

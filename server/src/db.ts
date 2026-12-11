@@ -29,6 +29,28 @@ db.exec(`
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS comments (
+        id TEXT PRIMARY KEY,
+        presentation_id TEXT NOT NULL REFERENCES presentations(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        slide_id TEXT NOT NULL,
+        text TEXT NOT NULL,
+        x REAL NOT NULL CHECK (x BETWEEN 0 AND 1),
+        y REAL NOT NULL CHECK (y BETWEEN 0 AND 1),
+        resolved INTEGER NOT NULL DEFAULT 0 CHECK (resolved IN (0, 1)),
+        parent_id TEXT REFERENCES comments(id) ON DELETE CASCADE,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_comments_presentation
+        ON comments(presentation_id);
+
+    CREATE INDEX IF NOT EXISTS idx_comments_user
+        ON comments(user_id);
+
+    CREATE INDEX IF NOT EXISTS idx_comments_parent
+        ON comments(parent_id);
 `);
 
 function prepare(sql: string): Database.Statement {

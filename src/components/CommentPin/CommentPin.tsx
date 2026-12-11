@@ -1,5 +1,5 @@
 import styles from './CommentPin.module.css';
-import commentIcon from '../../assets/images/Commentpin.svg';
+import Button from '../Button/Button';
 
 type CommentPinProps = {
     x: number;
@@ -10,41 +10,19 @@ type CommentPinProps = {
     onClick: () => void;
 };
 
-function CommentPin({
-    x,
-    y,
-    authorEmail,
-    isActive = false,
-    isDraft = false,
-    onClick
-}: CommentPinProps) {
+function CommentPin({ x, y, authorEmail, isActive = false, isDraft = false, onClick }: CommentPinProps) {
     return (
-        <button
-            type="button"
-            className={`${styles.pin} ${
-                isActive ? styles.active : ''
-            } ${isDraft ? styles.draft : ''}`}
-            style={{
-                left: `${x * 100}%`,
-                top: `${y * 100}%`
-            }}
-            onClick={(event) => {
+        <Button
+            className={`${styles.pin} ${isDraft ? styles.draft : isActive ? styles.active : ''}`}
+            style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
+            onClick={event => {
                 event.stopPropagation();
                 onClick();
             }}
+            title="Comment"
         >
-            <img
-                className={styles.icon}
-                src={commentIcon}
-                alt=""
-            />
-
-            {!isDraft && (
-                <span className={styles.avatar}>
-                    {authorEmail.charAt(0).toUpperCase()}
-                </span>
-            )}
-        </button>
+            {!isDraft && <span className={styles.avatar}>{authorEmail.charAt(0).toUpperCase()}</span>}
+        </Button>
     );
 }
 

@@ -48,14 +48,17 @@
     padding-bottom: 17px;
 }
 
-.googleButton {
+.googleSection .googleButton {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 11px;
     width: 100%;
+    min-width: 0;
     height: 45px;
-    padding: 0;
+    min-height: 45px;
+    margin: 0;
+    padding: 0 12px;
     border: 1px solid #2a2a2a;
     border-radius: 7px;
     background: #ffffff;
@@ -68,14 +71,29 @@
     cursor: pointer;
 }
 
-.googleButton img {
+.googleSection .googleButton img {
     display: block;
+    flex-shrink: 0;
     width: 20px;
     height: 20px;
+    object-fit: contain;
 }
 
-.googleButton:disabled {
+.googleSection .googleButton:hover:not(:disabled) {
+    background: #f5f5f5;
+}
+
+.googleSection .googleButton:disabled {
+    opacity: 1;
+    border: 1px solid #2a2a2a;
+    background: #ffffff;
+    color: #191919;
     cursor: not-allowed;
+}
+
+.googleSection .googleButton::before,
+.googleSection .googleButton::after {
+    content: none;
 }
 
 .separator {

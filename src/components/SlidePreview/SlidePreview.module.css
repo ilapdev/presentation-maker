@@ -1,54 +1,67 @@
 .large {
-    position: relative;      
-    background-color: #FFFFFF;    
-    border-radius: 12px;         
+    position: relative;
+    background-color: #FFFFFF;
+    border-radius: 8px;
     overflow: hidden;
-    display: flex;             
+    display: flex;
     justify-content: center;
     align-items: center;
-    min-width: 960px;        
+    min-width: 960px;
     min-height: 540px;
-    object-fit: contain; 
+    object-fit: contain;
+    box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.025),
+        0 2px 8px rgba(0, 0, 0, 0.025);
 }
 
 .large-export {
-    position: relative;           
-    width: 960px;        
+    position: relative;
+    width: 960px;
     height: 540px;
     background-color: #FFFFFF;
-    overflow: hidden;   
+    overflow: hidden;
 }
 
 .small {
     position: relative;
-    width: 148px;        
+    width: 148px;
     height: 83.25px;
-    overflow: hidden;    
+    overflow: hidden;
     border-radius: 8px;
     box-sizing: border-box;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
-.large-preview {
-    position: relative;                   
+.gallery {
+    position: relative;
     width: 100%;
-    aspect-ratio: 16 / 9;     
-    background-color: #FFFFFF;           
-    overflow: hidden;          
+    max-width: 364px;
+    aspect-ratio: 16 / 9;
+    background-color: #FFFFFF;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 3px 9px rgba(26, 31, 43, 0.09);
+    pointer-events: none;
+}
+
+.large-preview {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background-color: #FFFFFF;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    justify-content: center;     
-    align-items: center; 
+    justify-content: center;
+    align-items: center;
     border: none;
 }
 
 .scaleBox {
     position: absolute;
-    top: 0;          
-    bottom: 0;
+    top: 0;
     left: 0;
-    right: 0;
-    min-height: 832px;
-    transform: scale(0.15416);
+    width: 960px;
+    height: 540px;
     transform-origin: top left;
 }

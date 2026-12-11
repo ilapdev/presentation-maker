@@ -1,6 +1,8 @@
 import { useRef, useCallback } from 'react';
 import { useAppDispatch } from '../store/hooks';
 import { addImageObject } from '../store/slices/presentationSlice';
+import { uploadSlideImage } from '../services/storage';
+import { setToast } from '../store/slices/uiSlice';
 
 export function useAddImage() {
     const dispatch = useAppDispatch();
@@ -10,17 +12,15 @@ export function useAddImage() {
         imageInputRef.current?.click();
     }, []);
 
-    const handleImageChange = (
+    const handleImageChange = async (
         event: React.ChangeEvent<HTMLInputElement>
     ) => {
         const file = event.target.files?.[0];
 
-        if (!file || !file.type.startsWith('image/')) return;
+        if (!file) return;
 
-        const reader = new FileReader();
-
-        reader.onload = () => {
-            const imageUrl = reader.result as string;
+        try {
+            const imageUrl = await uploadSlideImage(file);
 
             dispatch(addImageObject({
                 imageUrl,
@@ -29,10 +29,21 @@ export function useAddImage() {
                 width: 300,
                 height: 200
             }));
-        };
 
-        reader.readAsDataURL(file);
-        event.target.value = '';
+            dispatch(setToast({
+                message: 'Image uploaded',
+                type: 'success'
+            }));
+        } catch {
+            dispatch(setToast({
+                message: 'Failed to upload image',
+                type: 'error'
+            }));
+        } finally {
+            if (imageInputRef.current) {
+                imageInputRef.current.value = '';
+            }
+        }
     };
 
     return {

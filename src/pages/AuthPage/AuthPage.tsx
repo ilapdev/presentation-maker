@@ -16,6 +16,8 @@ function AuthPage() {
         setEmail,
         password,
         setPassword,
+        passwordConfirm,
+        setPasswordConfirm,
         error,
         loading,
         handleSubmit
@@ -34,6 +36,7 @@ function AuthPage() {
             navigate('/', { replace: true });
         } else {
             setPassword('');
+            setPasswordConfirm('');
             navigate('/login');
         }
     };
@@ -99,6 +102,22 @@ function AuthPage() {
                                 disabled={loading}
                             />
                         </label>
+
+                        {!isLogin && (
+                            <label className={styles.field}>
+                                <span>CONFIRM PASSWORD</span>
+
+                                <input
+                                    className={styles.password}
+                                    type="password"
+                                    name="passwordConfirm"
+                                    value={passwordConfirm}
+                                    autoComplete="new-password"
+                                    onChange={(event) => setPasswordConfirm(event.target.value)}
+                                    disabled={loading}
+                                />
+                            </label>
+                        )}
                     </div>
 
                     {error && (

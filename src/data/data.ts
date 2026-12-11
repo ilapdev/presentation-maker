@@ -4,7 +4,7 @@ import { addTextObject } from "../functions/objects.js";
 import { setSlideBackgroundColor } from "../functions/background.js";
 
 function createTestPresentation(): Presentation {
-    let presentation = createPresentation('Моя тестовая презентация');
+    let presentation = createPresentation('Untitled');
     let slideOne = presentation.slides[0]!;
     slideOne = setSlideBackgroundColor(slideOne, '#ffffff');
     

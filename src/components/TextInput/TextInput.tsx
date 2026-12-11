@@ -11,6 +11,7 @@ type TextInputProps = {
     onChange?: (value: string) => void;
     placeholder?: string;
     className?: string;
+    customClassName?: string;
     stylesCSS?: CSSProperties;
     onClick?: (event: MouseEvent<HTMLInputElement>) => void;
     onFocus?: (event: FocusEvent<HTMLInputElement>) => void;
@@ -19,6 +20,9 @@ type TextInputProps = {
     type?: string;
     min?: number;
     max?: number;
+    multiline?: boolean;
+    autoFocus?: boolean;
+    rows?: number;
 };
 
 function TextInput({
@@ -26,6 +30,7 @@ function TextInput({
     onChange,
     placeholder,
     className,
+    customClassName,
     stylesCSS,
     onClick,
     onFocus,
@@ -33,14 +38,34 @@ function TextInput({
     onKeyDown,
     type,
     min,
-    max
+    max,
+    multiline = false,
+    autoFocus = false,
+    rows = 3
 }: TextInputProps) {
+    const inputClassName = `
+        ${styles.input}
+        ${className ? styles[className] ?? '' : ''}
+        ${customClassName ?? ''}
+    `;
+
+    if (multiline) {
+        return (
+            <textarea
+                className={inputClassName}
+                placeholder={placeholder}
+                value={value}
+                style={stylesCSS}
+                autoFocus={autoFocus}
+                rows={rows}
+                onChange={event => onChange?.(event.target.value)}
+            />
+        );
+    }
+
     return (
         <input
-            className={className
-                ? `${styles.input} ${styles[className]}`
-                : styles.input
-            }
+            className={inputClassName}
             placeholder={placeholder}
             value={value}
             style={stylesCSS}
@@ -52,6 +77,7 @@ function TextInput({
             type={type}
             min={min}
             max={max}
+            autoFocus={autoFocus}
         />
     );
 }

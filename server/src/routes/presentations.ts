@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { prepare } from '../db.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
+import { upload } from '../middleware/upload.js';
 
 interface PresentationRecord {
     id: string;
@@ -13,16 +14,52 @@ interface PresentationRecord {
 }
 
 export default async function presentationRoutes(app: FastifyInstance): Promise<void> {
+    app.post('/upload', {
+        onRequest: async (request) => {
+            await app.authenticate(request);
+        },
+
+        preHandler: upload.single('file')
+    }, async (request, reply) => {
+        const file = request.file;
+
+        if (!file) {
+            return reply.status(400).send({
+                error: 'File is required'
+            });
+        }
+
+        const url = `/uploads/presentations/${file.filename}`;
+
+        return reply.status(200).send({
+            url
+        });
+    });
+
     app.get('/', async (request, reply) => {
         await app.authenticate(request);
 
         const user = (request as AuthenticatedRequest).user;
 
-        const presentations = prepare(
-            'SELECT id, name, thumbnail, `created_at`, updated_at FROM presentations WHERE user_id = ? ORDER BY updated_at DESC'
-        ).all(user.id);
+        const presentations = prepare(`
+            SELECT id, name, data, thumbnail, created_at, updated_at
+            FROM presentations
+            WHERE user_id = ?
+            ORDER BY updated_at DESC
+        `).all(user.id) as PresentationRecord[];
 
-        return presentations;
+        const result = presentations.map(presentation => {
+            const { data, ...metadata } = presentation;
+            const parsed = JSON.parse(data);
+
+            return {
+                ...metadata,
+                firstSlide: parsed.slides?.[0] ?? null,
+                slideCount: parsed.slides?.length ?? 0
+            };
+        });
+
+        return reply.send(result);
     });
 
     app.get('/:id', async (request, reply) => {

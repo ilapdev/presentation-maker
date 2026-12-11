@@ -15,7 +15,7 @@ import { usePreventBrowserZoom } from '../../hooks/usePreventBrousersZoom.js';
 import { useHistoryKeyboard } from '../../hooks/useHistoryKeyboard.js';
 import { useNavigate } from 'react-router-dom';
 import { logout } from '../../services/auth';
-import Button from '../Button/Button';
+import useAutoSave from '../../hooks/useAutoSave';
 
 function App() {
     usePreventBrowserZoom();
@@ -23,6 +23,9 @@ function App() {
 
     const isPreviewMode = useAppSelector(getIsPreviewMode);
     const currentPresentation = useAppSelector(getPresentation);
+
+    const { status, isDirty, triggerSave } =
+        useAutoSave(currentPresentation);
 
     const { exportToPdf } = usePdfExport();
 
@@ -58,6 +61,8 @@ function App() {
                 <div className={styles.mainLeft}>
                     <SlideList
                         onAddSlideFromTemplate={openTemplatePanel}
+                        saveStatus={status}
+                        onSave={triggerSave}
                     />
                 </div>
 

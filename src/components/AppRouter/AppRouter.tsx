@@ -1,7 +1,10 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { App } from '../App/App';
 import AuthPage from '../../pages/AuthPage/AuthPage';
+import PresentationsPage from '../../pages/PresentationsPage/PresentationsPage';
+import EditorPage from '../../pages/EditorPage/EditorPage';
+import ViewPage from '../../pages/ViewPage/ViewPage';
 import ProtectedRoute from '../ProtectedRoute/ProtectedRoute';
+import ToastContainer from '../ToastContainer/ToastContainer';
 
 function AppRouter() {
     return (
@@ -13,14 +16,27 @@ function AppRouter() {
 
                 <Route
                     path="/"
-                    element={<Navigate to="/editor" replace />}
+                    element={
+                        <ProtectedRoute>
+                            <PresentationsPage />
+                        </ProtectedRoute>
+                    }
                 />
 
                 <Route
                     path="/editor/:id?"
                     element={
                         <ProtectedRoute>
-                            <App />
+                            <EditorPage />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route
+                    path="/view/:id"
+                    element={
+                        <ProtectedRoute>
+                            <ViewPage />
                         </ProtectedRoute>
                     }
                 />
@@ -30,6 +46,8 @@ function AppRouter() {
                     element={<Navigate to="/" replace />}
                 />
             </Routes>
+
+            <ToastContainer />
         </BrowserRouter>
     );
 }

@@ -4,13 +4,17 @@ import historyReducer from './slices/historySlice.js';
 import { historyMiddleware } from './historyMiddleware.js';
 import editorReducer from './slices/editorSlice';
 import commentsReducer from './slices/commentsSlice';
+import uiReducer from './slices/uiSlice';
+import serverReducer from './slices/serverSlice';
 
 export const store = configureStore({
     reducer: {
         presentation: presentationReducer,
         history: historyReducer,
         editor: editorReducer,
-        comments: commentsReducer
+        comments: commentsReducer,
+        ui: uiReducer,
+        server: serverReducer
     },
     middleware: getDefaultMiddleware =>
         getDefaultMiddleware().concat(historyMiddleware)

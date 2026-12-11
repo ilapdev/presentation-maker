@@ -1,50 +1,118 @@
-import { createSlice } from '@reduxjs/toolkit';
-import type { PayloadAction } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import type { SlideComment } from '../../types/comment';
+import {
+    getComments,
+    createComment,
+    deleteComment,
+    resolveComment
+} from '../../services/comments';
+import type { CreateCommentData } from '../../services/comments';
 
-type CommentsState = {
+export const fetchComments = createAsyncThunk(
+    'comments/fetchComments',
+    async (presentationId: string) => {
+        return await getComments(presentationId);
+    }
+);
+
+export const addCommentAsync = createAsyncThunk(
+    'comments/addComment',
+    async (data: CreateCommentData) => {
+        return await createComment(data);
+    }
+);
+
+export const removeCommentAsync = createAsyncThunk(
+    'comments/removeComment',
+    async (id: string) => {
+        await deleteComment(id);
+
+        return id;
+    }
+);
+
+export const resolveCommentAsync = createAsyncThunk(
+    'comments/resolveComment',
+    async (id: string) => {
+        await resolveComment(id);
+
+        return id;
+    }
+);
+
+export type CommentsState = {
     comments: SlideComment[];
+    loading: boolean;
+    error: string | null;
+    requestId: string | null;
 };
 
 const initialState: CommentsState = {
-    comments: []
+    comments: [],
+    loading: false,
+    error: null,
+    requestId: null
 };
 
 const commentsSlice = createSlice({
     name: 'comments',
     initialState,
+
     reducers: {
-        addComment(state, action: PayloadAction<SlideComment>) {
-            state.comments.push(action.payload);
-        },
-
-        removeComment(state, action: PayloadAction<string>) {
-            state.comments = state.comments.filter(
-                comment => comment.id !== action.payload
-            );
-        },
-
-        resolveComment(state, action: PayloadAction<string>) {
-            const comment = state.comments.find(
-                comment => comment.id === action.payload
-            );
-
-            if (comment) {
-                comment.resolved = true;
-            }
-        },
-
-        setComments(state, action: PayloadAction<SlideComment[]>) {
-            state.comments = action.payload;
+        clearComments(state) {
+            state.comments = [];
+            state.loading = false;
+            state.error = null;
+            state.requestId = null;
         }
+    },
+
+    extraReducers: (builder) => {
+        builder
+            .addCase(fetchComments.pending, (state, action) => {
+                state.loading = true;
+                state.error = null;
+                state.requestId = action.meta.requestId;
+            })
+
+            .addCase(fetchComments.fulfilled, (state, action) => {
+                if (state.requestId !== action.meta.requestId) return;
+
+                state.loading = false;
+                state.comments = action.payload;
+                state.requestId = null;
+            })
+
+            .addCase(fetchComments.rejected, (state, action) => {
+                if (state.requestId !== action.meta.requestId) return;
+
+                state.loading = false;
+                state.error = action.error.message ?? 'Failed to load comments';
+                state.requestId = null;
+            })
+
+            .addCase(addCommentAsync.fulfilled, (state, action) => {
+                state.comments.push(action.payload);
+            })
+
+            .addCase(removeCommentAsync.fulfilled, (state, action) => {
+                state.comments = state.comments.filter(
+                    comment => comment.id !== action.payload
+                );
+            })
+
+            .addCase(resolveCommentAsync.fulfilled, (state, action) => {
+                const comment = state.comments.find(
+                    comment => comment.id === action.payload
+                );
+
+                if (comment) {
+                    comment.resolved = true;
+                }
+            });
     }
 });
 
-export const {
-    addComment,
-    removeComment,
-    resolveComment,
-    setComments
-} = commentsSlice.actions;
+export const { clearComments } = commentsSlice.actions;
 
 export default commentsSlice.reducer;

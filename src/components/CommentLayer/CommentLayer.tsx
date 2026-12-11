@@ -6,90 +6,39 @@ import { useComments } from '../../hooks/useComments';
 type CommentLayerProps = {
     presentationId: string;
     slideId: string;
-    user: {
-        id: string;
-        email: string;
-    } | null;
+    user: { id: string; email: string } | null;
 };
 
-function CommentLayer({
-    presentationId,
-    slideId,
-    user
-}: CommentLayerProps) {
+function CommentLayer({ presentationId, slideId, user }: CommentLayerProps) {
     const {
-        activeTool,
-        slideComments,
-        activeComment,
-        position,
-        text,
-        setText,
-        handleLayerClick,
-        handleAddComment,
-        handleOpenComment,
-        handleCloseComment,
-        handleRemoveComment,
-        handleResolveComment
+        activeTool, slideComments, activeComment, position, text, setText,
+        handleLayerClick, handleAddComment, handleOpenComment,
+        handleCloseComment, handleRemoveComment, handleResolveComment
     } = useComments(presentationId, slideId, user);
 
     return (
-        <div
-            className={`${styles.layer} ${
-                activeTool === 'comment' ? styles.commentMode : ''
-            }`}
-            onClick={handleLayerClick}
-        >
+        <div className={`${styles.layer} ${activeTool === 'comment' ? styles.commentMode : ''}`} onClick={handleLayerClick}>
             {slideComments.map(comment => (
-                <CommentPin
-                    key={comment.id}
-                    x={comment.x}
-                    y={comment.y}
+                <CommentPin key={comment.id} x={comment.x} y={comment.y}
                     authorEmail={comment.authorEmail}
                     isActive={activeComment?.id === comment.id}
-                    onClick={() => handleOpenComment(comment.id)}
-                />
+                    onClick={() => handleOpenComment(comment.id)} />
             ))}
-
             {position && user && (
                 <>
-                    <CommentPin
-                        x={position.x}
-                        y={position.y}
-                        authorEmail={user.email}
-                        isActive
-                        onClick={handleCloseComment}
-                    />
-
-                    <CommentPopup
-                        x={position.x}
-                        y={position.y}
-                        text={text}
-                        onTextChange={setText}
-                        onSubmit={handleAddComment}
-                        onClose={handleCloseComment}
-                        onRemove={() => {}}
-                        onResolve={() => {}}
-                    />
+                    <CommentPin x={position.x} y={position.y} authorEmail={user.email} isDraft onClick={handleCloseComment} />
+                    <CommentPopup x={position.x} y={position.y} text={text}
+                        onTextChange={setText} onSubmit={handleAddComment}
+                        onClose={handleCloseComment} onRemove={() => {}} onResolve={() => {}} />
                 </>
             )}
-
-            {activeComment && (
-                <CommentPopup
-                    x={activeComment.x}
-                    y={activeComment.y}
-                    text=""
-                    comment={activeComment}
+            {activeComment && !position && (
+                <CommentPopup key={activeComment.id} x={activeComment.x} y={activeComment.y}
+                    text="" comment={activeComment} authorEmail={user?.email}
                     canManage={user?.id === activeComment.userId}
-                    onTextChange={setText}
-                    onSubmit={() => {}}
-                    onClose={handleCloseComment}
-                    onRemove={() =>
-                        handleRemoveComment(activeComment.id)
-                    }
-                    onResolve={() =>
-                        handleResolveComment(activeComment.id)
-                    }
-                />
+                    onTextChange={setText} onSubmit={() => {}} onClose={handleCloseComment}
+                    onRemove={() => handleRemoveComment(activeComment.id)}
+                    onResolve={() => handleResolveComment(activeComment.id)} />
             )}
         </div>
     );

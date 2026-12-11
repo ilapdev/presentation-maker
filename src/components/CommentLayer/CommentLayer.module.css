@@ -4,7 +4,6 @@
     z-index: 5;
     pointer-events: none;
 }
-
 .commentMode {
     pointer-events: auto;
     cursor: crosshair;

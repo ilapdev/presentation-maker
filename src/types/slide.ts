@@ -1,38 +1,13 @@
-import type { SlideObject } from './objects.js';
-import type { GradientFill } from './fill.js';
+import type { z } from 'zod';
+import type {
+    SlideSchema,
+    BackgroundSchema
+} from '../schemas/slide.js';
 
-type ImageBackground = {
-    type: 'image';
-    src: string;
+type Slide = z.infer<typeof SlideSchema>;
+type Background = z.infer<typeof BackgroundSchema>;
+
+export type {
+    Slide,
+    Background
 };
-
-type ColorBackground = {
-    type: 'solid';
-    color: string;
-};
-
-type GradientBackground = {
-    type: 'gradient';
-    colors: string[];
-    angle: number;
-};
-
-type NoneBackground = {
-    type: 'none';
-};
-
-type Background =
-    | ImageBackground
-    | ColorBackground
-    | GradientBackground
-    | GradientFill
-    | NoneBackground;
-
-type Slide = {
-    id: string;
-    name: string;
-    background: Background;
-    objects: SlideObject[];
-};
-
-export type { Slide, Background };

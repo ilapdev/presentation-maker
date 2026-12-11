@@ -1,16 +1,21 @@
 import styles from './Button.module.css';
-import type { ReactNode } from 'react';
+import type {
+    ReactNode,
+    CSSProperties,
+    MouseEvent
+} from 'react';
 
 type ButtonProps = {
-    text?: string
-    item?: string
-    onClick?: () => void
-    className?: string
-    disabled?: boolean
-    type?: 'button' | 'submit' | 'reset'
-    children?: ReactNode
-    title?: string
-}
+    text?: string;
+    item?: string;
+    onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
+    className?: string;
+    disabled?: boolean;
+    type?: 'button' | 'submit' | 'reset';
+    children?: ReactNode;
+    title?: string;
+    style?: CSSProperties;
+};
 
 function Button({
     text,
@@ -20,7 +25,8 @@ function Button({
     disabled,
     type = 'button',
     children,
-    title
+    title,
+    style
 }: ButtonProps) {
     return (
         <button
@@ -29,6 +35,7 @@ function Button({
             onClick={onClick}
             disabled={disabled}
             title={title}
+            style={style}
         >
             {children ?? text}
         </button>
