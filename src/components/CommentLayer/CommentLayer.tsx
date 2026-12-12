@@ -17,7 +17,9 @@ function CommentLayer({ presentationId, slideId, user }: CommentLayerProps) {
     } = useComments(presentationId, slideId, user);
 
     return (
-        <div className={`${styles.layer} ${activeTool === 'comment' ? styles.commentMode : ''}`} onClick={handleLayerClick}>
+        <div className={`${styles.layer} ${activeTool === 'comment' ? styles.commentMode : ''}`}
+            onClick={handleLayerClick}
+        >
             {slideComments.map(comment => (
                 <CommentPin key={comment.id} x={comment.x} y={comment.y}
                     authorEmail={comment.authorEmail}
@@ -26,7 +28,9 @@ function CommentLayer({ presentationId, slideId, user }: CommentLayerProps) {
             ))}
             {position && user && (
                 <>
-                    <CommentPin x={position.x} y={position.y} authorEmail={user.email} isDraft onClick={handleCloseComment} />
+                    <CommentPin x={position.x} y={position.y} authorEmail={user.email} isDraft 
+                        onClick={handleCloseComment}
+                    />
                     <CommentPopup x={position.x} y={position.y} text={text}
                         onTextChange={setText} onSubmit={handleAddComment}
                         onClose={handleCloseComment} onRemove={() => {}} onResolve={() => {}} />
