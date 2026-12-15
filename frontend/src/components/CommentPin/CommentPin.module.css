@@ -1,0 +1,126 @@
+.pin.pin {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    padding: 3px;
+    margin: 0;
+    border: 2px solid transparent;
+    border-radius: 18px 18px 18px 4px;
+    background: #ffffff;
+    box-shadow: 0 3px 9px #1f304d21;
+    box-sizing: border-box;
+    transform: translateY(-100%);
+    pointer-events: auto;
+    cursor: pointer;
+    overflow: hidden;
+    transition:
+        width 180ms ease,
+        height 180ms ease,
+        padding 180ms ease,
+        border-radius 180ms ease;
+}
+
+.pin.active {
+    border-color: #086ed7;
+    z-index: 3;
+}
+
+.pin.draft {
+    background: #086ed7;
+    border-color: #086ed7;
+    z-index: 3;
+}
+
+.avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ed4826;
+    color: #ffffff;
+    font: 600 12px/16px 'Inter', sans-serif;
+    pointer-events: none;
+}
+
+.preview {
+    position: absolute;
+    left: 44px;
+    right: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        opacity 120ms ease,
+        visibility 120ms ease;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.author {
+    min-width: 0;
+    font: 600 12px/16px 'Inter', sans-serif;
+    color: #242424;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.time {
+    flex-shrink: 0;
+    color: #596371;
+    font: 400 11px/16px 'Inter', sans-serif;
+    white-space: nowrap;
+}
+
+.text {
+    font: 400 12px/16px 'Inter', sans-serif;
+    color: #333333;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pin.expandable:hover,
+.pin.expandable:focus-visible {
+    z-index: 4;
+    width: 226px;
+    height: 54px;
+    padding: 10px;
+    border-radius: 16px 16px 16px 4px;
+}
+
+.pin.expandable:hover .preview,
+.pin.expandable:focus-visible .preview {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 70ms;
+}
+
+.pin::before,
+.pin::after {
+    content: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pin.pin,
+    .preview {
+        transition: none;
+    }
+}
