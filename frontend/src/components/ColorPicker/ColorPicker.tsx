@@ -2,14 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import styles from './ColorPicker.module.css';
 import Button from '../Button/Button';
 import TextInput from '../TextInput/TextInput';
-import Select from '../Select/Select';
 import GradientEditor from './GradientEditor';
 
 import type { ColorFill } from '../../types/fill';
 
 import {
     createGradient,
-    getGradientCSS,
     updateGradientStop
 } from '../../functions/gradient';
 
@@ -46,7 +44,7 @@ function ColorPicker({
     onChange,
     onClose
 }: ColorPickerProps) {
-    const selectRef = useRef<HTMLDivElement>(null);
+    const pickerRef = useRef<HTMLDivElement>(null);
 
     const fill = value;
 
@@ -73,8 +71,8 @@ function ColorPicker({
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
             if (
-                selectRef.current &&
-                !selectRef.current.contains(event.target as Node)
+                pickerRef.current &&
+                !pickerRef.current.contains(event.target as Node)
             ) {
                 onClose();
             }
@@ -111,7 +109,7 @@ function ColorPicker({
         };
     }, [isOpen, onClose]);
 
-    function changeFillType(type: string) {
+    function changeFillType(type: 'Solid' | 'Gradient') {
         if (type === 'Solid') {
             onChange({
                 type: 'solid',
@@ -134,7 +132,7 @@ function ColorPicker({
         if (fill.type === 'solid') {
             onChange({
                 type: 'solid',
-                color: color
+                color
             });
 
             return;
@@ -144,7 +142,7 @@ function ColorPicker({
 
         onChange(
             updateGradientStop(fill, activeStop.id, {
-                color: color
+                color
             })
         );
     }
@@ -160,32 +158,33 @@ function ColorPicker({
     if (!isOpen) return null;
 
     return (
-        <div className={styles.container} ref={selectRef}>
-            <div className={styles.fontWindow}>
+        <div className={styles.container} ref={pickerRef}>
+            <div className={styles.window}>
 
-                <div className={styles.fontHeader}>
+                <div className={styles.header}>
                     <span>{title}</span>
 
                     <Button
                         className={styles.closeButton}
+                        title="Close"
                         onClick={onClose}
                     />
                 </div>
 
                 <div className={styles.colorContent}>
 
-                    <Select
-                        value={
-                            fill.type === 'solid'
-                                ? 'Solid'
-                                : 'Gradient'
-                        }
-                        options={['Solid', 'Gradient']}
-                        title="Fill"
-                        searchable={false}
-                        isFont={false}
-                        onChange={changeFillType}
-                    />
+                    <div className={styles.switcher}>
+                        {(['Solid', 'Gradient'] as const).map(type => (
+                            <button
+                                key={type}
+                                type="button"
+                                aria-pressed={fill.type === type.toLowerCase()}
+                                onClick={() => changeFillType(type)}
+                            >
+                                {type}
+                            </button>
+                        ))}
+                    </div>
 
                     {fill.type === 'gradient' && (
                         <GradientEditor
@@ -195,15 +194,6 @@ function ColorPicker({
                             onChange={onChange}
                         />
                     )}
-
-                    <div
-                        className={styles.fillPreview}
-                        style={{
-                            background: fill.type === 'gradient'
-                                ? getGradientCSS(fill)
-                                : fill.color
-                        }}
-                    />
 
                     <div className={styles.colorValue}>
                         <span

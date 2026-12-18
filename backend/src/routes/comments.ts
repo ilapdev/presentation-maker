@@ -9,11 +9,19 @@ interface CreateCommentBody {
     text: string;
     x: number;
     y: number;
+    parentId?: string;
 }
 
 interface PresentationRecord {
     id: string;
     data: string;
+}
+
+interface ParentCommentRecord {
+    id: string;
+    x: number;
+    y: number;
+    resolved: number;
 }
 
 async function commentRoutes(app: FastifyInstance) {
@@ -83,7 +91,14 @@ async function commentRoutes(app: FastifyInstance) {
             body.x < 0 ||
             body.x > 1 ||
             body.y < 0 ||
-            body.y > 1
+            body.y > 1 ||
+            (
+                body.parentId !== undefined &&
+                (
+                    typeof body.parentId !== 'string' ||
+                    !body.parentId.trim()
+                )
+            )
         ) {
             return reply.status(400).send({
                 error: 'Invalid comment data'
@@ -118,6 +133,41 @@ async function commentRoutes(app: FastifyInstance) {
             });
         }
 
+        let x = body.x;
+        let y = body.y;
+        let parentId: string | null = null;
+
+        if (body.parentId !== undefined) {
+            const parentComment = prepare(`
+                SELECT id, x, y, resolved
+                FROM comments
+                WHERE id = ?
+                AND presentation_id = ?
+                AND slide_id = ?
+                AND parent_id IS NULL
+            `).get(
+                body.parentId,
+                body.presentationId,
+                body.slideId
+            ) as ParentCommentRecord | undefined;
+
+            if (!parentComment) {
+                return reply.status(404).send({
+                    error: 'Parent comment not found'
+                });
+            }
+
+            if (parentComment.resolved) {
+                return reply.status(409).send({
+                    error: 'Comment is resolved'
+                });
+            }
+
+            parentId = parentComment.id;
+            x = parentComment.x;
+            y = parentComment.y;
+        }
+
         const comment = {
             id: randomUUID(),
             presentationId: body.presentationId,
@@ -125,11 +175,11 @@ async function commentRoutes(app: FastifyInstance) {
             userId: user.id,
             authorEmail: user.email,
             text: body.text.trim(),
-            x: body.x,
-            y: body.y,
+            x,
+            y,
             createdAt: new Date().toISOString(),
             resolved: false,
-            parentId: null
+            parentId
         };
 
         prepare(`
@@ -156,7 +206,7 @@ async function commentRoutes(app: FastifyInstance) {
             comment.y,
             comment.createdAt,
             0,
-            null
+            comment.parentId
         );
 
         return reply.status(201).send(comment);

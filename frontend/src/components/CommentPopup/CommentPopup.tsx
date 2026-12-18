@@ -14,31 +14,46 @@ type CommentPopupProps = {
     y: number;
     text: string;
     comment?: SlideComment;
+    replies?: SlideComment[];
     authorEmail?: string;
-    canManage?: boolean;
+    currentUserId?: string;
+    saving?: boolean;
     onTextChange: (text: string) => void;
     onSubmit: () => void;
     onClose: () => void;
-    onRemove: () => void;
+    onRemove: (id: string) => void;
     onResolve: () => void;
 };
+
+type OpenMenu = {
+    type: 'thread';
+} | {
+    type: 'message';
+    id: string;
+} | null;
 
 function CommentPopup({
     x,
     y,
     text,
     comment,
+    replies = [],
     authorEmail = '',
-    canManage = false,
+    currentUserId,
+    saving = false,
     onTextChange,
     onSubmit,
     onClose,
     onRemove,
     onResolve
 }: CommentPopupProps) {
-    const [menu, setMenu] = useState<'thread' | 'message' | null>(null);
+    const [menu, setMenu] = useState<OpenMenu>(null);
 
-    const time = formatCommentTime(comment?.createdAt);
+    const messages = comment ? [comment, ...replies] : [];
+    const canManage = !!comment && currentUserId === comment.userId;
+    const canReply = !!currentUserId;
+    const canSubmit = !saving && !!text.trim() &&
+        text.trim().length <= 5000 && (!comment || canReply);
 
     return (
         <div
@@ -69,19 +84,28 @@ function CommentPopup({
                                         <Button
                                             className={styles.iconButton}
                                             title="Thread menu"
+                                            disabled={saving}
                                             onClick={() =>
-                                                setMenu(menu === 'thread' ? null : 'thread')
+                                                setMenu(previous =>
+                                                    previous?.type === 'thread'
+                                                        ? null
+                                                        : { type: 'thread' }
+                                                )
                                             }
                                         >
                                             <img src={menuIcon} alt="" />
                                         </Button>
 
-                                        {menu === 'thread' && (
+                                        {menu?.type === 'thread' && (
                                             <div className={styles.menu}>
                                                 <Button
                                                     className={styles.menuItem}
                                                     text="Delete comment"
-                                                    onClick={onRemove}
+                                                    disabled={saving}
+                                                    onClick={() => {
+                                                        setMenu(null);
+                                                        onRemove(comment.id);
+                                                    }}
                                                 />
                                             </div>
                                         )}
@@ -90,6 +114,7 @@ function CommentPopup({
                                     <Button
                                         className={styles.iconButton}
                                         title="Resolve comment"
+                                        disabled={saving}
                                         onClick={onResolve}
                                     >
                                         <img src={resolveIcon} alt="" />
@@ -100,6 +125,7 @@ function CommentPopup({
                             <Button
                                 className={styles.iconButton}
                                 title="Close"
+                                disabled={saving}
                                 onClick={onClose}
                             >
                                 <img src={closeIcon} alt="" />
@@ -108,49 +134,72 @@ function CommentPopup({
                     </div>
 
                     <div className={styles.content}>
-                        <div className={styles.messageRow}>
-                            <span className={styles.avatar}>
-                                {comment.authorEmail.charAt(0).toUpperCase()}
-                            </span>
+                        {messages.map(message => (
+                            <div
+                                key={message.id}
+                                className={styles.messageRow}
+                            >
+                                <span className={styles.avatar}>
+                                    {message.authorEmail.charAt(0).toUpperCase()}
+                                </span>
 
-                            <div className={styles.messageBody}>
-                                <div className={styles.author}>
-                                    <span>
-                                        {comment.authorEmail.split('@')[0]}
-                                    </span>
+                                <div className={styles.messageBody}>
+                                    <div className={styles.author}>
+                                        <span>
+                                            {message.authorEmail.split('@')[0]}
+                                        </span>
 
-                                    <time>{time}</time>
+                                        <time dateTime={message.createdAt}>
+                                            {formatCommentTime(message.createdAt)}
+                                        </time>
+                                    </div>
+
+                                    <p className={styles.message}>
+                                        {message.text}
+                                    </p>
                                 </div>
 
-                                <p className={styles.message}>
-                                    {comment.text}
-                                </p>
+                                {currentUserId === message.userId && (
+                                    <div className={styles.menuAnchor}>
+                                        <Button
+                                            className={`${styles.iconButton} ${styles.smallButton}`}
+                                            title="Message menu"
+                                            disabled={saving}
+                                            onClick={() =>
+                                                setMenu(previous =>
+                                                    previous?.type === 'message' &&
+                                                    previous.id === message.id
+                                                        ? null
+                                                        : {
+                                                            type: 'message',
+                                                            id: message.id
+                                                        }
+                                                )
+                                            }
+                                        >
+                                            <img src={menuIcon} alt="" />
+                                        </Button>
+
+                                        {menu?.type === 'message' &&
+                                            menu.id === message.id && (
+                                                <div className={styles.menu}>
+                                                    <Button
+                                                        className={styles.menuItem}
+                                                        text={message.parentId === null
+                                                            ? 'Delete comment'
+                                                            : 'Delete reply'}
+                                                        disabled={saving}
+                                                        onClick={() => {
+                                                            setMenu(null);
+                                                            onRemove(message.id);
+                                                        }}
+                                                    />
+                                                </div>
+                                            )}
+                                    </div>
+                                )}
                             </div>
-
-                            {canManage && (
-                                <div className={styles.menuAnchor}>
-                                    <Button
-                                        className={`${styles.iconButton} ${styles.smallButton}`}
-                                        title="Message menu"
-                                        onClick={() =>
-                                            setMenu(menu === 'message' ? null : 'message')
-                                        }
-                                    >
-                                        <img src={menuIcon} alt="" />
-                                    </Button>
-
-                                    {menu === 'message' && (
-                                        <div className={styles.menu}>
-                                            <Button
-                                                className={styles.menuItem}
-                                                text="Delete comment"
-                                                onClick={onRemove}
-                                            />
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                        </div>
+                        ))}
 
                         <div className={styles.divider} />
 
@@ -162,16 +211,37 @@ function CommentPopup({
                             <div className={styles.replyField}>
                                 <input
                                     placeholder="Reply"
-                                    disabled
-                                    title="Replies are not available yet"
+                                    aria-label="Reply"
+                                    value={text}
+                                    maxLength={5000}
+                                    disabled={saving || !canReply}
+                                    onChange={event =>
+                                        onTextChange(event.target.value)
+                                    }
+                                    onKeyDown={event => {
+                                        if (
+                                            event.key === 'Enter' &&
+                                            !event.nativeEvent.isComposing
+                                        ) {
+                                            event.preventDefault();
+
+                                            if (canSubmit) {
+                                                onSubmit();
+                                            }
+                                        }
+                                    }}
                                 />
 
                                 <Button
                                     className={`${styles.sendButton} ${styles.replySend}`}
-                                    disabled
+                                    disabled={!canSubmit}
                                     title="Send reply"
+                                    onClick={onSubmit}
                                 >
-                                    <img src={disabledSendIcon} alt="" />
+                                    <img
+                                        src={canSubmit ? sendIcon : disabledSendIcon}
+                                        alt=""
+                                    />
                                 </Button>
                             </div>
                         </div>
@@ -185,6 +255,8 @@ function CommentPopup({
                         rows={2}
                         placeholder="Write a comment..."
                         value={text}
+                        maxLength={5000}
+                        disabled={saving}
                         onChange={event => onTextChange(event.target.value)}
                         onKeyDown={event => {
                             if (
@@ -194,7 +266,7 @@ function CommentPopup({
                             ) {
                                 event.preventDefault();
 
-                                if (text.trim()) {
+                                if (canSubmit) {
                                     onSubmit();
                                 }
                             }
@@ -213,12 +285,12 @@ function CommentPopup({
 
                         <Button
                             className={styles.sendButton}
-                            disabled={!text.trim()}
+                            disabled={!canSubmit}
                             onClick={onSubmit}
                             title="Send comment"
                         >
                             <img
-                                src={text.trim() ? sendIcon : disabledSendIcon}
+                                src={canSubmit ? sendIcon : disabledSendIcon}
                                 alt=""
                             />
                         </Button>

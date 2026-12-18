@@ -8,7 +8,6 @@ import {
 } from '../../functions/gradient';
 
 import { useDomDrag } from '../../hooks/useDomDrag';
-import Select from '../Select/Select';
 import styles from './ColorPicker.module.css';
 
 type GradientEditorProps = {
@@ -27,12 +26,32 @@ function GradientEditor({
     const barRef = useRef<HTMLDivElement>(null);
     const { startDrag } = useDomDrag();
 
+    const angle = ((Math.round(value.angle) % 360) + 360) % 360;
+
+    function changeAngle(event: React.PointerEvent<HTMLDivElement>) {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const x = event.clientX - rect.left - rect.width / 2;
+        const y = event.clientY - rect.top - rect.height / 2;
+
+        if (Math.hypot(x, y) < 3) return;
+
+        const degrees = Math.atan2(x, -y) * 180 / Math.PI;
+        const step = event.shiftKey ? 15 : 1;
+        const nextAngle = (Math.round(degrees / step) * step + 360) % 360;
+
+        if (nextAngle !== angle) {
+            onChange({ ...value, angle: nextAngle });
+        }
+    }
+
     function handleStopDrag(
-        event: React.MouseEvent,
+        event: React.MouseEvent<HTMLButtonElement>,
         id: string,
         position: number
     ) {
         event.stopPropagation();
+        if (event.button !== 0) return;
+        event.currentTarget.focus();
         onSelect(id);
 
         const width = barRef.current?.clientWidth ?? 0;
@@ -60,6 +79,8 @@ function GradientEditor({
     }
 
     function handleAddStop(event: React.MouseEvent) {
+        if (event.target !== event.currentTarget) return;
+
         const rect = barRef.current?.getBoundingClientRect();
 
         if (!rect || !rect.width) return;
@@ -84,7 +105,9 @@ function GradientEditor({
 
         onChange(gradient);
 
-        const lastStop = gradient.stops[gradient.stops.length - 1];
+        const lastStop = gradient.stops.find(
+            stop => !value.stops.some(previous => previous.id === stop.id)
+        );
 
         if (lastStop) {
             onSelect(lastStop.id);
@@ -93,23 +116,67 @@ function GradientEditor({
 
     return (
         <div className={styles.gradientEditor}>
-            <Select
-                value={
-                    value.gradientType === 'linear'
-                        ? 'Linear'
-                        : 'Radial'
-                }
-                options={['Linear', 'Radial']}
-                searchable={false}
-                isFont={false}
-                title="Gradient"
-                onChange={type => onChange({
-                    ...value,
-                    gradientType: type === 'Linear'
-                        ? 'linear'
-                        : 'radial'
-                })}
-            />
+            <div className={styles.switcher}>
+                {(['linear', 'radial'] as const).map(gradientType => (
+                    <button
+                        key={gradientType}
+                        type="button"
+                        aria-pressed={value.gradientType === gradientType}
+                        onClick={() => onChange({ ...value, gradientType })}
+                    >
+                        {gradientType === 'linear' ? 'Linear' : 'Radial'}
+                    </button>
+                ))}
+            </div>
+
+            {value.gradientType === 'linear' ? (
+                <div
+                    className={styles.angle}
+                    style={{ background: getGradientCSS(value) }}
+                    role="slider"
+                    tabIndex={0}
+                    aria-label="Gradient angle"
+                    aria-valuemin={0}
+                    aria-valuemax={359}
+                    aria-valuenow={angle}
+                    onPointerDown={event => {
+                        if (event.button !== 0 || !event.isPrimary) return;
+
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                        changeAngle(event);
+                    }}
+                    onPointerMove={event => {
+                        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                            changeAngle(event);
+                        }
+                    }}
+                    onKeyDown={event => {
+                        const increase = event.key === 'ArrowRight' || event.key === 'ArrowUp';
+                        const decrease = event.key === 'ArrowLeft' || event.key === 'ArrowDown';
+
+                        if (!increase && !decrease) return;
+
+                        event.preventDefault();
+                        event.stopPropagation();
+                        const step = event.shiftKey ? 15 : 1;
+                        onChange({
+                            ...value,
+                            angle: (angle + (increase ? step : -step) + 360) % 360
+                        });
+                    }}
+                >
+                    <span
+                        className={styles.needle}
+                        style={{ transform: `rotate(${angle}deg)` }}
+                    />
+                    <span className={styles.degrees}>{angle}°</span>
+                </div>
+            ) : (
+                <div
+                    className={styles.preview}
+                    style={{ background: getGradientCSS(value) }}
+                />
+            )}
 
             <div className={styles.gradientTrack}>
                 <div
@@ -163,7 +230,7 @@ function GradientEditor({
 
                                         if (firstStop) {
                                             onSelect(firstStop.id);
-                                        };
+                                        }
                                     }
                                 }
                             }}

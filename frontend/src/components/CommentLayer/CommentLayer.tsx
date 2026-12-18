@@ -22,11 +22,14 @@ function CommentLayer({
         activeTool,
         slideComments,
         activeComment,
+        replies,
         position,
         text,
         setText,
+        saving,
         handleLayerClick,
         handleAddComment,
+        handleAddReply,
         handleOpenComment,
         handleCloseComment,
         handleRemoveComment,
@@ -66,6 +69,7 @@ function CommentLayer({
                         x={position.x}
                         y={position.y}
                         text={text}
+                        saving={saving}
                         onTextChange={setText}
                         onSubmit={handleAddComment}
                         onClose={handleCloseComment}
@@ -80,16 +84,16 @@ function CommentLayer({
                     key={activeComment.id}
                     x={activeComment.x}
                     y={activeComment.y}
-                    text=""
+                    text={text}
                     comment={activeComment}
+                    replies={replies}
                     authorEmail={user?.email}
-                    canManage={user?.id === activeComment.userId}
+                    currentUserId={user?.id}
+                    saving={saving}
                     onTextChange={setText}
-                    onSubmit={() => {}}
+                    onSubmit={handleAddReply}
                     onClose={handleCloseComment}
-                    onRemove={() =>
-                        handleRemoveComment(activeComment.id)
-                    }
+                    onRemove={handleRemoveComment}
                     onResolve={() =>
                         handleResolveComment(activeComment.id)
                     }
