@@ -12,6 +12,12 @@ interface CreateCommentData {
     parentId?: string;
 }
 
+type CommentMove = {
+    id: string;
+    x: number;
+    y: number;
+};
+
 function getHeaders(hasBody = false): HeadersInit {
     const token = getToken();
 
@@ -86,11 +92,37 @@ async function deleteComment(id: string): Promise<void> {
     }
 }
 
+async function moveComment(
+    data: CommentMove
+): Promise<CommentMove> {
+    const response = await fetch(
+        `${API_BASE}/${data.id}/position`,
+        {
+            method: 'PATCH',
+            headers: getHeaders(true),
+            body: JSON.stringify({
+                x: data.x,
+                y: data.y
+            })
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error('Failed to move comment');
+    }
+
+    return data;
+}
+
 export {
     getComments,
     createComment,
     resolveComment,
-    deleteComment
+    deleteComment,
+    moveComment
 };
 
-export type { CreateCommentData };
+export type {
+    CreateCommentData,
+    CommentMove
+};

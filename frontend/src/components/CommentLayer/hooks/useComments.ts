@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useDomDrag } from '../../../hooks/useDomDrag';
+import type { CommentMove } from '../../../services/comments';
 import type { MouseEvent } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import {
@@ -7,6 +9,7 @@ import {
     getPresentation
 } from '../../../store/slices/selectors';
 import {
+    moveCommentAsync,
     addCommentAsync,
     removeCommentAsync,
     resolveCommentAsync
@@ -30,6 +33,9 @@ export function useComments(
     user: CommentAuthor | null
 ) {
     const dispatch = useAppDispatch();
+    const { startDrag } = useDomDrag();
+    const [moving, setMoving] = useState<CommentMove | null>(null);
+    const ignoreClick = useRef(false);
 
     const comments = useAppSelector(getComments);
     const activeTool = useAppSelector(getActiveTool);
@@ -56,7 +62,11 @@ export function useComments(
             comment.parentId === null
     );
 
-    const activeComment = slideComments.find(
+    const visibleComments = slideComments.map(comment =>
+        moving?.id === comment.id ? { ...comment, ...moving } : comment
+    );
+
+    const activeComment = visibleComments.find(
         comment => comment.id === activeCommentId
     );
 
@@ -74,6 +84,7 @@ export function useComments(
     useEffect(() => {
         if (activeTool !== 'comment') {
             contextRef.current++;
+            setMoving(null);
             setPosition(null);
             setActiveCommentId(null);
             setText('');
@@ -82,6 +93,7 @@ export function useComments(
 
     useEffect(() => {
         contextRef.current++;
+        setMoving(null);
         setPosition(null);
         setActiveCommentId(null);
         setText('');
@@ -120,6 +132,60 @@ export function useComments(
             document.removeEventListener('keydown', handleKeyDown);
         };
     }, [position, activeCommentId]);
+
+    function handleDragStart(event: MouseEvent<HTMLButtonElement>, pin: CommentMove) {
+        const layer = layerRef.current;
+
+        if (!layer || event.button !== 0 || pendingRef.current) return;
+
+        const rect = layer.getBoundingClientRect();
+        if (!rect.width || !rect.height || !layer.offsetWidth || !layer.offsetHeight) return;
+
+        const context = contextRef.current;
+        const maxX = Math.max(0, 1 - 34 / layer.offsetWidth);
+        const minY = Math.min(1, 34 / layer.offsetHeight);
+
+        function positionAt(dx: number, dy: number) {
+            return {
+                id: pin.id,
+                x: Math.max(0, Math.min(maxX, pin.x + dx / rect.width)),
+                y: Math.max(minY, Math.min(1, pin.y + dy / rect.height))
+            };
+        }
+
+        startDrag(event, {
+            onMove(dx, dy) {
+                if (context === contextRef.current) {
+                    setMoving(positionAt(dx, dy));
+                }
+            },
+            async onEnd(dx, dy, moved) {
+                if (!moved || context !== contextRef.current) return;
+
+                ignoreClick.current = true;
+                window.setTimeout(() => {
+                    ignoreClick.current = false;
+                }, 0);
+
+                const next = positionAt(dx, dy);
+                pendingRef.current = true;
+                setSaving(true);
+
+                try {
+                    await dispatch(moveCommentAsync(next)).unwrap();
+                } catch {
+                    dispatch(setToast({
+                        message: 'Failed to move comment',
+                        type: 'error'
+                    }));
+                } finally {
+                    setMoving(null);
+                    pendingRef.current = false;
+                    setSaving(false);
+                }
+            }
+        });
+    }
 
     function handleLayerClick(event: MouseEvent<HTMLDivElement>) {
         if (pendingRef.current) {
@@ -262,6 +328,8 @@ export function useComments(
     }
 
     function handleOpenComment(id: string) {
+        if (ignoreClick.current) return;
+
         if (pendingRef.current) {
             return;
         }
@@ -362,7 +430,9 @@ export function useComments(
     return {
         layerRef,
         activeTool,
-        slideComments,
+        slideComments: visibleComments,
+        movingId: moving?.id,
+        handleDragStart,
         activeComment,
         replies,
         position,

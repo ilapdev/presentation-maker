@@ -33,8 +33,8 @@
     transform: translateY(-15px);
     pointer-events: none;
     transition:
-        opacity 0.35s ease-in-out,
-        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        opacity 0.25s ease 1.5s,
+        transform 0.25s ease 1.5s;
 }
 
 .headerLeft,
@@ -133,14 +133,15 @@
     transform: translateY(15px);
     pointer-events: none;
     transition:
-        opacity 0.35s ease-in-out,
-        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        opacity 0.25s ease 1.5s,
+        transform 0.25s ease 1.5s;
 }
 
 .overlay:has(.headerZone:hover, .footerZone:hover) .header,
 .overlay:has(.headerZone:hover, .footerZone:hover) .footer,
 .overlay:has(.headerZone:focus-within, .footerZone:focus-within) .header,
 .overlay:has(.headerZone:focus-within, .footerZone:focus-within) .footer {
+    transition-delay: 0s;
     opacity: 1;
     transform: translateY(0);
     pointer-events: auto;
@@ -176,7 +177,7 @@
     height: 26px;
     padding: 0;
     margin: 0;
-    padding-left: 20px;
+    padding-left: 0;
     border: none;
     border-radius: 14px;
     background: #2c2c2c;
@@ -218,5 +219,38 @@
     .header,
     .footer {
         transition: none;
+    }
+}
+
+.footer .restartButton:first-of-type {
+    right: 90px;
+}
+
+@media (hover: hover) {
+    .headerZone::after,
+    .footerZone::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        width: 42px;
+        height: 4px;
+        border-radius: 4px;
+        background: #aaa;
+        box-shadow: 0 0 0 1px #0003;
+        transform: translateX(-50%);
+        pointer-events: none;
+    }
+
+    .headerZone::after {
+        top: 8px;
+    }
+
+    .footerZone::after {
+        bottom: 8px;
+    }
+
+    .overlay:has(.headerZone:hover, .footerZone:hover, .headerZone:focus-within, .footerZone:focus-within) .headerZone::after,
+    .overlay:has(.headerZone:hover, .footerZone:hover, .headerZone:focus-within, .footerZone:focus-within) .footerZone::after {
+        opacity: 0;
     }
 }

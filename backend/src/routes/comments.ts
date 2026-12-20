@@ -212,6 +212,42 @@ async function commentRoutes(app: FastifyInstance) {
         return reply.status(201).send(comment);
     });
 
+    app.patch('/:id/position', async (request, reply) => {
+        await app.authenticate(request);
+        if (reply.sent) return;
+
+        const user = (request as AuthenticatedRequest).user;
+        const { id } = request.params as { id: string };
+        const body = request.body as { x: number; y: number } | undefined;
+
+        if (
+            !body ||
+            !Number.isFinite(body.x) || body.x < 0 || body.x > 1 ||
+            !Number.isFinite(body.y) || body.y < 0 || body.y > 1
+        ) {
+            return reply.status(400).send({ error: 'Invalid position' });
+        }
+
+        const result = prepare(`
+            UPDATE comments
+            SET x = ?, y = ?
+            WHERE (id = ? OR parent_id = ?)
+            AND presentation_id = (
+                SELECT c.presentation_id
+                FROM comments c
+                JOIN presentations p ON p.id = c.presentation_id
+                WHERE c.id = ? AND c.parent_id IS NULL
+                AND c.resolved = 0 AND c.user_id = ? AND p.user_id = ?
+            )
+        `).run(body.x, body.y, id, id, id, user.id, user.id);
+
+        if (!result.changes) {
+            return reply.status(404).send({ error: 'Comment not found' });
+        }
+
+        return reply.send({ id, x: body.x, y: body.y });
+    });
+
     app.patch('/:id', async (request, reply) => {
         await app.authenticate(request);
 

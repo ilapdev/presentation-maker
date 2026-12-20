@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import styles from './Toast.module.css';
 import Button from '../Button/Button';
 
@@ -13,14 +13,23 @@ function Toast({
     type,
     onClose
 }: ToastProps) {
+    const closeRef = useRef(onClose);
+    const duration = type === 'error' ? 4000 : 2000;
+
     useEffect(() => {
-        const timer = setTimeout(onClose, 3000);
+        closeRef.current = onClose;
+    }, [onClose]);
+
+    useEffect(() => {
+        const timer = setTimeout(() => closeRef.current(), duration);
 
         return () => clearTimeout(timer);
-    }, [onClose]);
+    }, [message, type, duration]);
 
     return (
         <div
+            key={type + message}
+            style={{ animationDuration: duration + 'ms' }}
             className={`${styles.toast} ${styles[type]}`}
             role={type === 'error' ? 'alert' : 'status'}
         >

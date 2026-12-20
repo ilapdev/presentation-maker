@@ -21,6 +21,8 @@ function CommentLayer({
         layerRef,
         activeTool,
         slideComments,
+        movingId,
+        handleDragStart,
         activeComment,
         replies,
         position,
@@ -48,6 +50,10 @@ function CommentLayer({
                     x={comment.x}
                     y={comment.y}
                     authorEmail={comment.authorEmail}
+                    dragging={movingId === comment.id}
+                    onDragStart={user?.id === comment.userId && !saving
+                        ? event => handleDragStart(event, comment)
+                        : undefined}
                     previewText={comment.text}
                     createdAt={comment.createdAt}
                     isActive={activeComment?.id === comment.id}
