@@ -24,6 +24,9 @@ interface ParentCommentRecord {
     resolved: number;
 }
 
+
+
+
 async function commentRoutes(app: FastifyInstance) {
     app.get('/:presentationId', async (request, reply) => {
         await app.authenticate(request);
@@ -302,5 +305,7 @@ async function commentRoutes(app: FastifyInstance) {
         return reply.status(204).send();
     });
 }
+
+
 
 export default commentRoutes;

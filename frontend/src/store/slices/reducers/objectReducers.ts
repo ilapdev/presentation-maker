@@ -180,6 +180,8 @@ export const objectReducers = {
                 width: number;
                 height: number;
             };
+            newX?: number;
+            newY?: number;
             newWidth: number;
             newHeight: number;
         }>
@@ -201,7 +203,9 @@ export const objectReducers = {
             action.payload.selectedIds,
             action.payload.startBounds,
             action.payload.newWidth,
-            action.payload.newHeight
+            action.payload.newHeight,
+            action.payload.newX,
+            action.payload.newY
         );
     },
 

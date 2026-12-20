@@ -1,5 +1,5 @@
 import styles from './CommentPin.module.css';
-import Button from '../Button/Button';
+import type { MouseEvent } from 'react';
 import { formatCommentTime } from '../../functions/formatCommentTime';
 
 type CommentPinProps = {
@@ -9,6 +9,8 @@ type CommentPinProps = {
     previewText?: string;
     createdAt?: string;
     isActive?: boolean;
+    dragging?: boolean;
+    onDragStart?: (event: MouseEvent<HTMLButtonElement>) => void;
     isDraft?: boolean;
     onClick: () => void;
 };
@@ -20,20 +22,30 @@ function CommentPin({
     previewText,
     createdAt,
     isActive = false,
+    dragging,
+    onDragStart,
     isDraft = false,
     onClick
 }: CommentPinProps) {
-    const hasPreview = !isActive && !isDraft && !!previewText;
+    const hasPreview = !dragging && !isActive && !isDraft && !!previewText;
     const time = formatCommentTime(createdAt);
 
     return (
-        <Button
+        <button
+            type="button"
+            aria-label={previewText || 'Comment'}
+            onMouseDown={event => {
+                event.stopPropagation();
+                onDragStart?.(event);
+            }}
             className={`${styles.pin} ${
                 isDraft ? styles.draft : isActive ? styles.active : ''
             } ${hasPreview ? styles.expandable : ''}`}
             style={{
                 left: `${x * 100}%`,
-                top: `${y * 100}%`
+                top: `${y * 100}%`,
+                cursor: dragging ? 'grabbing' : onDragStart ? 'grab' : 'pointer',
+                transition: dragging ? 'none' : undefined
             }}
             onClick={event => {
                 event.stopPropagation();
@@ -63,7 +75,7 @@ function CommentPin({
                     </span>
                 </span>
             )}
-        </Button>
+        </button>
     );
 }
 

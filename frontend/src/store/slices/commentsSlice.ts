@@ -4,10 +4,15 @@ import {
     getComments,
     createComment,
     deleteComment,
-    resolveComment
+    resolveComment,
+    moveComment
 } from '../../services/comments';
 import type { CreateCommentData } from '../../services/comments';
 
+export const moveCommentAsync = createAsyncThunk(
+    'comments/moveComment',
+    moveComment
+);
 export const fetchComments = createAsyncThunk(
     'comments/fetchComments',
     async (presentationId: string) => {
@@ -97,8 +102,20 @@ const commentsSlice = createSlice({
 
             .addCase(removeCommentAsync.fulfilled, (state, action) => {
                 state.comments = state.comments.filter(
-                    comment => comment.id !== action.payload
+                    comment =>
+                        comment.id !== action.payload &&
+                        comment.parentId !== action.payload
                 );
+            })
+            .addCase(moveCommentAsync.fulfilled, (state, action) => {
+                const { id, x, y } = action.payload;
+
+                for (const comment of state.comments) {
+                    if (comment.id === id || comment.parentId === id) {
+                        comment.x = x;
+                        comment.y = y;
+                    }
+                }
             })
 
             .addCase(resolveCommentAsync.fulfilled, (state, action) => {

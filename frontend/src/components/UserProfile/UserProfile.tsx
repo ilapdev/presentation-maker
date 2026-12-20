@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import styles from './UserProfile.module.css';
 import Button from '../Button/Button';
 import useUserProfile from './hooks/useUserProfile';
@@ -11,6 +12,7 @@ function UserProfile() {
         handleLogout
     } = useUserProfile();
 
+    const dialog = useRef<HTMLDialogElement>(null);
     const userName = user?.email.split('@')[0] ?? 'Unknown';
 
     return (
@@ -46,9 +48,12 @@ function UserProfile() {
 
                     <div className={styles.actions}>
                         <Button
-                            className={styles.spotlight}
-                            text="Spotlight me"
-                            disabled
+                            className={styles.profileLink}
+                            text="Profile"
+                            onClick={() => {
+                                toggleProfile();
+                                dialog.current?.showModal();
+                            }}
                         />
                     </div>
 
@@ -59,6 +64,16 @@ function UserProfile() {
                     />
                 </div>
             )}
+
+            <dialog ref={dialog} className={styles.dialog} aria-label="Profile">
+                <h2>Profile</h2>
+                <span className={styles.avatar}>{initial}</span>
+                <strong>{userName}</strong>
+                <p>{user?.email}</p>
+                <form method="dialog">
+                    <button type="submit">Close</button>
+                </form>
+            </dialog>
         </div>
     );
 }

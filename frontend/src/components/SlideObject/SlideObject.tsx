@@ -69,7 +69,8 @@ function SlideObjectView({
             left: `${object.x}px`,
             top: `${object.y}px`,
             width: `${object.width}px`,
-            height: `${object.height}px`,
+            minHeight: `${object.height}px`,
+            height: 'auto',
             fontFamily: object.fontFamily,
             fontSize: `${object.fontSize}px`,
             fontWeight: object.fontWeight ?? 400,
@@ -85,7 +86,7 @@ function SlideObjectView({
             boxSizing: 'border-box',
             padding: '8px',
             whiteSpace: 'pre-wrap',
-            overflowWrap: 'break-word',
+            overflowWrap: 'anywhere',
             border: 'none',
             background: 'transparent',
             outline: 'none',
@@ -96,6 +97,7 @@ function SlideObjectView({
             <div
                 ref={inputRef}
                 data-object-id={object.id}
+                data-text-object=""
                 style={{
                     ...textStyle,
                     cursor: isEditing ? 'text' : 'default'

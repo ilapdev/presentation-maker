@@ -1,3 +1,4 @@
+import TextPlacement from '../TextPlacement/TextPlacement';
 import styles from './Workspace.module.css';
 import SlidePreview from '../SlidePreview/SlidePreview';
 import SlideProperties from '../SlideProperties/SlideProperties';
@@ -134,6 +135,9 @@ function Workspace({
                         slideId={slideCurrent.id}
                         user={user}
                     />
+                    {activeTool === 'text' && (
+                        <TextPlacement key={slideCurrent.id} />
+                    )}
                 </CanvasViewport>
 
                 <ToolbarModal

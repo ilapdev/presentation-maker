@@ -9,19 +9,22 @@ import {
 import getSelectionBounds from '../../../functions/getSelectionBounds';
 import {
     calculateResize,
+    fitTextHeight,
     updateResizePreview,
+    type ResizeResult,
     type ResizeBounds
 } from '../../../functions/resizeSelection';
 
 type ResizeState = {
+    direction: string;
     startObjects: SlideObject[];
     startBounds: ResizeBounds;
+    savedBounds: ResizeBounds;
     startMouseX: number;
     startMouseY: number;
     mouseScaleX: number;
     mouseScaleY: number;
-    resizeScaleX: number;
-    resizeScaleY: number;
+    result: ResizeResult | null;
 };
 
 export function useObjectResize(
@@ -40,7 +43,7 @@ export function useObjectResize(
         event.preventDefault();
         event.stopPropagation();
 
-        if (!slide) return;
+        if (!slide || event.button !== 0) return;
 
         const selectedObjects = slide.objects.filter(object =>
             selectedObjectId.includes(object.id)
@@ -58,16 +61,27 @@ export function useObjectResize(
         if (!container) return;
 
         const rect = container.getBoundingClientRect();
+        const frame = container.querySelector<HTMLElement>('[data-selection-frame]');
+        const savedBounds = { ...bounds };
+        const single = selectedObjects[0];
+        if (frame && selectedObjects.length === 1 && single?.type === 'text') {
+            const visibleHeight = Math.max(bounds.height, parseFloat(frame.style.height));
+            bounds.height = visibleHeight;
+            selectedObjects[0] = { ...single, height: visibleHeight };
+        }
+
+        if (frame) frame.dataset.resizing = 'true';
 
         resizeState.current = {
+            direction: event.currentTarget.dataset.direction ?? 'se',
             startObjects: selectedObjects.map(object => ({ ...object })),
             startBounds: bounds,
+            savedBounds,
             startMouseX: event.clientX,
             startMouseY: event.clientY,
             mouseScaleX: rect.width / container.offsetWidth || 1,
             mouseScaleY: rect.height / container.offsetHeight || 1,
-            resizeScaleX: 1,
-            resizeScaleY: 1
+            result: null
         };
     }, [slide, selectedObjectId, containerRef]);
 
@@ -83,14 +97,22 @@ export function useObjectResize(
         const deltaY =
             (event.clientY - state.startMouseY) / state.mouseScaleY;
 
-        const result = calculateResize(
+        const image = state.startObjects.length === 1 &&
+            state.startObjects[0]?.type === 'image';
+
+        const proposed = calculateResize(
             state.startBounds,
             deltaX,
-            deltaY
+            deltaY,
+            state.direction,
+            image ? !event.shiftKey : event.shiftKey
         );
 
-        state.resizeScaleX = result.scaleX;
-        state.resizeScaleY = result.scaleY;
+        const result = fitTextHeight(
+            container, state.startObjects, state.startBounds, proposed, state.direction
+        );
+
+        state.result = result;
 
         updateResizePreview(
             container,
@@ -106,18 +128,22 @@ export function useObjectResize(
         if (!state) return;
 
         resizeState.current = null;
+        const frame = containerRef.current?.querySelector<HTMLElement>('[data-selection-frame]');
+        if (frame) delete frame.dataset.resizing;
 
-        const { resizeScaleX, resizeScaleY } = state;
+        const { result } = state;
 
-        if (resizeScaleX === 1 && resizeScaleY === 1) return;
+        if (!result || (result.scaleX === 1 && result.scaleY === 1)) return;
 
         dispatch(resizeSelectedObjects({
             selectedIds: state.startObjects.map(object => object.id),
-            startBounds: state.startBounds,
-            newWidth: state.startBounds.width * resizeScaleX,
-            newHeight: state.startBounds.height * resizeScaleY
+            startBounds: state.savedBounds,
+            newX: result.x,
+            newY: result.y,
+            newWidth: result.width,
+            newHeight: result.height
         }));
-    }, [dispatch]);
+    }, [dispatch, containerRef]);
 
     useEffect(() => {
         document.addEventListener('mousemove', handleResizeMouseMove);

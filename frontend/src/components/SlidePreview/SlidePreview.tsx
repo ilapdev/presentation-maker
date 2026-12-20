@@ -111,6 +111,7 @@ const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
 
             {selectionBounds && !readOnly && (
                 <SelectionFrame
+                    selectedIds={selectedObjectId}
                     x={selectionBounds.x}
                     y={selectionBounds.y}
                     width={selectionBounds.width}

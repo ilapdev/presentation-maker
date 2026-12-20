@@ -20,14 +20,26 @@ export function useAddImage() {
         if (!file) return;
 
         try {
+            const image = new Image();
+            image.src = URL.createObjectURL(file);
+
+            try {
+                await image.decode();
+            } finally {
+                URL.revokeObjectURL(image.src);
+            }
+
+            const scale = Math.min(480 / image.naturalWidth, 320 / image.naturalHeight, 1);
+            const width = Math.max(30, image.naturalWidth * scale);
+            const height = Math.max(30, image.naturalHeight * scale);
             const imageUrl = await uploadSlideImage(file);
 
             dispatch(addImageObject({
                 imageUrl,
-                x: 200,
-                y: 150,
-                width: 300,
-                height: 200
+                x: (960 - width) / 2,
+                y: (540 - height) / 2,
+                width,
+                height
             }));
 
             dispatch(setToast({

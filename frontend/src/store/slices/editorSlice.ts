@@ -1,7 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 
-export type EditorTool = 'move' | 'comment';
+export type EditorTool = 'move' | 'comment' | 'text';
 
 type EditorState = {
     activeTool: EditorTool;

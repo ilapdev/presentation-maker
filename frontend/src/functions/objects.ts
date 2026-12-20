@@ -128,7 +128,9 @@ function resizeSelectedObjects(
     selectedIds: string[],
     startBounds: SelectionBounds,
     newWidth: number,
-    newHeight: number
+    newHeight: number,
+    newX = startBounds.x,
+    newY = startBounds.y
 ): Slide {
     const scaleX = newWidth / startBounds.width;
     const scaleY = newHeight / startBounds.height;
@@ -142,8 +144,8 @@ function resizeSelectedObjects(
 
             return {
                 ...object,
-                x: startBounds.x + (object.x - startBounds.x) * scaleX,
-                y: startBounds.y + (object.y - startBounds.y) * scaleY,
+                x: newX + (object.x - startBounds.x) * scaleX,
+                y: newY + (object.y - startBounds.y) * scaleY,
                 width: Math.max(30, object.width * scaleX),
                 height: Math.max(30, object.height * scaleY)
             };

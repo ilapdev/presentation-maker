@@ -6,7 +6,6 @@ import {
     useAppSelector
 } from '../../store/hooks';
 import {
-    addTextObject,
     clearSelection
 } from '../../store/slices/presentationSlice';
 import { setActiveTool } from '../../store/slices/editorSlice';
@@ -29,31 +28,14 @@ function ToolbarModal({
 
     const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
-    const activeIndex = activeTool === 'move' ? 0 : 1;
+    const activeIndex = activeTool === 'move' ? 0 : activeTool === 'comment' ? 1 : 2;
 
     function selectTool(tool: EditorTool) {
         dispatch(setActiveTool(tool));
 
-        if (tool === 'comment') {
+        if (tool !== 'move') {
             dispatch(clearSelection());
         }
-    }
-
-    function addTextToCurrentSlide() {
-        selectTool('move');
-
-        dispatch(addTextObject({
-            content: 'Введите текст',
-            x: 100,
-            y: 100,
-            width: 300,
-            height: 100,
-            fontFamily: 'Inter',
-            fontSize: 32,
-            fontColor: '#000000',
-            fontWeight: 400,
-            textAlign: 'center'
-        }));
     }
 
     function addImageToCurrentSlide() {
@@ -78,7 +60,7 @@ function ToolbarModal({
             name: 'Text',
             shortcut: '',
             item: styles.Text,
-            onClick: addTextToCurrentSlide
+            onClick: () => selectTool('text')
         },
         {
             name: 'Image',
