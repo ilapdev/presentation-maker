@@ -5,19 +5,43 @@ import usePresentations from './hooks/usePresentations';
 import { useImportJson } from '../../hooks/useImportJson';
 import { useAppDispatch } from '../../store/hooks';
 import { createPresentationAsync } from '../../store/slices/serverSlice';
+import { getUser, logout } from '../../services/auth';
 import Button from '../../components/Button/Button';
+import TextInput from '../../components/TextInput/TextInput';
 import Loader from '../../components/Loader/Loader';
 import SlidePreview from '../../components/SlidePreview/SlidePreview';
-import importIcon from '../../assets/images/import-json.svg';
-import createIcon from '../../assets/images/new-presentation.svg';
-import slidesIcon from '../../assets/images/slides-count.svg';
-import menuIcon from '../../assets/images/presentation-menu.svg';
+import fileIcon from '../../assets/images/FileSlides.svg';
+import searchIcon from '../../assets/images/Search.svg';
+import recentIcon from '../../assets/images/ThisFile.svg';
+import moreIcon from '../../assets/images/MoreActions.svg';
+import gridIcon from '../../assets/images/ShowAsGrid.svg';
+import listIcon from '../../assets/images/ShowAsList.svg';
+
+function formatEdited(value: string) {
+    const date = new Date(value);
+
+    if (!Number.isFinite(date.getTime())) return 'Edited recently';
+
+    return `Edited ${date.toLocaleDateString(undefined, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+    })}`;
+}
 
 function PresentationsPage() {
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
+    const user = getUser();
+    const userName = user?.email.split('@')[0] ?? 'My';
+    const initial = user?.email.charAt(0).toUpperCase() ?? '?';
 
-    const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+    const [page, setPage] = useState<'Recents' | 'Drafts'>('Drafts');
+    const [search, setSearch] = useState('');
+    const [listView, setListView] = useState(false);
+    const [oldestFirst, setOldestFirst] = useState(false);
+    const [menu, setMenu] = useState<string | null>(null);
+    const [showProfile, setShowProfile] = useState(false);
 
     const {
         presentations,
@@ -34,7 +58,7 @@ function PresentationsPage() {
         importing,
         openFilePicker,
         handleFileChange
-    } = useImportJson(async (presentation) => {
+    } = useImportJson(async presentation => {
         const created = await dispatch(
             createPresentationAsync(presentation)
         ).unwrap();
@@ -43,197 +67,253 @@ function PresentationsPage() {
     });
 
     useEffect(() => {
-        const handleClick = () => {
-            setActiveMenuId(null);
-        };
+        function closeMenu() {
+            setMenu(null);
+        }
 
-        const handleKeyDown = (event: KeyboardEvent) => {
+        function handleKeyDown(event: KeyboardEvent) {
             if (event.key === 'Escape') {
-                setActiveMenuId(null);
+                setMenu(null);
+                setShowProfile(false);
             }
-        };
+        }
 
-        document.addEventListener('click', handleClick);
+        document.addEventListener('click', closeMenu);
         document.addEventListener('keydown', handleKeyDown);
 
         return () => {
-            document.removeEventListener('click', handleClick);
+            document.removeEventListener('click', closeMenu);
             document.removeEventListener('keydown', handleKeyDown);
         };
     }, []);
 
-    if (loading) {
-        return <Loader />;
+    function toggleMenu(event: React.MouseEvent<HTMLButtonElement>, id: string) {
+        event.stopPropagation();
+        setMenu(previous => previous === id ? null : id);
     }
+
+    function handleImport() {
+        setMenu(null);
+        openFilePicker();
+    }
+
+    function handleLogout() {
+        logout();
+        navigate('/login', { replace: true });
+    }
+
+    function renderMenu(id: string) {
+        if (menu !== id) return null;
+
+        return (
+            <div
+                className={styles.menu}
+                onClick={event => event.stopPropagation()}
+            >
+                <Button
+                    className={styles.menuItem}
+                    text="Import JSON"
+                    onClick={handleImport}
+                    disabled={creating || importing}
+                />
+
+                <Button
+                    className={styles.menuItem}
+                    text="My profile"
+                    onClick={() => {
+                        setMenu(null);
+                        setShowProfile(true);
+                    }}
+                />
+
+                <Button
+                    className={styles.menuItem}
+                    text="Log out"
+                    onClick={handleLogout}
+                />
+            </div>
+        );
+    }
+
+    const visiblePresentations = presentations
+        .filter(presentation => presentation.name.toLowerCase().includes(
+            search.trim().toLowerCase()
+        ))
+        .sort((first, second) => {
+            const difference = Date.parse(second.updated_at)
+                - Date.parse(first.updated_at);
+
+            return oldestFirst ? -difference : difference;
+        });
 
     return (
         <div className={styles.container}>
-            <header className={styles.topbar}>
-                <span className={styles.brand}>
-                    Presentation Maker
-                </span>
-            </header>
+            <div className={styles.sidebar}>
+                <div className={styles.account}>
+                    <span className={styles.avatar}>{initial}</span>
+                    <span className={styles.workspace} title={user?.email}>
+                        {userName}вЂ™s workspace
+                    </span>
 
-            <main className={styles.library}>
-                <div className={styles.header}>
-                    <div className={styles.heading}>
-                        <h1>My presentations</h1>
-
-                        <span className={styles.totalCount}>
-                            {presentations.length}{' '}
-                            {presentations.length === 1
-                                ? 'presentation'
-                                : 'presentations'}
-                        </span>
-                    </div>
-
-                    <div className={styles.headerActions}>
+                    <div className={styles.menuAnchor}>
                         <Button
-                            className={styles.importButton}
-                            onClick={openFilePicker}
-                            disabled={importing || creating}
+                            className={styles.iconButton}
+                            title="Account menu"
+                            onClick={event => toggleMenu(event, 'account')}
                         >
-                            <img src={importIcon} alt="" />
-
-                            <span>
-                                {importing ? 'Importing...' : 'Import JSON'}
-                            </span>
+                            <img src={moreIcon} alt="Account menu" />
                         </Button>
-
-                        <Button
-                            className={styles.createButton}
-                            onClick={handleCreate}
-                            disabled={creating || importing}
-                        >
-                            <img src={createIcon} alt="" />
-
-                            <span>
-                                {creating ? 'Creating...' : 'New presentation'}
-                            </span>
-                        </Button>
+                        {renderMenu('account')}
                     </div>
                 </div>
 
-                <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".json,application/json"
-                    onChange={handleFileChange}
-                    hidden
-                />
+                <div className={styles.search}>
+                    <img src={searchIcon} alt="" />
+                    <TextInput
+                        value={search}
+                        onChange={setSearch}
+                        placeholder="Search"
+                        customClassName={styles.searchInput}
+                    />
+                </div>
+
+                <div className={styles.navigation}>
+                    {(['Recents', 'Drafts'] as const).map(item => (
+                        <Button
+                            key={item}
+                            className={`${styles.navButton} ${
+                                page === item ? styles.active : ''
+                            }`}
+                            onClick={() => {
+                                setPage(item);
+                                setOldestFirst(false);
+                            }}
+                        >
+                            <img src={item === 'Recents' ? recentIcon : fileIcon} alt="" />
+                            <span>{item}</span>
+                        </Button>
+                    ))}
+
+                    <div className={styles.menuAnchor}>
+                        <Button
+                            className={styles.navButton}
+                            onClick={event => toggleMenu(event, 'sidebar')}
+                        >
+                            <img src={moreIcon} alt="" />
+                            <span>More</span>
+                        </Button>
+                        {renderMenu('sidebar')}
+                    </div>
+                </div>
+            </div>
+
+            <div className={styles.library}>
+                <div className={styles.topbar}>
+                    <span>{page}</span>
+
+                    <div className={styles.topActions}>
+                        <Button
+                            className={styles.pill}
+                            onClick={handleCreate}
+                            disabled={creating || importing}
+                        >
+                            <img src={fileIcon} alt="" />
+                            <span>{creating ? 'CreatingвЂ¦' : 'New presentation'}</span>
+                        </Button>
+
+                        <div className={styles.menuAnchor}>
+                            <Button
+                                className={styles.pill}
+                                onClick={event => toggleMenu(event, 'topbar')}
+                            >
+                                <span>More</span>
+                                <img src={moreIcon} alt="" />
+                            </Button>
+                            {renderMenu('topbar')}
+                        </div>
+                    </div>
+                </div>
+
+                <div className={styles.toolbar}>
+                    <span>All files</span>
+                    <Button
+                        className={styles.sortButton}
+                        text={oldestFirst ? 'Oldest first' : 'Last modified'}
+                        onClick={() => setOldestFirst(previous => !previous)}
+                    />
+                    <Button
+                        className={`${styles.iconButton} ${!listView ? styles.selectedView : ''}`}
+                        title="Show as grid"
+                        onClick={() => setListView(false)}
+                    >
+                        <img src={gridIcon} alt="Show as grid" />
+                    </Button>
+                    <Button
+                        className={`${styles.iconButton} ${listView ? styles.selectedView : ''}`}
+                        title="Show as list"
+                        onClick={() => setListView(true)}
+                    >
+                        <img src={listIcon} alt="Show as list" />
+                    </Button>
+                </div>
 
                 {error && (
-                    <div className={styles.error}>
+                    <div className={styles.error} role="alert">
                         <span>{error}</span>
-
-                        <Button
-                            className={styles.retryButton}
-                            text="Retry"
-                            onClick={loadPresentations}
-                        />
+                        <Button text="Retry" onClick={loadPresentations} />
                     </div>
                 )}
 
-                {presentations.length > 0 ? (
-                    <div className={styles.grid}>
-                        {presentations.map(presentation => (
-                            <article
-                                key={presentation.id}
-                                className={styles.card}
-                            >
+                {loading ? <Loader /> : (
+                    <div className={`${styles.grid} ${listView ? styles.list : ''}`}>
+                        {visiblePresentations.map(presentation => (
+                            <div key={presentation.id} className={styles.card}>
                                 <Link
                                     to={`/editor/${presentation.id}`}
                                     className={styles.preview}
                                     aria-label={`Open ${presentation.name}`}
                                 >
                                     {presentation.firstSlide ? (
-                                        <SlidePreview
-                                            slide={presentation.firstSlide}
-                                            size="gallery"
-                                            readOnly
-                                        />
-                                    ) : (
-                                        <div className={styles.previewSlide} />
-                                    )}
+                                        <SlidePreview slide={presentation.firstSlide} size="gallery" readOnly />
+                                    ) : <div className={styles.blankSlide} />}
                                 </Link>
 
                                 <div className={styles.cardContent}>
+                                    <img className={styles.fileIcon} src={fileIcon} alt="" />
                                     <div className={styles.cardInfo}>
                                         <Link
                                             to={`/editor/${presentation.id}`}
                                             className={styles.name}
+                                            title={presentation.name}
                                         >
                                             {presentation.name}
                                         </Link>
-
-                                        <span className={styles.description}>
-                                            <img src={slidesIcon} alt="" />
-
-                                            {presentation.slideCount}{' '}
-                                            {presentation.slideCount === 1
-                                                ? 'slide'
-                                                : 'slides'}
+                                        <span className={styles.edited}>
+                                            {formatEdited(presentation.updated_at)}
                                         </span>
                                     </div>
 
-                                    <div className={styles.cardActions}>
+                                    <div className={styles.menuAnchor}>
                                         <Button
-                                            className={`${styles.menuButton} ${
-                                                activeMenuId === presentation.id
-                                                    ? styles.activeMenuButton
-                                                    : ''
-                                            }`}
+                                            className={styles.iconButton}
                                             title="Presentation actions"
-                                            onClick={event => {
-                                                event.stopPropagation();
-
-                                                setActiveMenuId(previous =>
-                                                    previous === presentation.id
-                                                        ? null
-                                                        : presentation.id
-                                                );
-                                            }}
+                                            onClick={event => toggleMenu(event, presentation.id)}
                                         >
-                                            <img src={menuIcon} alt="" />
+                                            <img src={moreIcon} alt="Presentation actions" />
                                         </Button>
 
-                                        {activeMenuId === presentation.id && (
-                                            <div
-                                                className={styles.cardMenu}
-                                                onClick={event => {
-                                                    event.stopPropagation();
-                                                }}
-                                            >
-                                                <Link
-                                                    to={`/editor/${presentation.id}`}
-                                                    className={styles.menuItem}
-                                                    onClick={() => setActiveMenuId(null)}
-                                                >
-                                                    Open
-                                                </Link>
-
-                                                <Link
-                                                    to={`/view/${presentation.id}`}
-                                                    className={styles.menuItem}
-                                                    onClick={() => setActiveMenuId(null)}
-                                                >
-                                                    View
-                                                </Link>
-
-                                                <div className={styles.divider} />
-
+                                        {menu === presentation.id && (
+                                            <div className={styles.menu} onClick={event => event.stopPropagation()}>
+                                                <Link to={`/editor/${presentation.id}`} className={styles.menuItem}>Open</Link>
+                                                <Link to={`/view/${presentation.id}`} className={styles.menuItem}>View</Link>
                                                 <Button
                                                     className={`${styles.menuItem} ${styles.deleteButton}`}
                                                     text="Delete"
                                                     onClick={() => {
-                                                        setActiveMenuId(null);
+                                                        setMenu(null);
 
-                                                        const confirmed = window.confirm(
-                                                            'Delete this presentation?'
-                                                        );
-
-                                                        if (confirmed) {
-                                                            handleDelete(presentation.id);
+                                                        if (window.confirm('Delete this presentation?')) {
+                                                            void handleDelete(presentation.id);
                                                         }
                                                     }}
                                                 />
@@ -241,26 +321,38 @@ function PresentationsPage() {
                                         )}
                                     </div>
                                 </div>
-                            </article>
+                            </div>
                         ))}
                     </div>
-                ) : !error && (
+                )}
+
+                {!loading && !error && visiblePresentations.length === 0 && (
                     <div className={styles.emptyState}>
-                        <h2>No presentations yet</h2>
-
-                        <p>Create your first presentation to get started.</p>
-
-                        <Button
-                            className={styles.createButton}
-                            onClick={handleCreate}
-                            disabled={creating || importing}
-                        >
-                            <img src={createIcon} alt="" />
-                            <span>New presentation</span>
-                        </Button>
+                        {search.trim() ? 'No presentations found' : 'No presentations yet'}
                     </div>
                 )}
-            </main>
+            </div>
+
+            <input ref={fileInputRef} type="file" accept=".json,application/json" onChange={handleFileChange} hidden />
+
+            {showProfile && (
+                <div
+                    className={styles.overlay}
+                    onMouseDown={event => {
+                        if (event.target === event.currentTarget) setShowProfile(false);
+                    }}
+                >
+                    <div className={styles.profile} role="dialog" aria-modal="true" aria-label="My profile">
+                        <div className={styles.profileHeader}>
+                            <strong>My profile</strong>
+                            <Button className={styles.pill} text="Done" onClick={() => setShowProfile(false)} />
+                        </div>
+                        <span className={styles.avatar}>{initial}</span>
+                        <strong>{userName}</strong>
+                        <span>{user?.email}</span>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

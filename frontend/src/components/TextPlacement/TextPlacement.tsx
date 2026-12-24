@@ -33,6 +33,7 @@ function TextPlacement() {
     const pointRef = useRef<Position>({ x: 0, y: 0 });
     const cursorRef = useRef<Position>({ x: 0, y: 0 });
 
+    
     function updatePosition() {
         const draft = draftRef.current;
         const rect = layerRef.current?.getBoundingClientRect();
@@ -44,17 +45,35 @@ function TextPlacement() {
         const scaleX = rect.width / 960;
         const scaleY = rect.height / 540;
 
+        const cursor = cursorRef.current;
+
+        const inside =
+            cursor.x >= rect.left &&
+            cursor.x <= rect.right &&
+            cursor.y >= rect.top &&
+            cursor.y <= rect.bottom;
+
+        if (!placedRef.current && !inside) {
+            draft.style.visibility = 'hidden';
+            return;
+        }
+
         let x = pointRef.current.x;
         let y = pointRef.current.y;
 
         if (!placedRef.current) {
-            x = (cursorRef.current.x + 6 - rect.left) / scaleX;
-            y = (cursorRef.current.y + 12 - rect.top) / scaleY;
+            x = (cursor.x + 6 - rect.left) / scaleX;
+            y = (cursor.y + 12 - rect.top) / scaleY;
+
+            x = Math.max(0, Math.min(880, x));
+            y = Math.max(0, Math.min(484, y));
         }
 
         draft.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        draft.style.width = Math.min(300, 960 - x) + 'px';
         draft.style.visibility = 'visible';
     }
+
 
     useLayoutEffect(() => {
         const layer = layerRef.current;

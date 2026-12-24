@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import styles from './Select.module.css';
 import Button from '../Button/Button';
 import TextInput from '../TextInput/TextInput';
+import dropdownIcon from '../../assets/images/Dropdown.svg';
 
 type SelectProps = {
     value: string;
@@ -103,9 +104,13 @@ function Select({
                 >
                     <span>{value}</span>
 
-                    <span aria-hidden="true">
-                        ⌄
-                    </span>
+                    <img
+                        src={dropdownIcon}
+                        alt=""
+                        aria-hidden="true"
+                        width={20}
+                        height={20}
+                    />
                 </Button>
 
                 {isOpen && (

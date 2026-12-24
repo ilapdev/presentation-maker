@@ -17,8 +17,16 @@ export function registerGoogleAuth(app: FastifyInstance): void {
     const frontendOrigin =
         process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173';
 
-    if (!clientId || !clientSecret || !secret) {
-        throw new Error('Google authentication is not configured');
+    if (!clientId) {
+        throw new Error('GOOGLE_CLIENT_ID is missing in backend/.env');
+    }
+
+    if (!clientSecret) {
+        throw new Error('GOOGLE_CLIENT_SECRET is missing in backend/.env');
+    }
+
+    if (!secret) {
+        throw new Error('JWT_SECRET is missing in backend/.env');
     }
 
     const googleClient = new OAuth2Client(

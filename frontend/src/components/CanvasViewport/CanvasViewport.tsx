@@ -15,7 +15,7 @@ const CANVAS_HEIGHT = 540;
 function CanvasViewport({
     children,
     initialZoom = 108,
-    minZoom = 25,
+    minZoom = 100,
     maxZoom = 200,
     onZoomChange
 }: CanvasViewportProps) {

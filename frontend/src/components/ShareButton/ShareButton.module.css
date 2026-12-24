@@ -55,46 +55,74 @@
     cursor: default;
 }
 
-.header,
 .form,
-.field,
-.row,
-.copy {
+.field {
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
 .header {
-    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
     margin: 0 -18px;
-    padding: 0 12px 0 18px;
+    padding: 0 18px 0 22px;
     border-bottom: 1px solid #eceef1;
 }
 
 .header strong {
     flex: 1;
-    font-size: 14px;
+    min-width: 0;
+    color: #202329;
+    font-size: 16px;
     font-weight: 600;
+    line-height: 22px;
+    letter-spacing: -0.2px;
 }
 
 .header .copy {
-    gap: 5px;
-    padding: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 6px 4px;
+    background: transparent;
     color: #086dc8;
     font-size: 12px;
     font-weight: 500;
+    white-space: nowrap;
 }
 
+.header .copy:hover {
+    background: transparent;
+    color: #055ba9;
+}
+
+
 .header .close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 28px;
     width: 28px;
     height: 28px;
     padding: 0;
-    font: 20px/1 Arial, sans-serif;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
 }
 
-.header button:hover {
-    background: #f1f4f7;
+.header .close img {
+    display: block;
+    width: 20px;
+    height: 20px;
+}
+
+.header .close:hover {
+    background: transparent;
+    opacity: 0.65;
 }
 
 .form {
@@ -165,19 +193,23 @@
 }
 
 .list {
-    max-height: 37dvh;
-    overflow-y: auto;
-}
-
-/* Оставляем место для раскрытого списка прав внутри прокрутки. */
-.list:has(.permission > div) {
-    padding-bottom: 130px;
+    position: relative;
+    overflow: visible;
 }
 
 .row {
-    min-height: 40px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
     gap: 10px;
 }
+
+.row:has(.permission > div) {
+    z-index: 20;
+}
+
+
 
 .avatar {
     display: flex;
@@ -223,40 +255,76 @@
     color: #b42318;
 }
 
+
 .permission {
     position: relative;
     flex: 0 0 auto;
-    padding: 4px 0;
+    min-width: 94px;
     font-size: 12px;
 }
 
-.permission button {
-    display: block;
+.permission > button {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 3px;
     width: 100%;
-    padding: 5px 7px;
-    text-align: left;
+    min-height: 32px;
+    padding: 5px 4px 5px 8px;
+    border-radius: 6px;
+    background: transparent;
+    color: #33383f;
+    text-align: right;
     white-space: nowrap;
+    transition: background-color 150ms ease;
 }
 
-.permission button:hover,
-.permission button[aria-pressed="true"] {
-    background: #e9f2fc;
-    color: #096ec7;
+.permission > button:hover {
+    background: #f3f5f7;
+}
+
+.permission > button img {
+    display: block;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
 }
 
 .permission > div {
     position: absolute;
     top: calc(100% + 4px);
     right: 0;
-    z-index: 10;
-    min-width: 130px;
-    padding: 4px;
-    border: 1px solid #e2e5eb;
-    border-radius: 8px;
+    z-index: 50;
+    min-width: 160px;
+    padding: 5px;
+    border: 1px solid #e8eaee;
+    border-radius: 10px;
     background: #ffffff;
-    box-shadow: 0 5px 18px #18243b24;
+    box-shadow: 0 8px 28px rgb(23 35 51 / 14%);
+}
+
+.permission > div button {
+    display: block;
+    width: 100%;
+    min-height: 34px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: transparent;
+    color: #30343a;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.permission > div button:hover {
+    background: #f0f5fc;
+    color: #096ec7;
 }
 
 .row .permission > div button:last-child {
+    color: #c23832;
+}
+
+.row .permission > div button:last-child:hover {
+    background: #fff0ef;
     color: #b42318;
 }

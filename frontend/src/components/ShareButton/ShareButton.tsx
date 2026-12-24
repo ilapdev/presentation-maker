@@ -6,6 +6,7 @@ import { getUser } from '../../services/auth';
 import { accessRequest } from '../../services/access';
 import type { Access, Role } from '../../services/access';
 import styles from './ShareButton.module.css';
+import closeIcon from '../../assets/images/Close.svg';
 
 type ShareButtonProps = {
     id: string;
@@ -170,10 +171,16 @@ function ShareButton({
 
                                 <Button
                                     className={styles.close}
-                                    text="×"
                                     title="Close"
                                     onClick={handleClose}
-                                />
+                                >
+                                    <img
+                                        src={closeIcon}
+                                        alt=""
+                                        width={25}
+                                        height={25}
+                                    />
+                                </Button>
                             </div>
 
                             {copy === 'manual' && (
