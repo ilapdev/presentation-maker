@@ -333,7 +333,10 @@ function TextProperties({
                         item={styles.itemGradient}
                         onClick={onOpenTextGradient}
                     />
-                    <Button item={styles.itemFoto} />
+                    <Button
+                        item={styles.itemFoto}
+                        onClick={onOpenTextFill}
+                    />
                 </div>
 
                 <button

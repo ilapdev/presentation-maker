@@ -15,7 +15,7 @@ function getStyle(background: Background): CSSProperties {
 
         case 'gradient':
             return {
-                background: getGradientCSS(
+                backgroundImage: getGradientCSS(
                     normalizeGradient(background)
                 )
             };

@@ -1,0 +1,262 @@
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    box-sizing: border-box;
+    background: rgb(18 23 31 / 21%);
+}
+
+.dialog {
+    width: min(440px, 100%);
+    max-height: 85dvh;
+    padding: 0;
+    box-sizing: border-box;
+    border-radius: 14px;
+    background: #ffffff;
+    color: #22262d;
+    box-shadow: 0 12px 44px #11182726, 0 2px 6px #11182712;
+    font: 400 13px/1.45 Inter, sans-serif;
+    text-align: left;
+    color-scheme: light;
+}
+
+.body {
+    padding: 0 18px;
+}
+
+.dialog button,
+.dialog input {
+    box-sizing: border-box;
+    margin: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+
+.dialog button {
+    width: auto;
+    min-width: 0;
+    height: auto;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.dialog button::before,
+.dialog button::after {
+    content: none;
+}
+
+.dialog button:disabled {
+    cursor: default;
+}
+
+.header,
+.form,
+.field,
+.row,
+.copy {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.header {
+    min-height: 48px;
+    margin: 0 -18px;
+    padding: 0 12px 0 18px;
+    border-bottom: 1px solid #eceef1;
+}
+
+.header strong {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.header .copy {
+    gap: 5px;
+    padding: 6px;
+    color: #086dc8;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.header .close {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    font: 20px/1 Arial, sans-serif;
+}
+
+.header button:hover {
+    background: #f1f4f7;
+}
+
+.form {
+    margin-top: 16px;
+}
+
+.field {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 6px 0 10px;
+    border-radius: 8px;
+    background: #f3f5f7;
+}
+
+.field:focus-within {
+    outline: 2px solid #2189e4;
+}
+
+.field > :first-child {
+    flex: 1;
+    min-width: 0;
+}
+
+.field input {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    padding: 0;
+    outline: none;
+}
+
+.form .grant {
+    flex-shrink: 0;
+    height: 36px;
+    padding: 0 16px;
+    background: #0878d4;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.form .grant:hover:enabled {
+    background: #0768b9;
+}
+
+.form .grant:disabled {
+    background: #e9ebee;
+    color: #717782;
+}
+
+.manual {
+    margin-top: 12px;
+    padding: 8px;
+    border-radius: 6px;
+    background: #f3f5f7;
+}
+
+.link {
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.label {
+    margin: 18px 0 6px;
+    color: #616974;
+    font-size: 12px;
+}
+
+.list {
+    max-height: 37dvh;
+    overflow-y: auto;
+}
+
+/* Оставляем место для раскрытого списка прав внутри прокрутки. */
+.list:has(.permission > div) {
+    padding-bottom: 130px;
+}
+
+.row {
+    min-height: 40px;
+    gap: 10px;
+}
+
+.avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #5765bb;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.row:first-child .avatar {
+    background: #cc492d;
+}
+
+.name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.role {
+    padding-right: 6px;
+    color: #616974;
+    font-size: 12px;
+}
+
+.footer {
+    margin: 10px -18px 0;
+    padding: 12px 18px;
+    border-top: 1px solid #eceef1;
+    color: #606975;
+    font-size: 12px;
+}
+
+.error {
+    margin-top: 12px;
+    color: #b42318;
+}
+
+.permission {
+    position: relative;
+    flex: 0 0 auto;
+    padding: 4px 0;
+    font-size: 12px;
+}
+
+.permission button {
+    display: block;
+    width: 100%;
+    padding: 5px 7px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.permission button:hover,
+.permission button[aria-pressed="true"] {
+    background: #e9f2fc;
+    color: #096ec7;
+}
+
+.permission > div {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    z-index: 10;
+    min-width: 130px;
+    padding: 4px;
+    border: 1px solid #e2e5eb;
+    border-radius: 8px;
+    background: #ffffff;
+    box-shadow: 0 5px 18px #18243b24;
+}
+
+.row .permission > div button:last-child {
+    color: #b42318;
+}

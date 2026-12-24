@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import useAuth from './hooks/useAuth';
 import Button from '../../components/Button/Button';
 import googleLogo from '../../assets/images/google.svg';
+import GoogleLogin from '../../components/GoogleLogin/GoogleLogin';
 
 function AuthPage() {
     const location = useLocation();
@@ -51,15 +52,10 @@ function AuthPage() {
                 </h1>
 
                 <div className={styles.googleSection}>
-                    <Button
+                    <GoogleLogin
+                        key={location.pathname}
                         className={styles.googleButton}
-                        type="button"
-                        disabled
-                        title="Not implemented yet"
-                    >
-                        <img src={googleLogo} alt="" />
-                        <span>Continue with Google</span>
-                    </Button>
+                    />
 
                     <span className={styles.separator}>
                         or

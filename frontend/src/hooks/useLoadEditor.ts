@@ -1,5 +1,6 @@
+import { accessRequest } from '../services/access';
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { useAppDispatch } from '../store/hooks';
 import { setPresentation } from '../store/slices/presentationSlice';
 import { clearHistory } from '../store/slices/historySlice';
@@ -12,6 +13,7 @@ import { setToast } from '../store/slices/uiSlice';
 
 function useLoadEditor() {
     const { id } = useParams<{ id: string }>();
+    const viewing = useLocation().pathname.startsWith('/view/');
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
 
@@ -33,6 +35,13 @@ function useLoadEditor() {
 
         const loadPresentation = async () => {
             try {
+                const access = await accessRequest(id);
+                if (cancelled) return;
+                if (!viewing && access.role === 'viewer') {
+                    navigate('/view/' + encodeURIComponent(id), { replace: true });
+                    return;
+                }
+
                 const presentation = await dispatch(
                     fetchPresentation(id)
                 ).unwrap();
@@ -41,6 +50,11 @@ function useLoadEditor() {
 
                 dispatch(setPresentation(presentation));
                 dispatch(clearHistory());
+
+                if (viewing) {
+                    setLoadedId(id);
+                    return;
+                }
 
                 try {
                     await dispatch(fetchComments(id)).unwrap();
@@ -69,7 +83,7 @@ function useLoadEditor() {
             cancelled = true;
             dispatch(clearComments());
         };
-    }, [id, dispatch, navigate]);
+    }, [id, dispatch, navigate, viewing]);
 
     const loading = loadedId !== id && !error;
 

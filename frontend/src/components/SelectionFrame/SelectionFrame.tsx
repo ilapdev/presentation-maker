@@ -7,7 +7,9 @@ type SelectionFrameProps = {
     y: number;
     width: number;
     height: number;
-    onResizeMouseDown?: (event: React.MouseEvent<HTMLDivElement>) => void;
+    onResizeMouseDown?: (
+        event: React.MouseEvent<HTMLDivElement>
+    ) => void;
 };
 
 function SelectionFrame({
@@ -22,28 +24,48 @@ function SelectionFrame({
 
     useLayoutEffect(() => {
         const frame = frameRef.current;
-        if (!frame || !selectedIds?.length) return;
+        const container = frame?.parentElement;
+
+        if (!frame || !container || !selectedIds?.length) {
+            return;
+        }
 
         const texts = Array.from(
-            frame.parentElement!.querySelectorAll<HTMLElement>('[data-text-object]')
-        ).filter(node => selectedIds.includes(node.dataset.objectId ?? ''));
+            container.querySelectorAll<HTMLElement>(
+                '[data-text-object]'
+            )
+        ).filter(node =>
+            selectedIds.includes(node.dataset.objectId ?? '')
+        );
 
-        if (!texts.length) return;
+        if (texts.length === 0) return;
 
         function fitFrame() {
             if (!frame || frame.dataset.resizing) return;
 
             let bottom = y + height;
+
             for (const node of texts) {
-                bottom = Math.max(bottom, parseFloat(node.style.top) + node.offsetHeight);
+                bottom = Math.max(
+                    bottom,
+                    parseFloat(node.style.top) + node.offsetHeight
+                );
             }
-            frame.style.height = (bottom - y) + 'px';
+
+            frame.style.height = `${bottom - y}px`;
         }
 
         fitFrame();
+
         const observer = new ResizeObserver(fitFrame);
-        texts.forEach(node => observer.observe(node));
-        return () => observer.disconnect();
+
+        texts.forEach(node => {
+            observer.observe(node);
+        });
+
+        return () => {
+            observer.disconnect();
+        };
     }, [selectedIds, y, height, width]);
 
     return (
@@ -64,13 +86,27 @@ function SelectionFrame({
                     data-direction={direction}
                     className={styles.resizeHandle}
                     style={{
-                        left: direction.includes('w') ? 0 : direction.includes('e') ? '100%' : '50%',
-                        top: direction.includes('n') ? 0 : direction.includes('s') ? '100%' : '50%',
-                        cursor: direction + '-resize'
+                        left: direction.includes('w')
+                            ? 0
+                            : direction.includes('e')
+                                ? '100%'
+                                : '50%',
+                        top: direction.includes('n')
+                            ? 0
+                            : direction.includes('s')
+                                ? '100%'
+                                : '50%',
+                        cursor: `${direction}-resize`
                     }}
                     onPointerDown={event => {
-                        if (onResizeMouseDown && event.button === 0 && event.isPrimary) {
-                            event.currentTarget.setPointerCapture(event.pointerId);
+                        if (
+                            onResizeMouseDown &&
+                            event.button === 0 &&
+                            event.isPrimary
+                        ) {
+                            event.currentTarget.setPointerCapture(
+                                event.pointerId
+                            );
                         }
                     }}
                     onMouseDown={onResizeMouseDown}

@@ -5,9 +5,14 @@ import { getGradientCSS } from './gradient';
 function getTextFillStyle(object: TextObject): CSSProperties {
     const fill = object.fill;
 
-    if (fill?.type === 'gradient') {
+    if (object.imageFill || fill?.type === 'gradient') {
         return {
-            backgroundImage: getGradientCSS(fill),
+            backgroundImage: object.imageFill
+                ? `url(${JSON.stringify(object.imageFill)})`
+                : fill?.type === 'gradient' ? getGradientCSS(fill) : undefined,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            backgroundRepeat: 'no-repeat',
             backgroundClip: 'text',
             WebkitBackgroundClip: 'text',
             color: 'transparent',

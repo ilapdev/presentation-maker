@@ -1,196 +1,196 @@
 .container {
     position: relative;
-    flex-shrink: 0;
-    font-family: 'Inter', sans-serif;
 }
 
-.container .profileButton {
+.profileButton {
     display: flex;
     align-items: center;
-    width: 44px;
-    height: 24px;
-    min-width: 0;
+    gap: 6px;
     padding: 0;
-    border: none;
-    border-radius: 12px;
+    border: 0;
     background: transparent;
     cursor: pointer;
-    isolation: isolate;
 }
 
-.avatar {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 23px;
-    height: 23px;
-    border-radius: 50%;
-    background: #f44321;
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 16px;
+.profileButton::after,
+.menu button::after,
+.dialog button::after {
+    content: none;
 }
 
-.arrow {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.closeWindow::after {
+    background: url('../../assets/images/Close.svg');
+}
+
+.avatar,
+.largeAvatar {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
     flex-shrink: 0;
-    width: 23px;
-    height: 23px;
-    margin-left: -2px;
     border-radius: 50%;
-    background: #e5e5e5;
+    background: #c64930;
+    color: white;
+    font: 600 13px/1 Inter, sans-serif;
 }
 
 .arrow img {
-    display: block;
+    width: 10px;
 }
 
 .menu {
     position: absolute;
-    top: calc(100% + 7px);
-    left: 50%;
-    z-index: 100;
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    width: 210px;
-    padding: 14px 15px 12px;
-    border-radius: 12px;
-    background: #1e1e1e;
-    color: #ffffff;
-    box-sizing: border-box;
-    transform: translateX(-50%);
+    top: calc(100% + 10px);
+    left: 0;
+    z-index: 1300;
+    width: 230px;
+    padding: 6px;
+    border: 1px solid #e5e8ed;
+    border-radius: 10px;
+    background: white;
+    color: #232731;
+    box-shadow: 0 6px 22px #14203624;
+    font: 13px/1.4 Inter, sans-serif;
 }
 
 .account {
     display: flex;
     align-items: center;
-    gap: 7px;
-    width: 100%;
-    height: 23px;
-}
-
-.account .avatar {
-    background: #db3f1d;
+    gap: 9px;
+    padding: 10px 7px 14px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid #eceef2;
 }
 
 .userName {
-    min-width: 0;
     overflow: hidden;
-    font-size: 10px;
-    font-weight: 600;
-    line-height: 14px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    height: 22px;
-}
-
-.actions .profileLink {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 148px;
-    height: 22px;
-    padding: 0;
-    border: none;
-    border-radius: 5px;
-    background: #0d8de3;
-    color: #ffffff;
-    font-family: inherit;
-    font-size: 10px;
-    font-weight: 500;
-    line-height: 14px;
-}
-
-.actions .audioButton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 22px;
-    padding: 0;
-    border: none;
-    background: transparent;
-}
-
-.audioButton img {
-    display: block;
-}
-
+.menu .profileLink,
 .menu .logoutButton {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
+    display: block;
     width: 100%;
-    height: 25px;
-    padding: 0 7px;
-    border: none;
-    border-radius: 5px;
+    height: auto;
+    margin: 0;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 6px;
     background: transparent;
-    color: #ffffff;
-    font-family: inherit;
-    font-size: 10px;
+    color: inherit;
+    text-align: left;
+    font: inherit;
     cursor: pointer;
 }
 
-.menu .logoutButton:hover {
-    background: #353535;
+.menu button:hover {
+    background: #edf4fc;
 }
 
-.actions button:disabled {
-    opacity: 1;
-    cursor: not-allowed;
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    box-sizing: border-box;
+    background: #161d2938;
 }
 
-.container .profileButton::after,
-.menu button::after {
+.profileWindow {
+    width: 400px;
+    max-width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    border-radius: 14px;
+    background: #ffffff;
+    color: #232731;
+    box-shadow: 0 14px 50px #14203630;
+    font: 13px/1.5 Inter, sans-serif;
+}
+
+.profileWindow button::after {
     content: none;
 }
 
-.dialog {
-    width: min(320px, 85vw);
-    padding: 24px;
+.dialogHeader,
+.dialogFooter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    border-bottom: 1px solid #eceef2;
+}
+
+.dialogHeader button {
+    width: 28px;
+    height: 28px;
     border: 0;
-    border-radius: 14px;
-    color: #20242b;
-    background: white;
-    font: 14px/1.5 Inter, sans-serif;
-    text-align: left;
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+    font-size: 20px;
+}
+
+.details {
+    padding: 24px;
+    text-align: center;
+}
+
+.largeAvatar {
+    width: 56px;
+    height: 56px;
+    margin: auto;
+    font-size: 24px;
+}
+
+.details h2 {
+    margin: 12px 0 4px;
+    font-size: 18px;
     overflow-wrap: anywhere;
 }
 
-.dialog::backdrop {
-    background: #10172566;
+.details p {
+    margin: 0;
+    color: #69717e;
+    overflow-wrap: anywhere;
 }
 
-.dialog h2 {
-    margin: 0 0 16px;
-    font-size: 18px;
+.details dl {
+    display: grid;
+    grid-template-columns: 70px 1fr;
+    gap: 12px;
+    margin: 24px 0 0;
+    text-align: left;
 }
 
-.dialog .avatar {
-    display: inline-flex;
-    margin-right: 8px;
+.details dt {
+    color: #69717e;
 }
 
-.dialog button {
-    padding: 7px 16px;
-    color: white;
-    background: #0d75c7;
-    border: 0;
+.details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.dialogFooter {
+    justify-content: flex-end;
+    border-top: 1px solid #eceef2;
+    border-bottom: 0;
+}
+
+.dialogFooter .signOut {
+    width: auto;
+    height: auto;
+    padding: 7px 12px;
+    border: 1px solid #e4e7ec;
     border-radius: 6px;
+    background: white;
+    color: #ad3025;
+    font: inherit;
     cursor: pointer;
 }

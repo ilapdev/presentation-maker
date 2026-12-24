@@ -8,6 +8,32 @@ interface AuthResponse {
     };
 }
 
+async function loginWithGoogleCode(
+    code: string
+): Promise<AuthResponse> {
+    const response = await fetch(`${API_BASE}/auth/google/code`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ code })
+    });
+
+    if (!response.ok) {
+        const data = await response.json();
+
+        throw new Error(data.error ?? 'Google sign-in failed');
+    }
+
+    const data: AuthResponse = await response.json();
+
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('user', JSON.stringify(data.user));
+
+    return data;
+}
+
 async function register(
     email: string,
     password: string
@@ -20,7 +46,8 @@ async function register(
         body: JSON.stringify({ email, password })
     });
 
-    if (!res.ok) throw new Error('Registration failed');
+    if (!res.ok)
+        throw new Error('Registration failed');
 
     return res.json();
 }
@@ -37,7 +64,8 @@ async function login(
         body: JSON.stringify({ email, password })
     });
 
-    if (!res.ok) throw new Error('Login failed');
+    if (!res.ok)
+        throw new Error('Login failed');
 
     const data: AuthResponse = await res.json();
 
@@ -68,4 +96,11 @@ function getUser(): AuthResponse['user'] | null {
     }
 }
 
-export { register, login, logout, getToken, getUser };
+export { 
+    register,
+    login,
+    logout,
+    getToken,
+    getUser,
+    loginWithGoogleCode
+};

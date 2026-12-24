@@ -13,6 +13,7 @@ import {
     getActiveSlide,
     getActiveSlideIndex
 } from '../../store/slices/selectors';
+import ShareButton from '../ShareButton/ShareButton';
 
 type PreviewOverlayProps = {
     handleExportPdf: () => void;
@@ -36,9 +37,7 @@ function PreviewOverlay({
     const onClose = useCallback(() => {
         dispatch(setPreviewMode(false));
 
-        if (onExit) {
-            onExit();
-        }
+        if (onExit) onExit();
     }, [dispatch, onExit]);
 
     const onChangeSlide = useCallback((index: number) => {
@@ -152,9 +151,9 @@ function PreviewOverlay({
                             onClick={handleExportPdf}
                         />
 
-                        <Button
+                        <ShareButton
+                            id={presentation.id}
                             className={styles.shareButton}
-                            text="Share"
                         />
                     </div>
                 </header>

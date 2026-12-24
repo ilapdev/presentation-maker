@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { prepare } from '../db.js';
+import { registerGoogleAuth } from './googleAuth.js';
 
 const SECRET = process.env.JWT_SECRET ?? '';
 const SALT_ROUNDS = 10;
@@ -17,7 +18,52 @@ interface User {
     password: string;
 }
 
+async function getGoogleNonce(): Promise<{
+    attemptId: string;
+    nonce: string;
+}> {
+    const response = await fetch(`${API_BASE}/auth/google/nonce`, {
+        method: 'POST'
+    });
+
+    if (!response.ok) {
+        throw new Error('Failed to prepare Google sign-in');
+    }
+
+    return await response.json();
+}
+
+async function loginWithGoogle(
+    credential: string,
+    attemptId: string
+): Promise<AuthResponse> {
+    const response = await fetch(`${API_BASE}/auth/google`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            credential,
+            attemptId
+        })
+    });
+
+    if (!response.ok) {
+        const data = await response.json();
+
+        throw new Error(data.error ?? 'Google sign-in failed');
+    }
+
+    const data: AuthResponse = await response.json();
+
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('user', JSON.stringify(data.user));
+
+    return data;
+}
+
 export default async function authRoutes(app: FastifyInstance): Promise<void> {
+    registerGoogleAuth(app);
     app.post('/register', async (request, reply) => {
         const body = request.body as {
             email: string;

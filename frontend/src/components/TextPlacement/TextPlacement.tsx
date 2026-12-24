@@ -1,58 +1,148 @@
 import { useLayoutEffect, useRef } from 'react';
+import type { MouseEvent } from 'react';
 import { useAppDispatch } from '../../store/hooks';
 import { setActiveTool } from '../../store/slices/editorSlice';
 import { addTextObject } from '../../store/slices/presentationSlice';
 import SelectionFrame from '../SelectionFrame/SelectionFrame';
 import styles from './TextPlacement.module.css';
 
-export default function TextPlacement() {
+type Position = {
+    x: number;
+    y: number;
+};
+
+let startPosition: Position | null = null;
+
+export function rememberTextClick(event: MouseEvent) {
+    startPosition = {
+        x: event.clientX,
+        y: event.clientY
+    };
+}
+
+function TextPlacement() {
     const dispatch = useAppDispatch();
+
     const inputRef = useRef<HTMLTextAreaElement>(null);
-    const finished = useRef(false);
-    const placed = useRef(false);
     const draftRef = useRef<HTMLDivElement>(null);
-    const point = useRef({ x: 100, y: 100 });
+    const layerRef = useRef<HTMLDivElement>(null);
+
+    const finishedRef = useRef(false);
+    const placedRef = useRef(false);
+
+    const pointRef = useRef<Position>({ x: 0, y: 0 });
+    const cursorRef = useRef<Position>({ x: 0, y: 0 });
+
+    function updatePosition() {
+        const draft = draftRef.current;
+        const rect = layerRef.current?.getBoundingClientRect();
+
+        if (!draft || !rect || !rect.width || !rect.height) {
+            return;
+        }
+
+        const scaleX = rect.width / 960;
+        const scaleY = rect.height / 540;
+
+        let x = pointRef.current.x;
+        let y = pointRef.current.y;
+
+        if (!placedRef.current) {
+            x = (cursorRef.current.x + 6 - rect.left) / scaleX;
+            y = (cursorRef.current.y + 12 - rect.top) / scaleY;
+        }
+
+        draft.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        draft.style.visibility = 'visible';
+    }
 
     useLayoutEffect(() => {
+        const layer = layerRef.current;
+
+        if (!layer) return;
+
+        const rect = layer.getBoundingClientRect();
+
+        cursorRef.current = startPosition ?? {
+            x: rect.left,
+            y: rect.top
+        };
+
+        updatePosition();
         inputRef.current?.focus({ preventScroll: true });
+
+        function handlePointerMove(event: PointerEvent) {
+            if (placedRef.current) return;
+
+            cursorRef.current = {
+                x: event.clientX,
+                y: event.clientY
+            };
+
+            updatePosition();
+        }
+
+        window.addEventListener('pointermove', handlePointerMove);
+        window.addEventListener('resize', updatePosition);
+        window.addEventListener('scroll', updatePosition, true);
+
+        const observer = new ResizeObserver(updatePosition);
+        observer.observe(layer);
+
+        return () => {
+            observer.disconnect();
+
+            window.removeEventListener('pointermove', handlePointerMove);
+            window.removeEventListener('resize', updatePosition);
+            window.removeEventListener('scroll', updatePosition, true);
+        };
     }, []);
 
-    function place() {
-        placed.current = true;
+    function placeText() {
+        if (placedRef.current) return;
 
-        if (inputRef.current) {
-            inputRef.current.style.pointerEvents = 'auto';
-        }
-    }
-
-    function followPointer(event: React.PointerEvent<HTMLDivElement>) {
-        const draft = draftRef.current;
-        if (placed.current || !draft) return;
-
-        const rect = event.currentTarget.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-
-        const x = (event.clientX - rect.left) * 960 / rect.width;
-        const y = (event.clientY - rect.top) * 540 / rect.height;
-
-        point.current.x = Math.max(0, Math.min(880, Math.round(x)));
-        point.current.y = Math.max(0, Math.min(484, Math.round(y)));
-
-        draft.style.transform = `translate3d(${point.current.x}px, ${point.current.y}px, 0)`;
-        draft.style.width = Math.min(300, 960 - point.current.x) + 'px';
-    }
-
-    function finish(cancel = false) {
+        const rect = layerRef.current?.getBoundingClientRect();
         const input = inputRef.current;
-        if (!input || finished.current) return;
+        const draft = draftRef.current;
 
-        finished.current = true;
+        if (!rect || !rect.width || !rect.height || !input || !draft) {
+            return;
+        }
+
+        const x = (cursorRef.current.x + 6 - rect.left) * 960 / rect.width;
+        const y = (cursorRef.current.y + 12 - rect.top) * 540 / rect.height;
+
+        pointRef.current = {
+            x: Math.max(0, Math.min(880, x)),
+            y: Math.max(0, Math.min(484, y))
+        };
+
+        placedRef.current = true;
+
+        draft.style.width = Math.min(300, 960 - pointRef.current.x) + 'px';
+        input.style.pointerEvents = 'auto';
+
+        updatePosition();
+    }
+
+    function finishText(cancel = false) {
+        const input = inputRef.current;
+
+        if (!input || finishedRef.current) return;
+
+        if (!cancel && input.value.trim() && !placedRef.current) {
+            placeText();
+
+            if (!placedRef.current) return;
+        }
+
+        finishedRef.current = true;
 
         if (!cancel && input.value.trim()) {
             dispatch(addTextObject({
-                ...point.current,
+                ...pointRef.current,
                 content: input.value,
-                width: Math.min(300, 960 - point.current.x),
+                width: Math.min(300, 960 - pointRef.current.x),
                 height: Math.max(56, input.scrollHeight),
                 fontFamily: 'Inter',
                 fontSize: 32,
@@ -67,28 +157,48 @@ export default function TextPlacement() {
 
     return (
         <div
+            ref={layerRef}
             className={styles.layer}
-            onPointerMove={followPointer}
             onPointerDown={event => {
-                if (event.button !== 0 || event.target !== event.currentTarget) return;
+                if (
+                    event.button !== 0 ||
+                    event.target !== event.currentTarget
+                ) {
+                    return;
+                }
 
                 event.preventDefault();
                 event.stopPropagation();
 
-                if (placed.current) {
-                    finish();
+                if (placedRef.current) {
+                    finishText();
                     return;
                 }
 
-                followPointer(event);
-                place();
+                cursorRef.current = {
+                    x: event.clientX,
+                    y: event.clientY
+                };
+
+                placeText();
                 inputRef.current?.focus({ preventScroll: true });
             }}
             onClick={event => event.stopPropagation()}
         >
-            <div ref={draftRef} className={styles.draft}>
-                <div className={styles.frame} aria-hidden="true">
-                    <SelectionFrame x={0} y={0} width={300} height={56} />
+            <div
+                ref={draftRef}
+                className={styles.draft}
+            >
+                <div
+                    className={styles.frame}
+                    aria-hidden="true"
+                >
+                    <SelectionFrame
+                        x={0}
+                        y={0}
+                        width={300}
+                        height={56}
+                    />
                 </div>
 
                 <textarea
@@ -97,25 +207,30 @@ export default function TextPlacement() {
                     placeholder="Введите текст"
                     aria-label="Текст слайда"
                     onInput={event => {
-                        place();
+                        placeText();
+
                         const input = event.currentTarget;
+
                         input.style.height = '56px';
                         input.style.height = input.scrollHeight + 'px';
-
                     }}
-                    onBlur={() => finish()}
+                    onBlur={() => finishText()}
                     onKeyDown={event => {
                         event.stopPropagation();
+
                         if (event.nativeEvent.isComposing) return;
 
                         if (event.key === 'Escape') {
                             event.preventDefault();
-                            finish(true);
+                            finishText(true);
                         }
 
-                        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                        if (
+                            event.key === 'Enter' &&
+                            (event.ctrlKey || event.metaKey)
+                        ) {
                             event.preventDefault();
-                            finish();
+                            finishText();
                         }
                     }}
                 />
@@ -123,3 +238,5 @@ export default function TextPlacement() {
         </div>
     );
 }
+
+export default TextPlacement;

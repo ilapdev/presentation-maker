@@ -14,6 +14,7 @@ export const FontBaseSchema = z.object({
     fontFamily: z.string(),
     fontSize: z.number(),
     fontColor: z.string(),
+    imageFill: z.string().optional(),
     fill: ColorFillSchema.optional(),
     fontWeight: z.union([
         z.literal(300),

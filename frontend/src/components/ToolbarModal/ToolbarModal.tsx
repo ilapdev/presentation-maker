@@ -11,6 +11,7 @@ import {
 import { setActiveTool } from '../../store/slices/editorSlice';
 import type { EditorTool } from '../../store/slices/editorSlice';
 import { getActiveTool } from '../../store/slices/selectors';
+import { rememberTextClick } from '../TextPlacement/TextPlacement';
 
 type ToolbarModalProps = {
     onAddImage: () => void;
@@ -60,7 +61,10 @@ function ToolbarModal({
             name: 'Text',
             shortcut: '',
             item: styles.Text,
-            onClick: () => selectTool('text')
+            onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+                rememberTextClick(event);
+                selectTool('text');
+            }
         },
         {
             name: 'Image',

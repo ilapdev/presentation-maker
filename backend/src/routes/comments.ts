@@ -24,22 +24,30 @@ interface ParentCommentRecord {
     resolved: number;
 }
 
-
-
-
 async function commentRoutes(app: FastifyInstance) {
     app.get('/:presentationId', async (request, reply) => {
         await app.authenticate(request);
 
         const user = (request as AuthenticatedRequest).user;
+
         const { presentationId } = request.params as {
             presentationId: string;
         };
 
         const presentation = prepare(`
-            SELECT id FROM presentations
-            WHERE id = ? AND user_id = ?
-        `).get(presentationId, user.id);
+            SELECT id
+            FROM presentations
+            WHERE id = ?
+            AND (
+                user_id = ?
+                OR id IN (
+                    SELECT presentation_id
+                    FROM presentation_access
+                    WHERE user_id = ?
+                    AND role = 'editor'
+                )
+            )
+        `).get(presentationId, user.id, user.id);
 
         if (!presentation) {
             return reply.status(404).send({
@@ -109,10 +117,21 @@ async function commentRoutes(app: FastifyInstance) {
         }
 
         const presentation = prepare(`
-            SELECT id, data FROM presentations
-            WHERE id = ? AND user_id = ?
+            SELECT id, data
+            FROM presentations
+            WHERE id = ?
+            AND (
+                user_id = ?
+                OR id IN (
+                    SELECT presentation_id
+                    FROM presentation_access
+                    WHERE user_id = ?
+                    AND role = 'editor'
+                )
+            )
         `).get(
             body.presentationId,
+            user.id,
             user.id
         ) as PresentationRecord | undefined;
 
@@ -217,18 +236,32 @@ async function commentRoutes(app: FastifyInstance) {
 
     app.patch('/:id/position', async (request, reply) => {
         await app.authenticate(request);
+
         if (reply.sent) return;
 
         const user = (request as AuthenticatedRequest).user;
-        const { id } = request.params as { id: string };
-        const body = request.body as { x: number; y: number } | undefined;
+
+        const { id } = request.params as {
+            id: string;
+        };
+
+        const body = request.body as {
+            x: number;
+            y: number;
+        } | undefined;
 
         if (
             !body ||
-            !Number.isFinite(body.x) || body.x < 0 || body.x > 1 ||
-            !Number.isFinite(body.y) || body.y < 0 || body.y > 1
+            !Number.isFinite(body.x) ||
+            body.x < 0 ||
+            body.x > 1 ||
+            !Number.isFinite(body.y) ||
+            body.y < 0 ||
+            body.y > 1
         ) {
-            return reply.status(400).send({ error: 'Invalid position' });
+            return reply.status(400).send({
+                error: 'Invalid position'
+            });
         }
 
         const result = prepare(`
@@ -239,23 +272,52 @@ async function commentRoutes(app: FastifyInstance) {
                 SELECT c.presentation_id
                 FROM comments c
                 JOIN presentations p ON p.id = c.presentation_id
-                WHERE c.id = ? AND c.parent_id IS NULL
-                AND c.resolved = 0 AND c.user_id = ? AND p.user_id = ?
+                WHERE c.id = ?
+                AND c.parent_id IS NULL
+                AND c.resolved = 0
+                AND c.user_id = ?
+                AND (
+                    p.user_id = ?
+                    OR p.id IN (
+                        SELECT presentation_id
+                        FROM presentation_access
+                        WHERE user_id = ?
+                        AND role = 'editor'
+                    )
+                )
             )
-        `).run(body.x, body.y, id, id, id, user.id, user.id);
+        `).run(
+            body.x,
+            body.y,
+            id,
+            id,
+            id,
+            user.id,
+            user.id,
+            user.id
+        );
 
         if (!result.changes) {
-            return reply.status(404).send({ error: 'Comment not found' });
+            return reply.status(404).send({
+                error: 'Comment not found'
+            });
         }
 
-        return reply.send({ id, x: body.x, y: body.y });
+        return reply.send({
+            id,
+            x: body.x,
+            y: body.y
+        });
     });
 
     app.patch('/:id', async (request, reply) => {
         await app.authenticate(request);
 
         const user = (request as AuthenticatedRequest).user;
-        const { id } = request.params as { id: string };
+
+        const { id } = request.params as {
+            id: string;
+        };
 
         const result = prepare(`
             UPDATE comments
@@ -263,10 +325,18 @@ async function commentRoutes(app: FastifyInstance) {
             WHERE id = ?
             AND user_id = ?
             AND presentation_id IN (
-                SELECT id FROM presentations
+                SELECT id
+                FROM presentations
                 WHERE user_id = ?
+
+                UNION
+
+                SELECT presentation_id
+                FROM presentation_access
+                WHERE user_id = ?
+                AND role = 'editor'
             )
-        `).run(id, user.id, user.id);
+        `).run(id, user.id, user.id, user.id);
 
         if (result.changes === 0) {
             return reply.status(404).send({
@@ -284,17 +354,28 @@ async function commentRoutes(app: FastifyInstance) {
         await app.authenticate(request);
 
         const user = (request as AuthenticatedRequest).user;
-        const { id } = request.params as { id: string };
+
+        const { id } = request.params as {
+            id: string;
+        };
 
         const result = prepare(`
             DELETE FROM comments
             WHERE id = ?
             AND user_id = ?
             AND presentation_id IN (
-                SELECT id FROM presentations
+                SELECT id
+                FROM presentations
                 WHERE user_id = ?
+
+                UNION
+
+                SELECT presentation_id
+                FROM presentation_access
+                WHERE user_id = ?
+                AND role = 'editor'
             )
-        `).run(id, user.id, user.id);
+        `).run(id, user.id, user.id, user.id);
 
         if (result.changes === 0) {
             return reply.status(404).send({
@@ -305,7 +386,5 @@ async function commentRoutes(app: FastifyInstance) {
         return reply.status(204).send();
     });
 }
-
-
 
 export default commentRoutes;

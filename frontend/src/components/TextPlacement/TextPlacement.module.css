@@ -8,10 +8,11 @@
 
 .draft {
     position: absolute;
+    z-index: 1200;
+    visibility: hidden;
     top: 0;
     left: 0;
     width: 300px;
-    transform: translate3d(100px, 100px, 0);
     pointer-events: none;
 }
 
@@ -20,7 +21,7 @@
     height: 100% !important;
 }
 
-.layer .input {
+.draft .input {
     display: block;
     pointer-events: none;
     box-sizing: border-box;

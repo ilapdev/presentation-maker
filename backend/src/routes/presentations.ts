@@ -1,3 +1,4 @@
+import { registerAccess } from './access.js';
 import type { FastifyInstance } from 'fastify';
 import { prepare } from '../db.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
@@ -13,7 +14,11 @@ interface PresentationRecord {
     updated_at: string;
 }
 
-export default async function presentationRoutes(app: FastifyInstance): Promise<void> {
+export default async function presentationRoutes(
+    app: FastifyInstance
+): Promise<void> {
+    registerAccess(app);
+
     app.post('/upload', {
         onRequest: async (request) => {
             await app.authenticate(request);
@@ -42,7 +47,13 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
         const user = (request as AuthenticatedRequest).user;
 
         const presentations = prepare(`
-            SELECT id, name, data, thumbnail, created_at, updated_at
+            SELECT
+                id,
+                name,
+                data,
+                thumbnail,
+                created_at,
+                updated_at
             FROM presentations
             WHERE user_id = ?
             ORDER BY updated_at DESC
@@ -66,11 +77,24 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
         await app.authenticate(request);
 
         const user = (request as AuthenticatedRequest).user;
-        const { id } = request.params as { id: string };
 
-        const presentation = prepare(
-            'SELECT * FROM presentations WHERE id = ? AND user_id = ?'
-        ).get(id, user.id);
+        const { id } = request.params as {
+            id: string;
+        };
+
+        const presentation = prepare(`
+            SELECT *
+            FROM presentations
+            WHERE id = ?
+            AND (
+                user_id = ?
+                OR id IN (
+                    SELECT presentation_id
+                    FROM presentation_access
+                    WHERE user_id = ?
+                )
+            )
+        `).get(id, user.id, user.id);
 
         if (!presentation) {
             return reply.status(404).send({
@@ -108,9 +132,17 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
         const id = crypto.randomUUID();
         const now = new Date().toISOString();
 
-        prepare(
-            'INSERT INTO presentations (id, user_id, name, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
-        ).run(id, user.id, name, data, now, now);
+        prepare(`
+            INSERT INTO presentations (
+                id,
+                user_id,
+                name,
+                data,
+                created_at,
+                updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+        `).run(id, user.id, name, data, now, now);
 
         return reply.status(201).send({
             id,
@@ -125,7 +157,10 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
         await app.authenticate(request);
 
         const user = (request as AuthenticatedRequest).user;
-        const { id } = request.params as { id: string };
+
+        const { id } = request.params as {
+            id: string;
+        };
 
         const body = request.body as {
             name?: string;
@@ -138,9 +173,20 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
             });
         }
 
-        const existing = prepare(
-            'SELECT * FROM presentations WHERE id = ? AND user_id = ?'
-        ).get(id, user.id) as PresentationRecord | undefined;
+        const existing = prepare(`
+            SELECT *
+            FROM presentations
+            WHERE id = ?
+            AND (
+                user_id = ?
+                OR id IN (
+                    SELECT presentation_id
+                    FROM presentation_access
+                    WHERE user_id = ?
+                    AND role = 'editor'
+                )
+            )
+        `).get(id, user.id, user.id) as PresentationRecord | undefined;
 
         if (!existing) {
             return reply.status(404).send({
@@ -182,13 +228,16 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
         const now = new Date().toISOString();
 
         updates.push('updated_at = ?');
+
         values.push(now);
         values.push(id);
-        values.push(user.id);
+        values.push(existing.user_id);
 
-        prepare(
-            `UPDATE presentations SET ${updates.join(', ')} WHERE id = ? AND user_id = ?`
-        ).run(...values);
+        prepare(`
+            UPDATE presentations
+            SET ${updates.join(', ')}
+            WHERE id = ? AND user_id = ?
+        `).run(...values);
 
         return {
             id,
@@ -202,11 +251,15 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
         await app.authenticate(request);
 
         const user = (request as AuthenticatedRequest).user;
-        const { id } = request.params as { id: string };
 
-        const result = prepare(
-            'DELETE FROM presentations WHERE id = ? AND user_id = ?'
-        ).run(id, user.id);
+        const { id } = request.params as {
+            id: string;
+        };
+
+        const result = prepare(`
+            DELETE FROM presentations
+            WHERE id = ? AND user_id = ?
+        `).run(id, user.id);
 
         if (result.changes === 0) {
             return reply.status(404).send({
