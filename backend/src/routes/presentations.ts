@@ -1,8 +1,8 @@
-import { registerAccess } from './access.js';
 import type { FastifyInstance } from 'fastify';
+import { randomUUID } from 'node:crypto';
 import { prepare } from '../db.js';
-import type { AuthenticatedRequest } from '../middleware/auth.js';
 import { upload } from '../middleware/upload.js';
+import { registerAccess } from './access.js';
 
 interface PresentationRecord {
     id: string;
@@ -14,17 +14,25 @@ interface PresentationRecord {
     updated_at: string;
 }
 
+interface PresentationData {
+    slides?: unknown[];
+}
+
+function parseSlides(data: string): PresentationData | null {
+    try {
+        return JSON.parse(data) as PresentationData;
+    } catch {
+        return null;
+    }
+}
+
 export default async function presentationRoutes(
     app: FastifyInstance
 ): Promise<void> {
     registerAccess(app);
 
     app.post('/upload', {
-        onRequest: async (request) => {
-            await app.authenticate(request);
-        },
-
-        preHandler: upload.single('file')
+        preHandler: [app.authenticate, upload.single('file')]
     }, async (request, reply) => {
         const file = request.file;
 
@@ -41,10 +49,14 @@ export default async function presentationRoutes(
         });
     });
 
-    app.get('/', async (request, reply) => {
-        await app.authenticate(request);
+    app.get('/', {
+        preHandler: [app.authenticate]
+    }, async (request, reply) => {
+        const user = request.user;
 
-        const user = (request as AuthenticatedRequest).user;
+        if (!user) {
+            return reply.status(401).send({ error: 'Unauthorized' });
+        }
 
         const presentations = prepare(`
             SELECT
@@ -61,22 +73,26 @@ export default async function presentationRoutes(
 
         const result = presentations.map(presentation => {
             const { data, ...metadata } = presentation;
-            const parsed = JSON.parse(data);
+            const parsed = parseSlides(data);
 
             return {
                 ...metadata,
-                firstSlide: parsed.slides?.[0] ?? null,
-                slideCount: parsed.slides?.length ?? 0
+                firstSlide: parsed?.slides?.[0] ?? null,
+                slideCount: parsed?.slides?.length ?? 0
             };
         });
 
         return reply.send(result);
     });
 
-    app.get('/:id', async (request, reply) => {
-        await app.authenticate(request);
+    app.get('/:id', {
+        preHandler: [app.authenticate]
+    }, async (request, reply) => {
+        const user = request.user;
 
-        const user = (request as AuthenticatedRequest).user;
+        if (!user) {
+            return reply.status(401).send({ error: 'Unauthorized' });
+        }
 
         const { id } = request.params as {
             id: string;
@@ -102,17 +118,21 @@ export default async function presentationRoutes(
             });
         }
 
-        return presentation;
+        return reply.status(200).send(presentation);
     });
 
-    app.post('/', async (request, reply) => {
-        await app.authenticate(request);
+    app.post('/', {
+        preHandler: [app.authenticate]
+    }, async (request, reply) => {
+        const user = request.user;
 
-        const user = (request as AuthenticatedRequest).user;
+        if (!user) {
+            return reply.status(401).send({ error: 'Unauthorized' });
+        }
 
         const body = request.body as {
-            name: string;
-            data: string;
+            name?: string;
+            data?: string;
         } | undefined;
 
         const name = body?.name;
@@ -120,8 +140,8 @@ export default async function presentationRoutes(
 
         if (
             typeof name !== 'string' ||
-            typeof data !== 'string' ||
             !name ||
+            typeof data !== 'string' ||
             !data
         ) {
             return reply.status(400).send({
@@ -129,7 +149,15 @@ export default async function presentationRoutes(
             });
         }
 
-        const id = crypto.randomUUID();
+        try {
+            JSON.parse(data);
+        } catch {
+            return reply.status(400).send({
+                error: 'Invalid presentation data'
+            });
+        }
+
+        const id = randomUUID();
         const now = new Date().toISOString();
 
         prepare(`
@@ -153,10 +181,14 @@ export default async function presentationRoutes(
         });
     });
 
-    app.put('/:id', async (request, reply) => {
-        await app.authenticate(request);
+    app.put('/:id', {
+        preHandler: [app.authenticate]
+    }, async (request, reply) => {
+        const user = request.user;
 
-        const user = (request as AuthenticatedRequest).user;
+        if (!user) {
+            return reply.status(401).send({ error: 'Unauthorized' });
+        }
 
         const { id } = request.params as {
             id: string;
@@ -215,6 +247,14 @@ export default async function presentationRoutes(
                 });
             }
 
+            try {
+                JSON.parse(body.data);
+            } catch {
+                return reply.status(400).send({
+                    error: 'Invalid presentation data'
+                });
+            }
+
             updates.push('data = ?');
             values.push(body.data);
         }
@@ -228,29 +268,38 @@ export default async function presentationRoutes(
         const now = new Date().toISOString();
 
         updates.push('updated_at = ?');
-
         values.push(now);
         values.push(id);
         values.push(existing.user_id);
 
-        prepare(`
+        const result = prepare(`
             UPDATE presentations
             SET ${updates.join(', ')}
             WHERE id = ? AND user_id = ?
         `).run(...values);
 
-        return {
-            id,
+        if (result.changes === 0) {
+            return reply.status(404).send({
+                error: 'Presentation not found'
+            });
+        }
+
+        return reply.status(200).send({
+            ...existing,
             name: body.name ?? existing.name,
             data: body.data ?? existing.data,
             updated_at: now
-        };
+        });
     });
 
-    app.delete('/:id', async (request, reply) => {
-        await app.authenticate(request);
+    app.delete('/:id', {
+        preHandler: [app.authenticate]
+    }, async (request, reply) => {
+        const user = request.user;
 
-        const user = (request as AuthenticatedRequest).user;
+        if (!user) {
+            return reply.status(401).send({ error: 'Unauthorized' });
+        }
 
         const { id } = request.params as {
             id: string;

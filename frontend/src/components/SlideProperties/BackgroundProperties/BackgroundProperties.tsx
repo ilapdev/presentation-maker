@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import styles from './SlideProperties.module.css';
-import type { Slide } from '../../types/slide';
-import Button from '../Button/Button';
-import getStyle from '../../functions/getStyle';
+import styles from './BackgroundProperties.module.css';
+import type { Slide } from '../../../types/slide';
+import Button from '../../Button/Button';
+import getStyle from '../../../functions/getStyle';
 
 type BackgroundPropertiesProps = {
     slide: Slide;

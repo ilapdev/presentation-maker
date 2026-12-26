@@ -1,11 +1,11 @@
 
 import { useRef, useState } from 'react';
-import Button from '../Button/Button';
-import { uploadSlideImage } from '../../services/storage';
-import { useAppDispatch } from '../../store/hooks';
-import { setSlideBackgroundImage } from '../../store/slices/presentationSlice';
-import { setToast } from '../../store/slices/uiSlice';
-import actions from './Actions.module.css';
+import Button from '../../Button/Button';
+import { uploadSlideImage } from '../../../services/storage';
+import { useAppDispatch } from '../../../store/hooks';
+import { setSlideBackgroundImage } from '../../../store/slices/presentationSlice';
+import { setToast } from '../../../store/slices/uiSlice';
+import actions from '../PresentationActions/PresentationActions.module.css';
 
 type ImageFillPanelProps = {
     isOpen: boolean;

@@ -1,16 +1,18 @@
 import type { FastifyInstance } from 'fastify';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'node:crypto';
 import { prepare } from '../db.js';
 import { registerGoogleAuth } from './googleAuth.js';
+import { SECRET } from '../config.js';
 
-const SECRET = process.env.JWT_SECRET ?? '';
 const SALT_ROUNDS = 10;
 const TOKEN_EXPIRES = '7d';
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-if (!SECRET) {
-    throw new Error('JWT_SECRET is not configured');
-}
+
+const DUMMY_HASH =
+    '$2b$10$C6UzMDM.H6dfI/f/IKcEe.O1cVp7VFOmzOwy3OaFqDkqOxA6FqVbK';
 
 interface User {
     id: string;
@@ -18,75 +20,26 @@ interface User {
     password: string;
 }
 
-async function getGoogleNonce(): Promise<{
-    attemptId: string;
-    nonce: string;
-}> {
-    const response = await fetch(`${API_BASE}/auth/google/nonce`, {
-        method: 'POST'
-    });
-
-    if (!response.ok) {
-        throw new Error('Failed to prepare Google sign-in');
-    }
-
-    return await response.json();
-}
-
-async function loginWithGoogle(
-    credential: string,
-    attemptId: string
-): Promise<AuthResponse> {
-    const response = await fetch(`${API_BASE}/auth/google`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            credential,
-            attemptId
-        })
-    });
-
-    if (!response.ok) {
-        const data = await response.json();
-
-        throw new Error(data.error ?? 'Google sign-in failed');
-    }
-
-    const data: AuthResponse = await response.json();
-
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('user', JSON.stringify(data.user));
-
-    return data;
-}
-
 export default async function authRoutes(app: FastifyInstance): Promise<void> {
     registerGoogleAuth(app);
+
     app.post('/register', async (request, reply) => {
         const body = request.body as {
-            email: string;
-            password: string;
+            email?: string;
+            password?: string;
         } | undefined;
 
-        const email = body?.email;
+        const email = body?.email?.trim().toLowerCase();
         const password = body?.password;
 
         if (
-            typeof email !== 'string' ||
-            typeof password !== 'string' ||
             !email ||
-            !password
+            !EMAIL_RE.test(email) ||
+            typeof password !== 'string' ||
+            password.length < 6
         ) {
             return reply.status(400).send({
-                error: 'Email and password are required'
-            });
-        }
-
-        if (password.length < 6) {
-            return reply.status(400).send({
-                error: 'Password must be at least 6 characters'
+                error: 'Valid email and password of at least 6 characters are required'
             });
         }
 
@@ -101,12 +54,21 @@ export default async function authRoutes(app: FastifyInstance): Promise<void> {
         }
 
         const hash = await bcrypt.hash(password, SALT_ROUNDS);
+        const id = randomUUID();
 
-        const id = crypto.randomUUID();
+        try {
+            prepare(
+                'INSERT INTO users (id, email, password) VALUES (?, ?, ?)'
+            ).run(id, email, hash);
+        } catch (err) {
+            if (err instanceof Error && err.message.includes('UNIQUE')) {
+                return reply.status(409).send({
+                    error: 'Email already registered'
+                });
+            }
 
-        prepare(
-            'INSERT INTO users (id, email, password) VALUES (?, ?, ?)'
-        ).run(id, email, hash);
+            throw err;
+        }
 
         const token = jwt.sign(
             { id, email },
@@ -122,17 +84,17 @@ export default async function authRoutes(app: FastifyInstance): Promise<void> {
 
     app.post('/login', async (request, reply) => {
         const body = request.body as {
-            email: string;
-            password: string;
+            email?: string;
+            password?: string;
         } | undefined;
 
-        const email = body?.email;
+        const email = body?.email?.trim().toLowerCase();
         const password = body?.password;
 
         if (
             typeof email !== 'string' ||
-            typeof password !== 'string' ||
             !email ||
+            typeof password !== 'string' ||
             !password
         ) {
             return reply.status(400).send({
@@ -145,6 +107,8 @@ export default async function authRoutes(app: FastifyInstance): Promise<void> {
         ).get(email) as User | undefined;
 
         if (!user) {
+            await bcrypt.compare(password, DUMMY_HASH);
+
             return reply.status(401).send({
                 error: 'Invalid credentials'
             });
@@ -164,12 +128,12 @@ export default async function authRoutes(app: FastifyInstance): Promise<void> {
             { expiresIn: TOKEN_EXPIRES }
         );
 
-        return {
+        return reply.status(200).send({
             token,
             user: {
                 id: user.id,
                 email: user.email
             }
-        };
+        });
     });
 }

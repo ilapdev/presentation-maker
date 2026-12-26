@@ -134,6 +134,7 @@ function GoogleLogin({ className }: GoogleLoginProps) {
 
         return () => {
             cancelled = true;
+            clientRef.current = null; 
             script.removeEventListener('load', initialize);
             script.removeEventListener('error', scriptError);
         };

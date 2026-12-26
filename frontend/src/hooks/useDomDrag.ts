@@ -34,7 +34,7 @@ export function useDomDrag() {
     }, []);
 
     useEffect(() => {
-        const handleMouseMove = (event: MouseEvent) => {
+        function handleMouseMove(event: MouseEvent) {
             const state = dragState.current;
 
             if (!state) return;
@@ -44,7 +44,7 @@ export function useDomDrag() {
 
             state.deltaX = deltaX;
             state.deltaY = deltaY;
-
+            
             if (
                 !state.moved &&
                 Math.abs(deltaX) < 2 &&
@@ -56,9 +56,9 @@ export function useDomDrag() {
             state.moved = true;
 
             state.callbacks.onMove(deltaX, deltaY);
-        };
+        }
 
-        const handleMouseUp = () => {
+        function finishDrag() {
             const state = dragState.current;
 
             if (!state) return;
@@ -70,14 +70,37 @@ export function useDomDrag() {
                 state.deltaY,
                 state.moved
             );
-        };
+        }
+
+        function cancelDrag() {
+            const state = dragState.current;
+
+            if (!state) return;
+
+            dragState.current = null;
+            state.callbacks.onEnd(0, 0, false);
+        }
+
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                cancelDrag();
+            }
+        }
+
+        function handleBlur() {
+            finishDrag();
+        }
 
         document.addEventListener('mousemove', handleMouseMove);
-        document.addEventListener('mouseup', handleMouseUp);
+        document.addEventListener('mouseup', finishDrag);
+        document.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('blur', handleBlur);
 
         return () => {
             document.removeEventListener('mousemove', handleMouseMove);
-            document.removeEventListener('mouseup', handleMouseUp);
+            document.removeEventListener('mouseup', finishDrag);
+            document.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('blur', handleBlur);
         };
     }, []);
 

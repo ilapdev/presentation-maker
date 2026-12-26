@@ -12,6 +12,13 @@ type DragPosition = {
     height: number;
 };
 
+function findSlideIdAt(mouseX: number, mouseY: number): string | null {
+    const target = document.elementFromPoint(mouseX, mouseY)
+        ?.closest<HTMLElement>('[data-slide-id]');
+
+    return target?.dataset.slideId ?? null;
+}
+
 export function useSlideDrag() {
     const dispatch = useAppDispatch();
     const presentation = useAppSelector(getPresentation);
@@ -30,6 +37,9 @@ export function useSlideDrag() {
         event: React.MouseEvent<HTMLDivElement>,
         slideId: string
     ) => {
+
+        ignoreClick.current = false;
+
         if (!presentation) return;
 
         const element = event.currentTarget;
@@ -40,9 +50,6 @@ export function useSlideDrag() {
 
         startDrag(event, {
             onMove: (deltaX, deltaY) => {
-                const mouseX = startX + deltaX;
-                const mouseY = startY + deltaY;
-
                 setDragPosition({
                     slideId,
                     left: rect.left + deltaX,
@@ -51,10 +58,9 @@ export function useSlideDrag() {
                     height: rect.height
                 });
 
-                const target = document.elementFromPoint(mouseX, mouseY)
-                    ?.closest<HTMLElement>('[data-slide-id]');
-
-                setTargetSlideId(target?.dataset.slideId ?? null);
+                setTargetSlideId(
+                    findSlideIdAt(startX + deltaX, startY + deltaY)
+                );
             },
 
             onEnd: (deltaX, deltaY, moved) => {
@@ -72,12 +78,9 @@ export function useSlideDrag() {
                 const mouseX = startX + deltaX;
                 const mouseY = startY + deltaY;
 
-                const target = document.elementFromPoint(mouseX, mouseY)
-                    ?.closest<HTMLElement>('[data-slide-id]');
+                const targetId = findSlideIdAt(mouseX, mouseY);
 
-                const targetId = target?.dataset.slideId;
-
-                if (!target || !targetId || targetId === slideId) return;
+                if (!targetId || targetId === slideId) return;
 
                 const targetIndex = presentation.slides.findIndex(
                     slide => slide.id === targetId
@@ -89,11 +92,15 @@ export function useSlideDrag() {
 
                 if (targetIndex === -1 || sourceIndex === -1) return;
 
-                const targetRect = target.getBoundingClientRect();
+                const targetRect = document
+                    .querySelector<HTMLElement>(
+                        `[data-slide-id="${targetId}"]`
+                    )
+                    ?.getBoundingClientRect();
 
                 let newIndex = targetIndex;
 
-                if (mouseY > targetRect.top + targetRect.height / 2) {
+                if (targetRect && mouseY > targetRect.top + targetRect.height / 2) {
                     newIndex++;
                 }
 

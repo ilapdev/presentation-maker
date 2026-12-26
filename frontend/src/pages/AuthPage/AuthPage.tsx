@@ -3,7 +3,6 @@ import { useLocation, useNavigate, Link } from 'react-router-dom';
 import type { FormEvent } from 'react';
 import useAuth from './hooks/useAuth';
 import Button from '../../components/Button/Button';
-import googleLogo from '../../assets/images/google.svg';
 import GoogleLogin from '../../components/GoogleLogin/GoogleLogin';
 
 function AuthPage() {
@@ -24,12 +23,10 @@ function AuthPage() {
         handleSubmit
     } = useAuth();
 
-    const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        const success = await handleSubmit(
-            isLogin ? 'login' : 'register'
-        );
+        const success = await handleSubmit(isLogin ? 'login' : 'register');
 
         if (!success) return;
 
@@ -40,15 +37,13 @@ function AuthPage() {
             setPasswordConfirm('');
             navigate('/login');
         }
-    };
+    }
 
     return (
-        <main className={styles.container}>
+        <div className={styles.container}>
             <div className={styles.authContent}>
                 <h1 className={styles.title}>
-                    {isLogin
-                        ? 'Sign in to Maker'
-                        : 'Create your account'}
+                    {isLogin ? 'Sign in to Maker' : 'Create your account'}
                 </h1>
 
                 <div className={styles.googleSection}>
@@ -57,64 +52,52 @@ function AuthPage() {
                         className={styles.googleButton}
                     />
 
-                    <span className={styles.separator}>
-                        or
-                    </span>
+                    <span className={styles.separator}>or</span>
                 </div>
 
-                <form
-                    className={styles.form}
-                    onSubmit={onSubmit}
-                    noValidate
-                >
-                    <div className={styles.fields}>
-                        <label className={styles.field}>
-                            <span>EMAIL</span>
+                <form className={styles.form} onSubmit={onSubmit} noValidate>
+                    <label className={styles.field}>
+                        <span>EMAIL</span>
 
-                            <input
-                                type="email"
-                                name="email"
-                                value={email}
-                                autoComplete="email"
-                                onChange={(event) => setEmail(event.target.value)}
-                                disabled={loading}
-                            />
-                        </label>
+                        <input
+                            type="email"
+                            name="email"
+                            value={email}
+                            autoComplete="email"
+                            onChange={event => setEmail(event.target.value)}
+                            disabled={loading}
+                        />
+                    </label>
 
+                    <label className={styles.field}>
+                        <span>PASSWORD</span>
+
+                        <input
+                            className={styles.password}
+                            type="password"
+                            name="password"
+                            value={password}
+                            autoComplete={isLogin ? 'current-password' : 'new-password'}
+                            onChange={event => setPassword(event.target.value)}
+                            disabled={loading}
+                        />
+                    </label>
+
+                    {!isLogin && (
                         <label className={styles.field}>
-                            <span>PASSWORD</span>
+                            <span>CONFIRM PASSWORD</span>
 
                             <input
                                 className={styles.password}
                                 type="password"
-                                name="password"
-                                value={password}
-                                autoComplete={
-                                    isLogin
-                                        ? 'current-password'
-                                        : 'new-password'
-                                }
-                                onChange={(event) => setPassword(event.target.value)}
+                                name="passwordConfirm"
+                                value={passwordConfirm}
+                                autoComplete="new-password"
+                                onChange={event => setPasswordConfirm(event.target.value)}
                                 disabled={loading}
                             />
                         </label>
-
-                        {!isLogin && (
-                            <label className={styles.field}>
-                                <span>CONFIRM PASSWORD</span>
-
-                                <input
-                                    className={styles.password}
-                                    type="password"
-                                    name="passwordConfirm"
-                                    value={passwordConfirm}
-                                    autoComplete="new-password"
-                                    onChange={(event) => setPasswordConfirm(event.target.value)}
-                                    disabled={loading}
-                                />
-                            </label>
-                        )}
-                    </div>
+                    )}
 
                     {error && (
                         <p className={styles.error} role="alert">
@@ -126,34 +109,23 @@ function AuthPage() {
                         type="submit"
                         className={styles.submitButton}
                         disabled={loading}
-                        text={
-                            loading
-                                ? 'Loading...'
-                                : isLogin
-                                    ? 'Log in'
-                                    : 'Create account'
-                        }
+                        text={loading
+                            ? 'Loading...'
+                            : isLogin ? 'Log in' : 'Create account'}
                     />
                 </form>
 
-                <div className={styles.links}>
-                    <div className={styles.account}>
-                        <span>
-                            {isLogin
-                                ? 'No account?'
-                                : 'Already have an account?'}
-                        </span>
+                <div className={styles.account}>
+                    <span>
+                        {isLogin ? 'No account?' : 'Already have an account?'}
+                    </span>
 
-                        <Link
-                            className={styles.link}
-                            to={isLogin ? '/register' : '/login'}
-                        >
-                            {isLogin ? 'Create one' : 'Log in'}
-                        </Link>
-                    </div>
+                    <Link className={styles.link} to={isLogin ? '/register' : '/login'}>
+                        {isLogin ? 'Create one' : 'Log in'}
+                    </Link>
                 </div>
             </div>
-        </main>
+        </div>
     );
 }
 

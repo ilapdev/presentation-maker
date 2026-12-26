@@ -1,0 +1,131 @@
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-shrink: 0;
+    gap: 58px;
+    height: 72px;
+    min-height: 72px;
+    padding: 21px 19px;
+    box-sizing: border-box;
+    border-bottom: 1px solid #e6e6e6;
+    background: #ffffff;
+}
+
+.header > :first-child {
+    flex: 0 0 52px;
+    width: 52px;
+}
+
+.headerActions,
+.presentationActions {
+    display: flex;
+    align-items: center;
+    flex: 0 0 97px;
+    width: 97px;
+    height: 30px;
+    gap: 6px;
+}
+
+.presentationActions > div:first-child {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 0 0 39px;
+    width: 39px;
+    height: 30px;
+    gap: 0;
+}
+
+.header .playButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 25px;
+    width: 25px;
+    min-width: 0;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.presentationActions > div:first-child > button:nth-of-type(2) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 14px;
+    width: 14px;
+    min-width: 0;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.header .playButton:hover,
+.presentationActions > div:first-child > button:nth-of-type(2):hover {
+    background: #f0f0f0;
+}
+
+.playImage {
+    display: block;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+}
+
+.playChevron {
+    display: block;
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+}
+
+.header .presentationActions > div:first-child > button::before,
+.header .presentationActions > div:first-child > button::after {
+    content: none;
+}
+
+.shareButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 52px;
+    width: 52px;
+    min-width: 52px;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    border: none;
+    border-radius: 5px;
+    background: #0d99ff;
+    color: #ffffff;
+    font: 600 12px/14px Inter, sans-serif;
+    text-align: center;
+    cursor: pointer;
+}
+
+.shareButton::before,
+.shareButton::after {
+    content: none;
+}
+.shareButton:hover:not(:disabled) {
+    background: #0b85df;
+}
+
+.shareButton:active:not(:disabled) {
+    background: #0876c7;
+}
+
+.shareButton:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

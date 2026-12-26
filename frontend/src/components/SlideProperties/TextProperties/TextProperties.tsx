@@ -1,11 +1,11 @@
-import styles from './SlideProperties.module.css';
-import { useState, useEffect } from 'react';
-import type { TextObject } from '../../types/objects';
-import type { TextStyleChanges } from '../../functions/objects';
-import Button from '../Button/Button';
-import TextInput from '../TextInput/TextInput';
-import Select from '../Select/Select';
-import { FONTS_LIST } from '../../assets/fonts/FONTS_LIST';
+import { useEffect, useState } from 'react';
+import Button from '../../Button/Button';
+import TextInput from '../../TextInput/TextInput';
+import Select from '../../Select/Select';
+import type { TextObject } from '../../../types/objects';
+import type { TextStyleChanges } from '../../../functions/objects';
+import { FONTS_LIST } from '../../../assets/fonts/FONTS_LIST';
+
 import {
     changeFontSize,
     changeLineHeight,
@@ -14,6 +14,8 @@ import {
     changeTextPreset,
     alignObject
 } from './textPropertyHandlers';
+
+import styles from './TextProperties.module.css';
 
 const FONT_WEIGHTS = {
     Light: 300,

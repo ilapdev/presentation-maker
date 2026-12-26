@@ -4,16 +4,22 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
 import { db, prepare } from '../db.js';
+import { SECRET } from '../config.js';
 
 interface GoogleUser {
     id: string;
     email: string;
 }
 
+interface GooglePayload {
+    sub: string;
+    email: string;
+    email_verified: boolean;
+}
+
 export function registerGoogleAuth(app: FastifyInstance): void {
     const clientId = process.env.GOOGLE_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-    const secret = process.env.JWT_SECRET;
     const frontendOrigin =
         process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173';
 
@@ -23,10 +29,6 @@ export function registerGoogleAuth(app: FastifyInstance): void {
 
     if (!clientSecret) {
         throw new Error('GOOGLE_CLIENT_SECRET is missing in backend/.env');
-    }
-
-    if (!secret) {
-        throw new Error('JWT_SECRET is missing in backend/.env');
     }
 
     const googleClient = new OAuth2Client(
@@ -67,7 +69,7 @@ export function registerGoogleAuth(app: FastifyInstance): void {
             });
         }
 
-        let payload;
+        let payload: GooglePayload | null | undefined;
 
         try {
             const { tokens } = await googleClient.getToken({
@@ -84,8 +86,10 @@ export function registerGoogleAuth(app: FastifyInstance): void {
                 audience: clientId
             });
 
-            payload = ticket.getPayload();
-        } catch {
+            payload = ticket.getPayload() as GooglePayload | undefined;
+        } catch (err) {
+            app.log.warn(err, 'Google token exchange failed');
+
             return reply.status(401).send({
                 error: 'Google sign-in failed'
             });
@@ -136,12 +140,16 @@ export function registerGoogleAuth(app: FastifyInstance): void {
                     prepare(`
                         INSERT INTO google_accounts (google_id, user_id)
                         VALUES (?, ?)
-                    `).run(payload.sub, id);
+                    `).run(payload!.sub, id);
                 })();
-            } catch {
-                return reply.status(409).send({
-                    error: 'Account already exists. Try signing in again'
-                });
+            } catch (err) {
+                if (err instanceof Error && err.message.includes('UNIQUE')) {
+                    return reply.status(409).send({
+                        error: 'Account already exists. Try signing in again'
+                    });
+                }
+
+                throw err;
             }
 
             user = { id, email };
@@ -149,15 +157,15 @@ export function registerGoogleAuth(app: FastifyInstance): void {
 
         const token = jwt.sign(
             { id: user.id, email: user.email },
-            secret,
+            SECRET,
             { expiresIn: '7d' }
         );
 
         reply.header('Cache-Control', 'no-store');
 
-        return {
+        return reply.status(200).send({
             token,
             user
-        };
+        });
     });
 }

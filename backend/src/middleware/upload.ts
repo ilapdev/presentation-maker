@@ -2,8 +2,12 @@ import multer from 'fastify-multer';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+const uploadDir = join(__dirname, '..', '..', 'uploads', 'presentations');
+
+mkdirSync(uploadDir, { recursive: true });
 
 const extensions: Record<string, string> = {
     'image/png': '.png',
@@ -14,16 +18,10 @@ const extensions: Record<string, string> = {
 
 const upload: ReturnType<typeof multer> = multer({
     storage: multer.diskStorage({
-        destination: join(
-            __dirname,
-            '..',
-            '..',
-            'uploads',
-            'presentations'
-        ),
+        destination: uploadDir,
 
         filename: (_request, file, callback) => {
-            const extension = extensions[file.mimetype];
+            const extension = extensions[file.mimetype] ?? '';
 
             callback(null, `${randomUUID()}${extension}`);
         }
@@ -43,4 +41,4 @@ const upload: ReturnType<typeof multer> = multer({
     }
 });
 
-export { upload };
+export { upload, uploadDir };

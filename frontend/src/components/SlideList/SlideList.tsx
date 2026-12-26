@@ -1,14 +1,14 @@
+import { Fragment, useCallback } from 'react';
 import styles from './SlideList.module.css';
-import SlidePreview from '../SlidePreview/SlidePreview.js';
+import SlidePreview from '../SlidePreview/SlidePreview';
 import Button from '../Button/Button';
-import TextInput from '../TextInput/TextInput.js';
+import TextInput from '../TextInput/TextInput';
 import PanelResizer from '../PanelResizer/PanelResizer';
 import PresentationMenu from '../PresentationMenu/PresentationMenu';
 import usePanelResize from '../../hooks/usePanelResize';
-import { useSlideDrag } from './hooks/useSlideDrag.js';
-import type { SaveStatus } from '../App/hooks/useAutoSave.js';
-import { Fragment } from 'react';
-import { useAppDispatch, useAppSelector } from '../../store/hooks.js';
+import { useSlideDrag } from './hooks/useSlideDrag';
+import type { SaveStatus } from '../App/hooks/useAutoSave';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
     addSlide,
     updatePresentationName,
@@ -18,6 +18,9 @@ import {
     getPresentation,
     getActiveSlideIndex
 } from '../../store/slices/selectors';
+
+
+const NO_SELECTED_OBJECTS: string[] = [];
 
 type SlideListProps = {
     onAddSlideFromTemplate: () => void;
@@ -44,19 +47,19 @@ function SlideList({
         shouldIgnoreClick
     } = useSlideDrag();
 
-    if (!presentation) return null;
-
-    const handleNameChange = (name: string) => {
+    const handleNameChange = useCallback((name: string) => {
         dispatch(updatePresentationName(name));
-    };
+    }, [dispatch]);
 
-    const addSlideInPresentation = () => {
+    const addSlideInPresentation = useCallback(() => {
         dispatch(addSlide(undefined));
-    };
+    }, [dispatch]);
 
-    const handleSlideChange = (slideId: string) => {
+    const handleSlideChange = useCallback((slideId: string) => {
         dispatch(setActiveSlide(slideId));
-    };
+    }, [dispatch]);
+
+    if (!presentation) return null;
 
     return (
         <div
@@ -109,7 +112,7 @@ function SlideList({
 
                     return (
                         <Fragment key={slide.id}>
-                            {isDragging && (
+                            {isDragging && dragPosition && (
                                 <div
                                     className={styles.dragPlaceholder}
                                     style={{
@@ -137,15 +140,19 @@ function SlideList({
                                         ? styles.dragTarget
                                         : ''
                                 }`}
-                                style={isDragging ? {
-                                    position: 'fixed',
-                                    left: dragPosition.left,
-                                    top: dragPosition.top,
-                                    width: dragPosition.width,
-                                    height: dragPosition.height,
-                                    zIndex: 1000,
-                                    pointerEvents: 'none'
-                                } : undefined}
+                                style={
+                                    isDragging && dragPosition
+                                        ? {
+                                            position: 'fixed',
+                                            left: dragPosition.left,
+                                            top: dragPosition.top,
+                                            width: dragPosition.width,
+                                            height: dragPosition.height,
+                                            zIndex: 1000,
+                                            pointerEvents: 'none'
+                                        }
+                                        : undefined
+                                }
                             >
                                 <p className={styles.slideNumber}>
                                     {index + 1}
@@ -162,7 +169,7 @@ function SlideList({
                                     <SlidePreview
                                         size="small"
                                         slide={slide}
-                                        selectedObjectId={[]}
+                                        selectedObjectId={NO_SELECTED_OBJECTS}
                                     />
                                 </div>
                             </div>

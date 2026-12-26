@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import styles from './UserProfile.module.css';
 import Button from '../Button/Button';
 import useUserProfile from './hooks/useUserProfile';
+import { useDismiss } from './hooks/useDismiss';
+import ProfileModal from '../ProfileModal/ProfileModal';
 import chevronIcon from '../../assets/images/Play_down.svg';
 import logoutIcon from '../../assets/images/Mouse.svg';
-import closeIcon from '../../assets/images/Close.svg';
 
 function UserProfile() {
     const {
@@ -16,31 +17,38 @@ function UserProfile() {
     } = useUserProfile();
 
     const [showProfile, setShowProfile] = useState(false);
-    const userName = user?.email.split('@')[0] ?? 'Unknown';
 
-    useEffect(() => {
-        if (!showProfile) return;
+    const rootRef = useRef<HTMLDivElement>(null);
+    const modalRef = useRef<HTMLDivElement>(null);
 
-        function handleKeyDown(event: KeyboardEvent) {
-            if (event.key === 'Escape') {
-                setShowProfile(false);
-            }
+    useDismiss({
+        ref: rootRef,
+        active: isOpen,
+        onDismiss: toggleProfile
+    });
+
+    useDismiss({
+        ref: modalRef,
+        active: showProfile,
+        onDismiss: () => setShowProfile(false)
+    });
+
+    const email = user?.email;
+    const userName = email
+        ? email.split('@')[0] ?? 'Unknown'
+        : 'Unknown';
+
+    function closeMenu() {
+        if (isOpen) {
+            toggleProfile();
         }
-
-        document.addEventListener('keydown', handleKeyDown);
-
-        return () => {
-            document.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [showProfile]);
-
-    function openProfile() {
-        toggleProfile();
-        setShowProfile(true);
     }
 
     return (
-        <div className={styles.container}>
+        <div
+            ref={rootRef}
+            className={styles.container}
+        >
             <Button
                 className={styles.profileButton}
                 onClick={toggleProfile}
@@ -64,7 +72,7 @@ function UserProfile() {
 
                         <span
                             className={styles.userName}
-                            title={user?.email}
+                            title={email}
                         >
                             {userName} (You)
                         </span>
@@ -73,7 +81,10 @@ function UserProfile() {
                     <div className={styles.actions}>
                         <Button
                             className={styles.profileLink}
-                            onClick={openProfile}
+                            onClick={() => {
+                                closeMenu();
+                                setShowProfile(true);
+                            }}
                         >
                             My profile
                         </Button>
@@ -90,47 +101,13 @@ function UserProfile() {
             )}
 
             {showProfile && (
-                <div
-                    className={styles.profileOverlay}
-                    onMouseDown={event => {
-                        if (event.target === event.currentTarget) {
-                            setShowProfile(false);
-                        }
-                    }}
-                >
-                    <div
-                        className={styles.profileModal}
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label="My profile"
-                    >
-                        <div className={styles.profileHeader}>
-                            <span>My profile</span>
-
-                            <Button
-                                className={styles.profileClose}
-                                onClick={() => setShowProfile(false)}
-                                title="Close"
-                            >
-                                <img src={closeIcon} alt="" />
-                            </Button>
-                        </div>
-
-                        <div className={styles.profileContent}>
-                            <span className={styles.profileAvatar}>
-                                {initial}
-                            </span>
-
-                            <span className={styles.profileName}>
-                                {userName}
-                            </span>
-
-                            <span className={styles.profileEmail}>
-                                {user?.email}
-                            </span>
-                        </div>
-                    </div>
-                </div>
+                <ProfileModal
+                    modalRef={modalRef}
+                    userName={userName}
+                    email={email}
+                    initial={initial}
+                    onClose={() => setShowProfile(false)}
+                />
             )}
         </div>
     );

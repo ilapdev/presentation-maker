@@ -1,15 +1,19 @@
-import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import styles from './PresentationsPage.module.css';
 import usePresentations from './hooks/usePresentations';
 import { useImportJson } from '../../hooks/useImportJson';
+import { useMenus } from './hooks/useMenus';
+import { usePresentationList } from './hooks/usePresentationList';
+import { useProfileModal } from './hooks/useProfileModal';
+import { useUser } from './hooks/useUser';
 import { useAppDispatch } from '../../store/hooks';
 import { createPresentationAsync } from '../../store/slices/serverSlice';
-import { getUser, logout } from '../../services/auth';
 import Button from '../../components/Button/Button';
 import TextInput from '../../components/TextInput/TextInput';
 import Loader from '../../components/Loader/Loader';
 import SlidePreview from '../../components/SlidePreview/SlidePreview';
+import { formatEdited } from '../../functions/format';
 import fileIcon from '../../assets/images/FileSlides.svg';
 import searchIcon from '../../assets/images/Search.svg';
 import recentIcon from '../../assets/images/ThisFile.svg';
@@ -17,31 +21,12 @@ import moreIcon from '../../assets/images/MoreActions.svg';
 import gridIcon from '../../assets/images/ShowAsGrid.svg';
 import listIcon from '../../assets/images/ShowAsList.svg';
 
-function formatEdited(value: string) {
-    const date = new Date(value);
-
-    if (!Number.isFinite(date.getTime())) return 'Edited recently';
-
-    return `Edited ${date.toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric'
-    })}`;
-}
-
 function PresentationsPage() {
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
-    const user = getUser();
-    const userName = user?.email.split('@')[0] ?? 'My';
-    const initial = user?.email.charAt(0).toUpperCase() ?? '?';
 
+    const { email, userName, initial, handleLogout } = useUser();
     const [page, setPage] = useState<'Recents' | 'Drafts'>('Drafts');
-    const [search, setSearch] = useState('');
-    const [listView, setListView] = useState(false);
-    const [oldestFirst, setOldestFirst] = useState(false);
-    const [menu, setMenu] = useState<string | null>(null);
-    const [showProfile, setShowProfile] = useState(false);
 
     const {
         presentations,
@@ -66,40 +51,27 @@ function PresentationsPage() {
         navigate(`/editor/${created.id}`);
     });
 
-    useEffect(() => {
-        function closeMenu() {
-            setMenu(null);
-        }
+    const { menu, toggleMenu, closeMenu } = useMenus();
+    const {
+        isOpen: showProfile,
+        open: openProfile,
+        close: closeProfile
+    } = useProfileModal();
 
-        function handleKeyDown(event: KeyboardEvent) {
-            if (event.key === 'Escape') {
-                setMenu(null);
-                setShowProfile(false);
-            }
-        }
-
-        document.addEventListener('click', closeMenu);
-        document.addEventListener('keydown', handleKeyDown);
-
-        return () => {
-            document.removeEventListener('click', closeMenu);
-            document.removeEventListener('keydown', handleKeyDown);
-        };
-    }, []);
-
-    function toggleMenu(event: React.MouseEvent<HTMLButtonElement>, id: string) {
-        event.stopPropagation();
-        setMenu(previous => previous === id ? null : id);
-    }
+    const {
+        search,
+        setSearch,
+        listView,
+        setListView,
+        oldestFirst,
+        toggleSort,
+        resetSort,
+        visible: visiblePresentations
+    } = usePresentationList(presentations);
 
     function handleImport() {
-        setMenu(null);
+        closeMenu();
         openFilePicker();
-    }
-
-    function handleLogout() {
-        logout();
-        navigate('/login', { replace: true });
     }
 
     function renderMenu(id: string) {
@@ -121,8 +93,8 @@ function PresentationsPage() {
                     className={styles.menuItem}
                     text="My profile"
                     onClick={() => {
-                        setMenu(null);
-                        setShowProfile(true);
+                        closeMenu();
+                        openProfile();
                     }}
                 />
 
@@ -135,24 +107,13 @@ function PresentationsPage() {
         );
     }
 
-    const visiblePresentations = presentations
-        .filter(presentation => presentation.name.toLowerCase().includes(
-            search.trim().toLowerCase()
-        ))
-        .sort((first, second) => {
-            const difference = Date.parse(second.updated_at)
-                - Date.parse(first.updated_at);
-
-            return oldestFirst ? -difference : difference;
-        });
-
     return (
         <div className={styles.container}>
             <div className={styles.sidebar}>
                 <div className={styles.account}>
                     <span className={styles.avatar}>{initial}</span>
-                    <span className={styles.workspace} title={user?.email}>
-                        {userName}вЂ™s workspace
+                    <span className={styles.workspace} title={email}>
+                        {userName}’s workspace
                     </span>
 
                     <div className={styles.menuAnchor}>
@@ -184,10 +145,11 @@ function PresentationsPage() {
                             className={`${styles.navButton} ${
                                 page === item ? styles.active : ''
                             }`}
-                            onClick={() => {
-                                setPage(item);
-                                setOldestFirst(false);
-                            }}
+                            
+                        onClick={() => {
+                            setPage(item);
+                            resetSort();
+                        }}
                         >
                             <img src={item === 'Recents' ? recentIcon : fileIcon} alt="" />
                             <span>{item}</span>
@@ -218,7 +180,7 @@ function PresentationsPage() {
                             disabled={creating || importing}
                         >
                             <img src={fileIcon} alt="" />
-                            <span>{creating ? 'CreatingвЂ¦' : 'New presentation'}</span>
+                            <span>{creating ? 'Creating…' : 'New presentation'}</span>
                         </Button>
 
                         <div className={styles.menuAnchor}>
@@ -239,7 +201,7 @@ function PresentationsPage() {
                     <Button
                         className={styles.sortButton}
                         text={oldestFirst ? 'Oldest first' : 'Last modified'}
-                        onClick={() => setOldestFirst(previous => !previous)}
+                        onClick={toggleSort}
                     />
                     <Button
                         className={`${styles.iconButton} ${!listView ? styles.selectedView : ''}`}
@@ -310,7 +272,7 @@ function PresentationsPage() {
                                                     className={`${styles.menuItem} ${styles.deleteButton}`}
                                                     text="Delete"
                                                     onClick={() => {
-                                                        setMenu(null);
+                                                        closeMenu();
 
                                                         if (window.confirm('Delete this presentation?')) {
                                                             void handleDelete(presentation.id);
@@ -333,23 +295,28 @@ function PresentationsPage() {
                 )}
             </div>
 
-            <input ref={fileInputRef} type="file" accept=".json,application/json" onChange={handleFileChange} hidden />
+            <input 
+                ref={fileInputRef} 
+                type="file" 
+                accept=".json,application/json" 
+                onChange={handleFileChange} hidden 
+            />
 
             {showProfile && (
                 <div
                     className={styles.overlay}
                     onMouseDown={event => {
-                        if (event.target === event.currentTarget) setShowProfile(false);
+                        if (event.target === event.currentTarget) closeProfile();
                     }}
                 >
                     <div className={styles.profile} role="dialog" aria-modal="true" aria-label="My profile">
                         <div className={styles.profileHeader}>
                             <strong>My profile</strong>
-                            <Button className={styles.pill} text="Done" onClick={() => setShowProfile(false)} />
+                            <Button className={styles.pill} text="Done" onClick={closeProfile} />
                         </div>
                         <span className={styles.avatar}>{initial}</span>
                         <strong>{userName}</strong>
-                        <span>{user?.email}</span>
+                        <span>{email}</span>
                     </div>
                 </div>
             )}

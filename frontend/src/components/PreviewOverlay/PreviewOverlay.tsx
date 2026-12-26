@@ -1,6 +1,6 @@
+import { useCallback } from 'react';
 import styles from './PreviewOverlay.module.css';
 import SlidePreview from '../SlidePreview/SlidePreview';
-import { useEffect, useState, useCallback } from 'react';
 import Button from '../Button/Button';
 import ExportInPdf from '../ExportInPdf/ExportInPdf';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
@@ -14,6 +14,8 @@ import {
     getActiveSlideIndex
 } from '../../store/slices/selectors';
 import ShareButton from '../ShareButton/ShareButton';
+import usePreviewScale from './hooks/usePreviewScale';
+import usePreviewKeys from './hooks/usePreviewKeys';
 
 type PreviewOverlayProps = {
     handleExportPdf: () => void;
@@ -31,8 +33,7 @@ function PreviewOverlay({
     const activeSlideIndex = useAppSelector(getActiveSlideIndex);
 
     const totalSlides = presentation?.slides.length ?? 0;
-
-    const [scale, setScale] = useState(1);
+    const scale = usePreviewScale();
 
     const onClose = useCallback(() => {
         dispatch(setPreviewMode(false));
@@ -48,86 +49,25 @@ function PreviewOverlay({
         }
     }, [presentation, dispatch]);
 
-    function restartPreview() {
+    const restartPreview = useCallback(() => {
         onChangeSlide(0);
-    }
+    }, [onChangeSlide]);
 
-    useEffect(() => {
-        function handleResize() {
-            const SLIDE_WIDTH = 960;
-            const SLIDE_HEIGHT = 540;
-
-            const availableWidth = window.innerWidth;
-            const availableHeight = window.innerHeight;
-
-            const scaleX = availableWidth / SLIDE_WIDTH;
-            const scaleY = availableHeight / SLIDE_HEIGHT;
-
-            setScale(Math.min(scaleX, scaleY));
-        }
-
-        handleResize();
-
-        window.addEventListener('resize', handleResize);
-
-        return () => {
-            window.removeEventListener('resize', handleResize);
-        };
-    }, []);
-
-    useEffect(() => {
-        function handleKeyDown(event: KeyboardEvent) {
-            const target = event.target;
-
-            if (
-                target instanceof HTMLElement &&
-                (
-                    target.tagName === 'INPUT' ||
-                    target.tagName === 'TEXTAREA' ||
-                    target.isContentEditable
-                )
-            ) {
-                return;
-            }
-
-            if (event.key === 'ArrowLeft') {
-                event.preventDefault();
-
-                if (activeSlideIndex > 0) {
-                    onChangeSlide(activeSlideIndex - 1);
-                }
-            }
-
-            if (
-                event.key === 'ArrowRight' ||
-                event.key === ' '
-            ) {
-                event.preventDefault();
-
-                if (activeSlideIndex < totalSlides - 1) {
-                    onChangeSlide(activeSlideIndex + 1);
-                }
-            }
-
-            if (event.key === 'Escape') {
-                onClose();
-            }
-        }
-
-        window.addEventListener('keydown', handleKeyDown);
-
-        return () => {
-            window.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [activeSlideIndex, totalSlides, onClose, onChangeSlide]);
+    usePreviewKeys({
+        activeSlideIndex,
+        totalSlides,
+        onPrev: () => onChangeSlide(activeSlideIndex - 1),
+        onNext: () => onChangeSlide(activeSlideIndex + 1),
+        onClose
+    });
 
     if (!presentation || !activeSlide) {
         return (
             <div className={styles.emptyPreview}>
-                <p>Слайдов в презентации нет!</p>
+                <p>No slides in this presentation!</p>
 
                 <Button
-                    text="Закрыть"
+                    text="Close"
                     onClick={onClose}
                 />
             </div>
@@ -159,7 +99,7 @@ function PreviewOverlay({
                 </header>
             </div>
 
-            <main className={styles.slideContainer}>
+            <div className={styles.slideContainer}>
                 <div
                     className={styles.previewArea}
                     style={{ transform: `scale(${scale})` }}
@@ -171,7 +111,7 @@ function PreviewOverlay({
                         selectedObjectId={[]}
                     />
                 </div>
-            </main>
+            </div>
 
             <div className={styles.footerZone}>
                 <div className={styles.footer}>

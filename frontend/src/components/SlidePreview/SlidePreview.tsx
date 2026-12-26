@@ -7,6 +7,12 @@ import getSelectionBounds from '../../functions/getSelectionBounds';
 import type { SlideObject } from '../../types/objects';
 import { forwardRef, useEffect, useRef, useState } from 'react';
 
+const SLIDE_WIDTH = 960;
+const SMALL_SCALE = 148 / SLIDE_WIDTH;
+const GALLERY_BASE_SCALE = 364 / SLIDE_WIDTH;
+
+const NO_OBJECTS: string[] = [];
+
 type SlidePreviewProps = {
     slide: Slide;
     size?: string;
@@ -22,7 +28,7 @@ type SlidePreviewProps = {
 const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
     slide,
     size,
-    selectedObjectId = [],
+    selectedObjectId,
     onObjectClick,
     onEmptyFonClick,
     onObjectMouseDown,
@@ -30,17 +36,20 @@ const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
     readOnly = false,
     onResizeMouseDown,
 }, ref) => {
-
     const galleryRef = useRef<HTMLDivElement>(null);
-    const [scale, setScale] = useState(364 / 960);
+    const [scale, setScale] = useState(GALLERY_BASE_SCALE);
 
     useEffect(() => {
         if (size !== 'gallery' || !galleryRef.current) {
             return;
         }
 
-        const observer = new ResizeObserver(([entry]) => {
-            setScale(entry!.contentRect.width / 960);
+        const observer = new ResizeObserver(entries => {
+            const entry = entries[0];
+
+            if (entry) {
+                setScale(entry.contentRect.width / SLIDE_WIDTH);
+            }
         });
 
         observer.observe(galleryRef.current);
@@ -48,10 +57,7 @@ const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
         return () => observer.disconnect();
     }, [size]);
 
-    const selectionBounds = getSelectionBounds(
-        slide.objects,
-        selectedObjectId
-    );
+    const ids = selectedObjectId ?? NO_OBJECTS;
 
     function renderObjects() {
         return slide.objects.map((object: SlideObject) => (
@@ -84,7 +90,7 @@ const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
                     className={styles.scaleBox}
                     style={{
                         transform: `scale(${
-                            size === 'small' ? 148 / 960 : scale
+                            size === 'small' ? SMALL_SCALE : scale
                         })`
                     }}
                 >
@@ -100,6 +106,8 @@ const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
         );
     }
 
+    const selectionBounds = getSelectionBounds(slide.objects, ids);
+
     return (
         <div
             className={styles[size ?? 'large']}
@@ -111,7 +119,7 @@ const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
 
             {selectionBounds && !readOnly && (
                 <SelectionFrame
-                    selectedIds={selectedObjectId}
+                    selectedIds={ids}
                     x={selectionBounds.x}
                     y={selectionBounds.y}
                     width={selectionBounds.width}

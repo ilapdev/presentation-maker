@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Button from '../Button/Button';
 import TextInput from '../TextInput/TextInput';
 import Select from '../Select/Select';
 import { getUser } from '../../services/auth';
-import { accessRequest } from '../../services/access';
-import type { Access, Role } from '../../services/access';
+import type { Role } from '../../services/access';
+import useShareAccess from './hooks/useShareAccess';
 import styles from './ShareButton.module.css';
 import closeIcon from '../../assets/images/Close.svg';
 
@@ -13,94 +13,50 @@ type ShareButtonProps = {
     className?: string;
 };
 
-type AccessChange = {
-    email: string;
-    role: Role | 'remove';
-};
-
 function ShareButton({
     id,
     className
 }: ShareButtonProps) {
-    const [isOpen, setIsOpen] = useState(false);
-    const [access, setAccess] = useState<Access>();
-    const [busy, setBusy] = useState(false);
+    const {
+        isOpen,
+        access,
+        busy,
+        error,
+        copy,
+        link,
+        requestAccess,
+        open,
+        close,
+        copyLink
+    } = useShareAccess(id);
+
     const [email, setEmail] = useState('');
     const [role, setRole] = useState<Role>('viewer');
-    const [error, setError] = useState('');
-    const [copy, setCopy] =
-        useState<'idle' | 'done' | 'manual'>('idle');
-
-    const pendingRef = useRef(false);
 
     const user = getUser();
-    const link = `${location.origin}/editor/${encodeURIComponent(id)}`;
-
-    useEffect(() => {
-        if (!isOpen) return;
-
-        function handleKeyDown(event: KeyboardEvent) {
-            if (event.key === 'Escape') {
-                setIsOpen(false);
-            }
-        }
-
-        document.addEventListener('keydown', handleKeyDown);
-
-        return () => {
-            document.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [isOpen]);
-
-    async function refreshAccess(change?: AccessChange) {
-        if (pendingRef.current) return;
-
-        pendingRef.current = true;
-
-        setBusy(true);
-        setError('');
-        setCopy('idle');
-
-        try {
-            const result = await accessRequest(id, change);
-
-            setAccess(result);
-
-            if (change?.email === email.trim()) {
-                setEmail('');
-            }
-        } catch (reason) {
-            setError(
-                reason instanceof Error
-                    ? reason.message
-                    : 'Request failed'
-            );
-        } finally {
-            pendingRef.current = false;
-            setBusy(false);
-        }
-    }
 
     function handleOpen() {
-        setAccess(undefined);
-        setRole('viewer');
         setEmail('');
-        setIsOpen(true);
+        setRole('viewer');
 
-        refreshAccess();
+        open();
     }
 
-    function handleClose() {
-        setIsOpen(false);
-    }
-
-    function handleAddAccess() {
+    async function handleAddAccess() {
         if (!email.trim()) return;
 
-        refreshAccess({
-            email: email.trim(),
+        const sentEmail = email.trim();
+
+        const success = await requestAccess({
+            email: sentEmail,
             role
         });
+
+        if (success) {
+            setEmail(current =>
+                current.trim() === sentEmail ? '' : current
+            );
+        }
     }
 
     function handlePermissionChange(
@@ -113,20 +69,10 @@ function ShareButton({
                 ? 'editor'
                 : 'viewer';
 
-        refreshAccess({
+        void requestAccess({
             email: memberEmail,
             role: nextRole
         });
-    }
-
-    async function handleCopyLink() {
-        try {
-            await navigator.clipboard.writeText(link);
-
-            setCopy('done');
-        } catch {
-            setCopy('manual');
-        }
     }
 
     return (
@@ -145,7 +91,7 @@ function ShareButton({
                         event.stopPropagation();
 
                         if (event.target === event.currentTarget) {
-                            handleClose();
+                            close();
                         }
                     }}
                 >
@@ -160,7 +106,7 @@ function ShareButton({
                                 <Button
                                     className={styles.copy}
                                     disabled={!access}
-                                    onClick={handleCopyLink}
+                                    onClick={copyLink}
                                 >
                                     <span aria-live="polite">
                                         {copy === 'done'
@@ -172,7 +118,7 @@ function ShareButton({
                                 <Button
                                     className={styles.close}
                                     title="Close"
-                                    onClick={handleClose}
+                                    onClick={close}
                                 >
                                     <img
                                         src={closeIcon}
@@ -248,7 +194,7 @@ function ShareButton({
 
                             {busy && !access && (
                                 <div role="status">
-                                    Loading access…
+                                    Loading…
                                 </div>
                             )}
 

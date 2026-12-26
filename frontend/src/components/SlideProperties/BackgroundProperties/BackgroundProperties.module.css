@@ -1,0 +1,305 @@
+.section,
+.sectionTwo,
+.sectionThree {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.section {
+    padding: 15px;
+}
+
+.sectionTitle {
+    margin: 0;
+    font: 500 12px / 12px "EuclidCircularA-Light", sans-serif;
+    color: #444c5b;
+}
+
+.sectionLabel {
+    font: 400 12px / 14px "EuclidCircularA-Light", sans-serif;
+    color: #444c5b;
+}
+
+.sectionNumber {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.colorRow,
+.colorRowTwo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    height: 30px;
+    margin-bottom: 10px;
+    border-radius: 5px;
+    background: #f5f5f5;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.colorRowTwo {
+    background: #ffffff;
+}
+
+.colorRow .itemColor,
+.colorRow .itemNone,
+.colorRow .itemFoto,
+.colorRow .itemGradient {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 85px;
+    height: 30px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.colorRow .itemColor.active,
+.colorRow .itemNone.active,
+.colorRow .itemFoto.active,
+.colorRow .itemGradient.active {
+    border-color: #e1e6ef;
+    background: #ffffff;
+}
+
+.itemColor:hover,
+.itemNone:hover,
+.itemFoto:hover,
+.itemGradient:hover {
+    background-color: rgba(0, 0, 0, 0.04) !important;
+}
+
+.backgroundPreview,
+.gradientPreview {
+    width: 100%;
+    border: 1px solid #e5e5e5;
+    border-radius: 7px;
+}
+
+.backgroundPreview {
+    height: 42px;
+    margin-top: 12px;
+}
+
+.gradientPreview {
+    height: 48px;
+}
+
+.colorButton {
+    padding: 8px 10px;
+    border: 1px solid #dce5f5;
+    border-radius: 8px;
+    background: #f4f7ff;
+    color: #356fe5;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.colorButton:hover {
+    background: #e8efff;
+}
+
+.colorSwatch {
+    width: 50px;
+    height: 50px;
+    padding: 0;
+    cursor: pointer;
+}
+
+.colorField {
+    width: 100px;
+    height: 25px;
+    padding: 0;
+    border: 1px solid #dedede;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.colorField:hover {
+    border-color: #5689ed;
+}
+
+.inputColor {
+    width: 200px;
+    height: 35px;
+    padding: 3px;
+    outline: none;
+    border: none;
+    border-radius: 5px;
+    background: #ffffff;
+}
+
+.gradientControls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.colorPickerRow,
+.angleRow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.colorPickerRow input[type='color'] {
+    width: 50px;
+    height: 25px;
+    padding: 0;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.gradientSection {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 5px;
+}
+
+.gradientColors {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.gradientColor {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 6px;
+}
+
+.colorLabel {
+    grid-column: 1 / -1;
+    margin-bottom: 2px;
+    font-size: 11px;
+    color: #777e89;
+}
+
+.colorHex {
+    overflow: hidden;
+    font-size: 11px;
+    color: #444c5b;
+    text-overflow: ellipsis;
+}
+
+.angleRow {
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid #eeeeee;
+}
+
+.angleInput {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #676e78;
+    font-size: 12px;
+}
+.backgroundHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 28px;
+}
+
+.backgroundHeader button {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.backgroundHeader button:hover {
+    background: #eeeeee;
+}
+
+.fillSwitcher {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 34px;
+    padding: 3px;
+    border-radius: 7px;
+    background: #f3f3f3;
+    box-sizing: border-box;
+    isolation: isolate;
+}
+
+.fillIndicator {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 6px) / 3);
+    border-radius: 5px;
+    background: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    pointer-events: none;
+    will-change: transform;
+    transition:
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.18s ease;
+}
+
+.fillTool {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+}
+
+.fillTool button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+
+.fillTool button:hover {
+    background: transparent !important;
+}
+
+.fillTool button:active {
+    background: transparent !important;
+    transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fillIndicator,
+    .fillTool button {
+        transition: none;
+    }
+}

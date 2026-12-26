@@ -1,17 +1,18 @@
+import { useState } from 'react';
+import type { MouseEvent } from 'react';
 import styles from './ToolbarModal.module.css';
 import Button from '../Button/Button';
-import { useState } from 'react';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { clearSelection } from '../../store/slices/presentationSlice';
 import {
-    useAppDispatch,
-    useAppSelector
-} from '../../store/hooks';
-import {
-    clearSelection
-} from '../../store/slices/presentationSlice';
-import { setActiveTool } from '../../store/slices/editorSlice';
+    setActiveTool,
+    setTextToolOrigin
+} from '../../store/slices/editorSlice';
 import type { EditorTool } from '../../store/slices/editorSlice';
 import { getActiveTool } from '../../store/slices/selectors';
-import { rememberTextClick } from '../TextPlacement/TextPlacement';
+
+const TOOL_SIZE = 44;
+const TOOLBAR_PADDING = 28; 
 
 type ToolbarModalProps = {
     onAddImage: () => void;
@@ -19,31 +20,10 @@ type ToolbarModalProps = {
     onLogout: () => void;
 };
 
-function ToolbarModal({
-    onAddImage,
-    onLogout
-}: ToolbarModalProps) {
+function ToolbarModal({ onAddImage }: ToolbarModalProps) {
     const dispatch = useAppDispatch();
-
     const activeTool = useAppSelector(getActiveTool);
-
     const [hoverIndex, setHoverIndex] = useState<number | null>(null);
-
-    const activeIndex = activeTool === 'move' ? 0 : activeTool === 'comment' ? 1 : 2;
-
-    function selectTool(tool: EditorTool) {
-        dispatch(setActiveTool(tool));
-
-        if (tool !== 'move') {
-            dispatch(clearSelection());
-        }
-    }
-
-    function addImageToCurrentSlide() {
-        selectTool('move');
-        onAddImage();
-    }
-
     const tools = [
         {
             name: 'Move',
@@ -61,8 +41,11 @@ function ToolbarModal({
             name: 'Text',
             shortcut: '',
             item: styles.Text,
-            onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
-                rememberTextClick(event);
+            onClick: (event: MouseEvent<HTMLButtonElement>) => {
+                dispatch(setTextToolOrigin({
+                    x: event.clientX,
+                    y: event.clientY
+                }));
                 selectTool('text');
             }
         },
@@ -71,8 +54,32 @@ function ToolbarModal({
             shortcut: '',
             item: styles.Image,
             onClick: addImageToCurrentSlide
-        },
+        }
     ];
+
+    function selectTool(tool: EditorTool) {
+        dispatch(setActiveTool(tool));
+        if (tool !== 'move') {
+            dispatch(clearSelection());
+        }
+    }
+
+    function addImageToCurrentSlide() {
+        selectTool('move');
+        onAddImage();
+    }
+
+    const activeIndex = Math.max(
+        0,
+        tools.findIndex(tool => {
+            const names: Record<EditorTool, string> = {
+                move: 'Move',
+                comment: 'Comment',
+                text: 'Text'
+            };
+            return tool.name === names[activeTool];
+        })
+    );
 
     const currentIndex = hoverIndex ?? activeIndex;
     const currentTool = tools[currentIndex];
@@ -84,9 +91,7 @@ function ToolbarModal({
         >
             <div
                 className={styles.indicator}
-                style={{
-                    transform: `translateX(${currentIndex * 44}px)`
-                }}
+                style={{ transform: `translateX(${currentIndex * TOOL_SIZE}px)` }}
             />
 
             {tools.map((tool, index) => (
@@ -106,12 +111,9 @@ function ToolbarModal({
                 className={`${styles.tooltip} ${
                     hoverIndex !== null ? styles.tooltipVisible : ''
                 }`}
-                style={{
-                    left: `${28 + currentIndex * 44}px`
-                }}
+                style={{ left: `${TOOLBAR_PADDING + currentIndex * TOOL_SIZE}px` }}
             >
                 <span>{currentTool?.name}</span>
-
                 {currentTool?.shortcut && (
                     <span className={styles.shortcut}>
                         {currentTool.shortcut}

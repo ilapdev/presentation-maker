@@ -1,5 +1,6 @@
 import styles from './CommentPin.module.css';
 import type { MouseEvent } from 'react';
+import Button from '../Button/Button';
 import { formatCommentTime } from '../../functions/formatCommentTime';
 
 type CommentPinProps = {
@@ -31,9 +32,8 @@ function CommentPin({
     const time = formatCommentTime(createdAt);
 
     return (
-        <button
+        <Button
             type="button"
-            aria-label={previewText || 'Comment'}
             onMouseDown={event => {
                 event.stopPropagation();
                 onDragStart?.(event);
@@ -75,7 +75,7 @@ function CommentPin({
                     </span>
                 </span>
             )}
-        </button>
+        </Button>
     );
 }
 

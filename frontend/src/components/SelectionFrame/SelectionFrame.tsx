@@ -21,12 +21,25 @@ function SelectionFrame({
     onResizeMouseDown
 }: SelectionFrameProps) {
     const frameRef = useRef<HTMLDivElement>(null);
+    const geometryRef = useRef({ x, y, height });
+    const selectedIdsRef = useRef(selectedIds);
+
+    useLayoutEffect(() => {
+        geometryRef.current = { x, y, height };
+    }, [x, y, height]);
+
+    useLayoutEffect(() => {
+        selectedIdsRef.current = selectedIds;
+    }, [selectedIds]);
+
+    const selectedIdsKey = selectedIds?.join('|') ?? '';
 
     useLayoutEffect(() => {
         const frame = frameRef.current;
         const container = frame?.parentElement;
+        const ids = selectedIdsRef.current;
 
-        if (!frame || !container || !selectedIds?.length) {
+        if (!frame || !container || !ids?.length) {
             return;
         }
 
@@ -35,7 +48,7 @@ function SelectionFrame({
                 '[data-text-object]'
             )
         ).filter(node =>
-            selectedIds.includes(node.dataset.objectId ?? '')
+            ids.includes(node.dataset.objectId ?? '')
         );
 
         if (texts.length === 0) return;
@@ -43,16 +56,23 @@ function SelectionFrame({
         function fitFrame() {
             if (!frame || frame.dataset.resizing) return;
 
-            let bottom = y + height;
+            const { x: frameX, y: frameY, height: frameHeight } =
+                geometryRef.current;
+
+            let bottom = frameY + frameHeight;
 
             for (const node of texts) {
+                const top = parseFloat(node.style.top);
+
+                if (Number.isNaN(top)) continue;
+
                 bottom = Math.max(
                     bottom,
-                    parseFloat(node.style.top) + node.offsetHeight
+                    top + node.offsetHeight
                 );
             }
 
-            frame.style.height = `${bottom - y}px`;
+            frame.style.height = `${bottom - frameY}px`;
         }
 
         fitFrame();
@@ -66,7 +86,7 @@ function SelectionFrame({
         return () => {
             observer.disconnect();
         };
-    }, [selectedIds, y, height, width]);
+    }, [selectedIdsKey]);
 
     return (
         <div

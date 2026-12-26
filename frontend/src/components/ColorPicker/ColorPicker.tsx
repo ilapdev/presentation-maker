@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import styles from './ColorPicker.module.css';
 import Button from '../Button/Button';
 import TextInput from '../TextInput/TextInput';
 import GradientEditor from './GradientEditor';
+import useDismiss from './hooks/useDismiss';
+import useHexColor from './hooks/useHexColor';
 
 import type { ColorFill } from '../../types/fill';
 
@@ -17,6 +20,7 @@ type ColorPickerProps = {
     title: string;
     onChange: (value: ColorFill) => void;
     onClose: () => void;
+    triggerRef?: RefObject<HTMLElement | null>;
 };
 
 const COLORS = [
@@ -42,72 +46,30 @@ function ColorPicker({
     value,
     title,
     onChange,
-    onClose
+    onClose,
+    triggerRef
 }: ColorPickerProps) {
     const pickerRef = useRef<HTMLDivElement>(null);
 
-    const fill = value;
-
     const [selectedId, setSelectedId] = useState('');
-    const [hex, setHex] = useState('#000000');
 
-    const activeStop = fill.type === 'gradient'
-        ? fill.stops.find(stop => stop.id === selectedId)
-            ?? fill.stops[0]
+    const activeStop = value.type === 'gradient'
+        ? value.stops.find(stop => stop.id === selectedId)
+            ?? value.stops[0]
         : undefined;
 
-    const currentColor = fill.type === 'solid'
-        ? fill.color
+    const currentColor = value.type === 'solid'
+        ? value.color
         : activeStop?.color ?? '#000000';
 
-    useEffect(() => {
-        setSelectedId('');
-    }, [isOpen]);
+    const { hex, setHex } = useHexColor(currentColor, isOpen);
 
-    useEffect(() => {
-        setHex(currentColor);
-    }, [currentColor, selectedId, isOpen]);
-
-    useEffect(() => {
-        function handleClickOutside(event: MouseEvent) {
-            if (
-                pickerRef.current &&
-                !pickerRef.current.contains(event.target as Node)
-            ) {
-                onClose();
-            }
-        }
-
-        function handleKeyDown(event: KeyboardEvent) {
-            if (event.key === 'Escape') {
-                onClose();
-            }
-        }
-
-        if (isOpen) {
-            document.addEventListener(
-                'mousedown',
-                handleClickOutside
-            );
-
-            document.addEventListener(
-                'keydown',
-                handleKeyDown
-            );
-        }
-
-        return () => {
-            document.removeEventListener(
-                'mousedown',
-                handleClickOutside
-            );
-
-            document.removeEventListener(
-                'keydown',
-                handleKeyDown
-            );
-        };
-    }, [isOpen, onClose]);
+    useDismiss({
+        isActive: isOpen,
+        containerRef: pickerRef,
+        triggerRef,
+        onDismiss: onClose
+    });
 
     function changeFillType(type: 'Solid' | 'Gradient') {
         if (type === 'Solid') {
@@ -119,7 +81,7 @@ function ColorPicker({
             return;
         }
 
-        if (fill.type === 'gradient') return;
+        if (value.type === 'gradient') return;
 
         const gradient = createGradient(currentColor);
 
@@ -129,7 +91,7 @@ function ColorPicker({
     }
 
     function changeColor(color: string) {
-        if (fill.type === 'solid') {
+        if (value.type === 'solid') {
             onChange({
                 type: 'solid',
                 color
@@ -141,7 +103,7 @@ function ColorPicker({
         if (!activeStop) return;
 
         onChange(
-            updateGradientStop(fill, activeStop.id, {
+            updateGradientStop(value, activeStop.id, {
                 color
             })
         );
@@ -150,7 +112,13 @@ function ColorPicker({
     function handleHexChange(nextValue: string) {
         setHex(nextValue);
 
-        if (/^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/.test(nextValue)) {
+        if (/^#[0-9A-Fa-f]{6}$/.test(nextValue)) {
+            changeColor(nextValue);
+
+            return;
+        }
+
+        if (/^#[0-9A-Fa-f]{3}$/.test(nextValue)) {
             changeColor(nextValue);
         }
     }
@@ -174,21 +142,30 @@ function ColorPicker({
                 <div className={styles.colorContent}>
 
                     <div className={styles.switcher}>
-                        {(['Solid', 'Gradient'] as const).map(type => (
-                            <button
-                                key={type}
-                                type="button"
-                                aria-pressed={fill.type === type.toLowerCase()}
-                                onClick={() => changeFillType(type)}
-                            >
-                                {type}
-                            </button>
-                        ))}
+                        {(['Solid', 'Gradient'] as const).map(type => {
+                            const isActive =
+                                value.type === type.toLowerCase();
+
+                            return (
+                                <Button
+                                    key={type}
+                                    type="button"
+                                    className={
+                                        isActive
+                                            ? styles.switcherButtonActive
+                                            : styles.switcherButton
+                                    }
+                                    onClick={() => changeFillType(type)}
+                                >
+                                    {type}
+                                </Button>
+                            );
+                        })}
                     </div>
 
-                    {fill.type === 'gradient' && (
+                    {value.type === 'gradient' && (
                         <GradientEditor
-                            value={fill}
+                            value={value}
                             selectedId={activeStop?.id ?? ''}
                             onSelect={setSelectedId}
                             onChange={onChange}
@@ -211,12 +188,12 @@ function ColorPicker({
                     </div>
 
                     <span className={styles.paletteTitle}>
-                        Стандартные цвета
+                        Standard colors
                     </span>
 
                     <div className={styles.colorPalette}>
                         {COLORS.map(color => (
-                            <button
+                            <Button
                                 key={color}
                                 type="button"
                                 className={`${styles.colorItem} ${

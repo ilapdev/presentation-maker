@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import styles from './CommentPopup.module.css';
 import type { SlideComment } from '../../types/comment';
 import { formatCommentTime } from '../../functions/formatCommentTime';
@@ -48,6 +48,33 @@ function CommentPopup({
     onResolve
 }: CommentPopupProps) {
     const [menu, setMenu] = useState<OpenMenu>(null);
+    const menuKey = menu?.type === 'message'
+        ? `message-${menu.id}`
+        : 'thread';
+
+    useEffect(() => {
+        if (!menu) return;
+
+        function handleMouseDown(event: globalThis.MouseEvent) {
+            const target = event.target as Element | null;
+
+            if (target?.closest(`[data-menu="${menuKey}"]`)) {
+                return;
+            }
+
+            setMenu(null);
+        }
+
+        document.addEventListener('mousedown', handleMouseDown);
+
+        return () => {
+            document.removeEventListener('mousedown', handleMouseDown);
+        };
+    }, [menuKey]);
+
+    useEffect(() => {
+        setMenu(null);
+    }, [comment?.id]);
 
     const messages = comment ? [comment, ...replies] : [];
     const canManage = !!comment && currentUserId === comment.userId;
@@ -80,7 +107,10 @@ function CommentPopup({
                         <div className={styles.actions}>
                             {canManage && (
                                 <>
-                                    <div className={styles.menuAnchor}>
+                                    <div
+                                        className={styles.menuAnchor}
+                                        data-menu="thread"
+                                    >
                                         <Button
                                             className={styles.iconButton}
                                             title="Thread menu"
@@ -160,7 +190,10 @@ function CommentPopup({
                                 </div>
 
                                 {currentUserId === message.userId && (
-                                    <div className={styles.menuAnchor}>
+                                    <div
+                                        className={styles.menuAnchor}
+                                        data-menu={`message-${message.id}`}
+                                    >
                                         <Button
                                             className={`${styles.iconButton} ${styles.smallButton}`}
                                             title="Message menu"
@@ -281,6 +314,15 @@ function CommentPopup({
                         >
                             <span>@</span>
                             Mention
+                        </Button>
+
+                        <Button
+                            className={styles.iconButton}
+                            disabled={saving}
+                            title="Close"
+                            onClick={onClose}
+                        >
+                            <img src={closeIcon} alt="" />
                         </Button>
 
                         <Button

@@ -1,37 +1,46 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useState } from 'react';
 import styles from './Toast.module.css';
 import Button from '../Button/Button';
+import { useTimeout } from './hooks/useTimeout';
 
-type ToastProps = {
-    message: string;
-    type: 'success' | 'error' | 'info';
-    onClose: () => void;
+export type ToastType = 'success' | 'error' | 'info';
+
+const DURATIONS: Record<ToastType, number> = {
+    success: 2000,
+    info: 2000,
+    error: 4000
 };
 
-function Toast({
-    message,
-    type,
-    onClose
-}: ToastProps) {
-    const closeRef = useRef(onClose);
-    const duration = type === 'error' ? 4000 : 2000;
+const ROLES: Record<ToastType, 'alert' | 'status'> = {
+    error: 'alert',
+    success: 'status',
+    info: 'status'
+};
 
-    useEffect(() => {
-        closeRef.current = onClose;
-    }, [onClose]);
+type ToastProps = {
+    id: string;
+    message: string;
+    type: ToastType;
+    onClose: (id: string) => void;
+};
 
-    useEffect(() => {
-        const timer = setTimeout(() => closeRef.current(), duration);
+function Toast({ id, message, type, onClose }: ToastProps) {
+    const [paused, setPaused] = useState(false);
 
-        return () => clearTimeout(timer);
-    }, [message, type, duration]);
+    const duration = DURATIONS[type];
+
+    useTimeout(
+        useCallback(() => onClose(id), [onClose, id]),
+        paused ? null : duration
+    );
 
     return (
         <div
-            key={type + message}
-            style={{ animationDuration: duration + 'ms' }}
-            className={`${styles.toast} ${styles[type]}`}
-            role={type === 'error' ? 'alert' : 'status'}
+            className={`${styles.toast} ${styles[type as keyof typeof styles]}`}
+            style={{ animationDuration: `${duration}ms`, animationPlayState: paused ? 'paused' : 'running' }}
+            role={ROLES[type]}
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
         >
             <span className={styles.indicator} />
 
@@ -41,9 +50,8 @@ function Toast({
 
             <Button
                 className={styles.close}
-                text="×"
-                onClick={onClose}
-                title="Close notification"
+                onClick={() => onClose(id)}
+                aria-label="Close notification"
             />
         </div>
     );

@@ -1,6 +1,6 @@
+import { useState, useRef, useEffect } from 'react';
 import styles from './SlideObject.module.css';
 import type { SlideObject } from '../../types/objects';
-import { useState, useRef, useEffect } from 'react';
 import { formatTextList } from '../../functions/objects';
 import getTextFillStyle from '../../functions/getTextFillStyle';
 
@@ -20,11 +20,15 @@ function SlideObjectView({
     readOnly = false
 }: SlideObjectProps) {
     const [isEditing, setIsEditing] = useState(false);
-    const [draftText, setDraftText] = useState(
-        object.type === 'text' ? object.content ?? '' : ''
-    );
+
+    const isEditingRef = useRef(false);
 
     const inputRef = useRef<HTMLDivElement | null>(null);
+
+    function setEditing(value: boolean) {
+        isEditingRef.current = value;
+        setIsEditing(value);
+    }
 
     useEffect(() => {
         if (isEditing) {
@@ -32,33 +36,17 @@ function SlideObjectView({
         }
     }, [isEditing]);
 
-    useEffect(() => {
-        if (!isEditing && object.type === 'text') {
-            setDraftText(object.content ?? '');
-        }
-    }, [object, isEditing]);
-
     const saveText = () => {
-        if (!isEditing) return;
-        const value = inputRef.current?.innerText ?? '';
+        if (!isEditingRef.current) return;
 
-        onChange?.(value);
-        setDraftText(value);
-        setIsEditing(false);
+        setEditing(false);
+
+        onChange?.(inputRef.current?.innerText ?? '');
     };
 
     const cancelText = () => {
-        const value = object.type === 'text'
-            ? object.content ?? ''
-            : '';
-
-        setDraftText(value);
-
-        if (inputRef.current) {
-            inputRef.current.innerText = value;
-        }
-
-        setIsEditing(false);
+        if (!isEditingRef.current) return;
+        setEditing(false);
     };
 
     let renderedObject: React.ReactNode = null;
@@ -104,10 +92,6 @@ function SlideObjectView({
                 }}
                 contentEditable={isEditing && !readOnly}
                 suppressContentEditableWarning
-                onInput={(event) => {
-                    const value = event.currentTarget.innerText;
-                    setDraftText(value);
-                }}
                 onClick={(event) => {
                     if (isEditing) return;
                     event.stopPropagation();
@@ -117,8 +101,7 @@ function SlideObjectView({
                     if (readOnly) return;
                     event.stopPropagation();
 
-                    setDraftText(object.content ?? '');
-                    setIsEditing(true);
+                    setEditing(true);
                 }}
                 onMouseDown={(event) => {
                     if (!isEditing) {
@@ -128,6 +111,8 @@ function SlideObjectView({
                 onKeyDown={(event) => {
                     if (event.key === 'Escape') {
                         event.preventDefault();
+                        event.stopPropagation();
+
                         cancelText();
                     }
 
@@ -138,10 +123,9 @@ function SlideObjectView({
                 }}
                 onBlur={saveText}
             >
-                { isEditing
+                {isEditing
                     ? object.content ?? ''
-                    : formatTextList(object.content ?? '', object.listType)
-                }
+                    : formatTextList(object.content ?? '', object.listType)}
             </div>
         );
     }
@@ -156,14 +140,17 @@ function SlideObjectView({
         };
 
         renderedObject = (
-            
             <img
                 data-object-id={object.id}
                 className={styles.imageObject}
                 style={imageStyle}
                 src={object.imageUrl}
-                alt="image"
-                onClick={onClick}
+                alt=""
+                draggable={false}
+                onClick={(event) => {
+                    event.stopPropagation();
+                    onClick?.(event);
+                }}
                 onMouseDown={onMouseDown}
             />
         );

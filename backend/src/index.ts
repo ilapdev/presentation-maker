@@ -5,10 +5,15 @@ import { mkdirSync } from 'node:fs';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import staticPlugin from '@fastify/static';
-import { authPlugin } from './middleware/auth.js';
+import authPlugin from './middleware/auth.js';
 import authRoutes from './routes/auth.js';
 import presentationRoutes from './routes/presentations.js';
 import commentRoutes from './routes/comments.js';
+import type {
+    FastifyError,
+    FastifyRequest,
+    FastifyReply
+} from 'fastify';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -40,7 +45,7 @@ await app.register(helmet, {
 
 app.addContentTypeParser(
     'multipart/form-data',
-    (request, _payload, done) => {
+    (_request, _payload, done) => {
         done(null);
     }
 );
@@ -50,17 +55,39 @@ await app.register(staticPlugin, {
     prefix: '/uploads/'
 });
 
+await authPlugin(app);
+
+app.setErrorHandler((
+    error: FastifyError,
+    request: FastifyRequest,
+    reply: FastifyReply
+) => {
+    if (error.code === 'LIMIT_FILE_SIZE') {
+        return reply.status(413).send({
+            error: 'File is too large'
+        });
+    }
+
+    app.log.error(error);
+
+    const statusCode = error.statusCode ?? 500;
+
+    return reply.status(statusCode).send({
+        error: statusCode >= 500
+            ? 'Internal server error'
+            : error.message
+    });
+});
+
 await app.register(commentRoutes, {
     prefix: '/api/comments'
 });
 
-await authPlugin(app);
-
-app.register(authRoutes, {
+await app.register(authRoutes, {
     prefix: '/api/auth'
 });
 
-app.register(presentationRoutes, {
+await app.register(presentationRoutes, {
     prefix: '/api/presentations'
 });
 
@@ -70,5 +97,3 @@ await app.listen({
     port: PORT,
     host: '0.0.0.0'
 });
-
-console.log(`Server running on http://localhost:${PORT}`);

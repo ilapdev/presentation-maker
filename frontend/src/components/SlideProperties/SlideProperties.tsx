@@ -4,23 +4,29 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { getActiveSlide, getPresentation } from '../../store/slices/selectors';
 import { clearSlideBackground } from '../../store/slices/presentationSlice';
 import { useSlideProperties } from './hooks/useSlideProperties';
-import PresentationActions from './PresentationActions';
-import ImageFillPanel from './ImageFillPanel';
-import TextProperties from './TextProperties';
-import BackgroundProperties from './BackgroundProperties';
-import ColorPicker from '../ColorPicker/ColorPicker';
-import styles from './SlideProperties.module.css';
 
+import TextProperties from './TextProperties/TextProperties';
+import BackgroundProperties from './BackgroundProperties/BackgroundProperties';
+import ImageFillPanel from './BackgroundProperties/ImageFillPanel';
+import PresentationActions from './PresentationActions/PresentationActions';
+import ColorPicker from '../ColorPicker/ColorPicker';
+
+import styles from './SlideProperties.module.css';
 
 type SlidePropertiesProps = {
     slideWidth: number;
     slideHeight: number;
 };
 
-function SlideProperties({ slideWidth, slideHeight }: SlidePropertiesProps) {
+function SlideProperties({
+    slideWidth,
+    slideHeight
+}: SlidePropertiesProps) {
     const dispatch = useAppDispatch();
     const slide = useAppSelector(getActiveSlide);
     const presentation = useAppSelector(getPresentation);
+
+    const [isImageOpen, setIsImageOpen] = useState(false);
 
     const {
         textObject,
@@ -33,21 +39,35 @@ function SlideProperties({ slideWidth, slideHeight }: SlidePropertiesProps) {
         setIsColorPickerOpen
     } = useSlideProperties();
 
-    if (!slide || !presentation) return null;
-
     function chooseColor(type: 'solid' | 'gradient') {
+        setIsImageOpen(false);
+
         if (textObject?.imageFill) {
             applyTextStyleChange({ imageFill: undefined });
         }
 
-        openColorPicker(textObject ? 'text' : 'background', type);
+        openColorPicker(
+            textObject ? 'text' : 'background',
+            type
+        );
     }
-
-    const [isImageOpen, setIsImageOpen] = useState(false);
 
     function openImagePanel() {
         setIsColorPickerOpen(false);
         setIsImageOpen(true);
+    }
+
+    function closeImagePanel() {
+        setIsImageOpen(false);
+    }
+
+    function clearBackground() {
+        setIsImageOpen(false);
+        dispatch(clearSlideBackground());
+    }
+
+    if (!slide || !presentation) {
+        return null;
     }
 
     return (
@@ -76,15 +96,17 @@ function SlideProperties({ slideWidth, slideHeight }: SlidePropertiesProps) {
                     onOpenBackgroundColor={() => chooseColor('solid')}
                     onOpenGradient={() => chooseColor('gradient')}
                     onOpenImage={openImagePanel}
-                    onClearBackground={() => dispatch(clearSlideBackground())}
+                    onClearBackground={clearBackground}
                 />
             )}
 
             <ImageFillPanel
                 isOpen={isImageOpen}
                 isText={Boolean(textObject)}
-                onTextImageChange={url => applyTextStyleChange({ imageFill: url })}
-                onClose={() => setIsImageOpen(false)}
+                onTextImageChange={url => {
+                    applyTextStyleChange({ imageFill: url });
+                }}
+                onClose={closeImagePanel}
             />
 
             <ColorPicker

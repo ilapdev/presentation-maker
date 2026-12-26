@@ -1,8 +1,9 @@
-import { useEffect, useRef, useCallback, useState } from 'react';
+import { useEffect, useRef, useCallback, useMemo, useState } from 'react';
 import type { Presentation } from '../../../types/presentation';
 import { useAppDispatch } from '../../../store/hooks';
 import { setToast } from '../../../store/slices/uiSlice';
 import { savePresentationAsync } from '../../../store/slices/serverSlice';
+import { logout } from '../../../services/auth';
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -14,6 +15,7 @@ function useAutoSave(presentation: Presentation | null) {
     const timerRef = useRef<number | null>(null);
     const savedRef = useRef<string>(JSON.stringify(presentation));
     const queueRef = useRef<Promise<void>>(Promise.resolve());
+    const presentationRef = useRef<Presentation | null>(presentation);
 
     const save = useCallback((data: Presentation, manual = false) => {
         setStatus('saving');
@@ -25,33 +27,53 @@ function useAutoSave(presentation: Presentation | null) {
                 ).unwrap();
 
                 savedRef.current = JSON.stringify(data);
-                    setStatus('saved');
+                setStatus('saved');
 
-                    if (manual) {
-                        dispatch(setToast({
-                            message: 'Presentation saved',
-                            type: 'success'
-                        }));
-                    }
-
-            } 
-            catch {
+                if (manual) {
+                    dispatch(setToast({
+                        message: 'Presentation saved',
+                        type: 'success'
+                    }));
+                }
+            } catch (err) {
                 setStatus('error');
+
+                if (
+                    err &&
+                    typeof err === 'object' &&
+                    (err as { status?: number }).status === 401
+                ) {
+                    logout();
+                    window.location.href = '/login';
+
+                    return;
+                }
 
                 dispatch(setToast({
                     message: 'Failed to save presentation',
                     type: 'error'
-                })); 
+                }));
             }
         });
     }, [dispatch]);
+
+    const presentationId = presentation?.id ?? null;
+
+    useEffect(() => {
+        presentationRef.current = presentation;
+
+        if (presentation) {
+            savedRef.current = JSON.stringify(presentation);
+        }
+     
+    }, [presentationId]);
 
     useEffect(() => {
         if (!presentation) return;
 
         const current = JSON.stringify(presentation);
 
-        if (current === savedRef.current && status !== 'saving') {
+        if (current === savedRef.current) {
             return;
         }
 
@@ -64,6 +86,7 @@ function useAutoSave(presentation: Presentation | null) {
         return () => {
             if (timerRef.current !== null) {
                 window.clearTimeout(timerRef.current);
+                save(presentationRef.current!, true);
             }
         };
     }, [presentation, save]);
@@ -78,9 +101,12 @@ function useAutoSave(presentation: Presentation | null) {
         save(presentation, true);
     }, [presentation, save]);
 
-    const isDirty =
-        presentation !== null &&
-        JSON.stringify(presentation) !== savedRef.current;
+    const isDirty = useMemo(
+        () =>
+            presentation !== null &&
+            JSON.stringify(presentation) !== savedRef.current,
+        [presentation]
+    );
 
     return {
         status,

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import styles from './Select.module.css';
 import Button from '../Button/Button';
 import TextInput from '../TextInput/TextInput';
 import dropdownIcon from '../../assets/images/Dropdown.svg';
+import useSelectDismiss from './hooks/useSelectDismiss';
+import useSearchFilter from './hooks/useSearchFilter';
 
 type SelectProps = {
     value: string;
@@ -28,44 +30,25 @@ function Select({
     disabled = false
 }: SelectProps) {
     const [isOpen, setIsOpen] = useState(false);
-    const [search, setSearch] = useState('');
+    const {
+        search,
+        setSearch,
+        filteredOptions,
+        resetSearch
+    } = useSearchFilter(options);
 
     const selectRef = useRef<HTMLDivElement>(null);
 
-    useEffect(() => {
-        function handleClickOutside(event: MouseEvent) {
-            if (
-                event.target instanceof Node &&
-                selectRef.current &&
-                !selectRef.current.contains(event.target)
-            ) {
-                closeSelect();
-            }
-        }
-
-        function handleKeyDown(event: KeyboardEvent) {
-            if (event.key === 'Escape') {
-                closeSelect();
-            }
-        }
-
-        document.addEventListener('mousedown', handleClickOutside);
-        document.addEventListener('keydown', handleKeyDown);
-
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-            document.removeEventListener('keydown', handleKeyDown);
-        };
-    }, []);
-
-    const filteredOptions = options.filter(option =>
-        option.toLowerCase().includes(search.toLowerCase())
-    );
-
-    function closeSelect() {
+    const closeSelect = useCallback(() => {
         setIsOpen(false);
-        setSearch('');
-    }
+        resetSearch();
+    }, [resetSearch]);
+
+    useSelectDismiss({
+        isActive: isOpen,
+        containerRef: selectRef,
+        onDismiss: closeSelect
+    });
 
     function toggleSelect() {
         setIsOpen(previous => !previous);
@@ -179,6 +162,7 @@ function Select({
                         </div>
                     )}
 
+
                     <div className={styles.fontList}>
                         {filteredOptions.map(option => (
                             <Button
@@ -200,18 +184,12 @@ function Select({
                                         {option}
                                     </span>
                                 </div>
-
-                                {value === option && (
-                                    <span className={styles.check}>
-                                        ✓
-                                    </span>
-                                )}
                             </Button>
                         ))}
 
                         {filteredOptions.length === 0 && (
                             <div className={styles.empty}>
-                                Ничего не найдено
+                                No matches found
                             </div>
                         )}
                     </div>

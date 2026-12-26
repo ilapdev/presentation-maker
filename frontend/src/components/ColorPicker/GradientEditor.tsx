@@ -9,6 +9,7 @@ import {
 
 import { useDomDrag } from '../../hooks/useDomDrag';
 import styles from './ColorPicker.module.css';
+import Button from '../Button/Button';
 
 type GradientEditorProps = {
     value: GradientFill;
@@ -118,14 +119,14 @@ function GradientEditor({
         <div className={styles.gradientEditor}>
             <div className={styles.switcher}>
                 {(['linear', 'radial'] as const).map(gradientType => (
-                    <button
+                    <Button
                         key={gradientType}
                         type="button"
                         aria-pressed={value.gradientType === gradientType}
                         onClick={() => onChange({ ...value, gradientType })}
                     >
                         {gradientType === 'linear' ? 'Linear' : 'Radial'}
-                    </button>
+                    </Button>
                 ))}
             </div>
 

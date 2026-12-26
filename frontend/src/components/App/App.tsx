@@ -11,7 +11,7 @@ import {
     getPresentation,
     getIsPreviewMode
 } from '../../store/slices/selectors.js';
-import { usePreventBrowserZoom } from './hooks/usePreventBrousersZoom.js';
+import { usePreventBrowserZoom } from './hooks/usePreventBrowserZoom.js';
 import { useHistoryKeyboard } from './hooks/useHistoryKeyboard.js';
 import { useNavigate } from 'react-router-dom';
 import { logout } from '../../services/auth';
@@ -24,7 +24,7 @@ function App() {
     const isPreviewMode = useAppSelector(getIsPreviewMode);
     const currentPresentation = useAppSelector(getPresentation);
 
-    const { status, isDirty, triggerSave } =
+    const { status, triggerSave } =
         useAutoSave(currentPresentation);
 
     const { exportToPdf } = usePdfExport();

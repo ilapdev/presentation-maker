@@ -1,47 +1,50 @@
+import fp from 'fastify-plugin';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import jwt from 'jsonwebtoken';
+import createError from '@fastify/error';
+import { SECRET } from '../config.js';
 
-const SECRET = process.env.JWT_SECRET ?? '';
+const Unauthorized = createError('UNAUTHORIZED', '%s', 401);
 
-if (!SECRET) {
-    throw new Error('JWT_SECRET is not configured');
-}
+async function authenticate(request: FastifyRequest): Promise<void> {
+    const authHeader = request.headers.authorization;
 
-export interface AuthenticatedRequest extends FastifyRequest {
-    user: {
-        id: string;
-        email: string;
-    };
-}
+    if (!authHeader?.startsWith('Bearer ')) {
+        throw Unauthorized('No token provided');
+    }
 
-export async function authPlugin(fastify: FastifyInstance): Promise<void> {
-    fastify.decorate('authenticate', async function (request: FastifyRequest) {
-        const authHeader = request.headers.authorization;
+    const token = authHeader.slice(7);
 
-        if (!authHeader?.startsWith('Bearer ')) {
-            throw Object.assign(new Error('No token provided'), {
-                statusCode: 401
-            });
+    try {
+        const decoded = jwt.verify(token, SECRET, { algorithms: ['HS256'] }) as Record<string, unknown>;
+
+        if (
+            typeof decoded !== 'object' ||
+            decoded === null ||
+            typeof decoded.id !== 'string' ||
+            typeof decoded.email !== 'string'
+        ) {
+            throw Unauthorized('Invalid token payload');
         }
 
-        const token = authHeader.slice(7);
+        const { id, email } = decoded;
 
-        try {
-            const decoded = jwt.verify(token, SECRET) as {
-                id: string;
-                email: string;
-            };
-
-            (request as AuthenticatedRequest).user = decoded;
-        } catch {
-            throw Object.assign(new Error('Invalid token'), {
-                statusCode: 401
-            });
-        }
-    });
+        request.user = { id, email };
+    } catch (err) {
+        throw Unauthorized('Invalid token');
+    }
 }
+
+async function authPlugin(fastify: FastifyInstance): Promise<void> {
+    fastify.decorate('authenticate', authenticate);
+}
+
+export default fp(authPlugin, { name: 'auth' });
 
 declare module 'fastify' {
+    interface FastifyRequest {
+        user?: { id: string; email: string };
+    }
     interface FastifyInstance {
         authenticate: (request: FastifyRequest) => Promise<void>;
     }

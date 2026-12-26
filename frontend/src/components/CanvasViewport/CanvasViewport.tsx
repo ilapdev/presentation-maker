@@ -12,6 +12,10 @@ type CanvasViewportProps = {
 const CANVAS_WIDTH = 960;
 const CANVAS_HEIGHT = 540;
 
+function clamp(value: number, min: number, max: number): number {
+    return Math.min(max, Math.max(min, value));
+}
+
 function CanvasViewport({
     children,
     initialZoom = 108,
@@ -19,8 +23,21 @@ function CanvasViewport({
     maxZoom = 200,
     onZoomChange
 }: CanvasViewportProps) {
-    const [zoom, setZoom] = useState(initialZoom);
+    const [zoom, setZoom] = useState(() =>
+        clamp(initialZoom, minZoom, maxZoom)
+    );
+
     const viewportRef = useRef<HTMLDivElement | null>(null);
+    const zoomRef = useRef(zoom);
+    const onZoomChangeRef = useRef(onZoomChange);
+
+    useEffect(() => {
+        zoomRef.current = zoom;
+    }, [zoom]);
+
+    useEffect(() => {
+        onZoomChangeRef.current = onZoomChange;
+    }, [onZoomChange]);
 
     useEffect(() => {
         const canvas = viewportRef.current;
@@ -32,16 +49,16 @@ function CanvasViewport({
 
             event.preventDefault();
 
-            setZoom((prev) => {
-                const next = event.deltaY < 0
-                    ? prev + 5
-                    : prev - 5;
+            const factor = Math.exp(-event.deltaY * 0.002);
+            const next = Math.round(
+                clamp(zoomRef.current * factor, minZoom, maxZoom)
+            );
 
-                const result = Math.min(maxZoom, Math.max(minZoom, next));
+            if (next === zoomRef.current) return;
 
-                onZoomChange?.(result);
-                return result;
-            });
+            zoomRef.current = next;
+            setZoom(next);
+            onZoomChangeRef.current?.(next);
         };
 
         canvas.addEventListener('wheel', handleWheel, { passive: false });
@@ -49,7 +66,7 @@ function CanvasViewport({
         return () => {
             canvas.removeEventListener('wheel', handleWheel);
         };
-    }, [minZoom, maxZoom, onZoomChange]);
+    }, [minZoom, maxZoom]);
 
     return (
         <div className={styles.canvasViewport} ref={viewportRef}>

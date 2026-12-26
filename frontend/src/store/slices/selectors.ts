@@ -54,8 +54,11 @@ export const getCanUndo = (state: RootState) =>
 export const getCanRedo = (state: RootState) =>
     state.history.canRedo;
 
-export const getActiveTool = (state: RootState) =>
-    state.editor.activeTool;
-
 export const getComments = (state: RootState) =>
     state.comments.comments;
+
+export const getActiveTool = (state: RootState) => 
+    state.editor.activeTool;
+
+export const getTextToolOrigin = (state: RootState) =>
+    state.editor.textToolOrigin;

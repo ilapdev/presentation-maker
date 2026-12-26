@@ -1,17 +1,17 @@
 
 import { useEffect, useRef, useState } from 'react';
-import { useAppDispatch } from '../../store/hooks';
+import { useAppDispatch } from '../../../store/hooks';
 import {
     setActiveSlide,
     setPreviewMode
-} from '../../store/slices/presentationSlice';
-import Button from '../Button/Button';
-import ShareButton from '../ShareButton/ShareButton';
-import UserProfile from '../UserProfile/UserProfile';
-import playIcon from '../../assets/images/play_p.svg';
-import chevronIcon from '../../assets/images/Play_down.svg';
-import styles from './SlideProperties.module.css';
-import actions from './Actions.module.css';
+} from '../../../store/slices/presentationSlice';
+import Button from '../../Button/Button';
+import ShareButton from '../../ShareButton/ShareButton';
+import UserProfile from '../../UserProfile/UserProfile';
+import playIcon from '../../../assets/images/play_p.svg';
+import chevronIcon from '../../../assets/images/Play_down.svg';
+import styles from './PresentationActions.module.css';
+import actions from './PresentationActions.module.css';
 
 type PresentationActionsProps = {
     presentation: {
@@ -53,7 +53,7 @@ function PresentationActions({ presentation }: PresentationActionsProps) {
         setIsOpen(false);
 
         if (fromBeginning && presentation.slides.length > 0) {
-            dispatch(setActiveSlide(presentation.slides[0].id));
+            dispatch(setActiveSlide(presentation.slides[0]!.id));
         }
 
         dispatch(setPreviewMode(true));

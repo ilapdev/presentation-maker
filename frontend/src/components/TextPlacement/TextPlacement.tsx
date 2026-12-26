@@ -4,23 +4,21 @@ import { useAppDispatch } from '../../store/hooks';
 import { setActiveTool } from '../../store/slices/editorSlice';
 import { addTextObject } from '../../store/slices/presentationSlice';
 import SelectionFrame from '../SelectionFrame/SelectionFrame';
+import { useTextDraft } from './hooks/useTextDraft';
+import { useTextareaAutosize } from './hooks/useTextareaAutosize';
+import { draftWidth } from '../../domain/geometry';
+import {
+    SLIDE_WIDTH,
+    DRAFT_MAX_WIDTH,
+    DRAFT_MIN_HEIGHT
+} from '../../domain/constants';
 import styles from './TextPlacement.module.css';
 
-type Position = {
-    x: number;
-    y: number;
+type TextPlacementProps = {
+    origin?: { x: number; y: number };
 };
 
-let startPosition: Position | null = null;
-
-export function rememberTextClick(event: MouseEvent) {
-    startPosition = {
-        x: event.clientX,
-        y: event.clientY
-    };
-}
-
-function TextPlacement() {
+function TextPlacement({ origin }: TextPlacementProps) {
     const dispatch = useAppDispatch();
 
     const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -30,139 +28,44 @@ function TextPlacement() {
     const finishedRef = useRef(false);
     const placedRef = useRef(false);
 
-    const pointRef = useRef<Position>({ x: 0, y: 0 });
-    const cursorRef = useRef<Position>({ x: 0, y: 0 });
+    const {
+        pointRef,
+        placedRef: isPlacedRef,
+        setCursor,
+        place,
+        update
+    } = useTextDraft({ layerRef, draftRef, origin: origin ?? { x: 0, y: 0 } });
 
-    
-    function updatePosition() {
-        const draft = draftRef.current;
-        const rect = layerRef.current?.getBoundingClientRect();
-
-        if (!draft || !rect || !rect.width || !rect.height) {
-            return;
-        }
-
-        const scaleX = rect.width / 960;
-        const scaleY = rect.height / 540;
-
-        const cursor = cursorRef.current;
-
-        const inside =
-            cursor.x >= rect.left &&
-            cursor.x <= rect.right &&
-            cursor.y >= rect.top &&
-            cursor.y <= rect.bottom;
-
-        if (!placedRef.current && !inside) {
-            draft.style.visibility = 'hidden';
-            return;
-        }
-
-        let x = pointRef.current.x;
-        let y = pointRef.current.y;
-
-        if (!placedRef.current) {
-            x = (cursor.x + 6 - rect.left) / scaleX;
-            y = (cursor.y + 12 - rect.top) / scaleY;
-
-            x = Math.max(0, Math.min(880, x));
-            y = Math.max(0, Math.min(484, y));
-        }
-
-        draft.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-        draft.style.width = Math.min(300, 960 - x) + 'px';
-        draft.style.visibility = 'visible';
-    }
-
+    const autosize = useTextareaAutosize(DRAFT_MIN_HEIGHT);
 
     useLayoutEffect(() => {
-        const layer = layerRef.current;
-
-        if (!layer) return;
-
-        const rect = layer.getBoundingClientRect();
-
-        cursorRef.current = startPosition ?? {
-            x: rect.left,
-            y: rect.top
-        };
-
-        updatePosition();
+        update();
         inputRef.current?.focus({ preventScroll: true });
-
-        function handlePointerMove(event: PointerEvent) {
-            if (placedRef.current) return;
-
-            cursorRef.current = {
-                x: event.clientX,
-                y: event.clientY
-            };
-
-            updatePosition();
-        }
-
-        window.addEventListener('pointermove', handlePointerMove);
-        window.addEventListener('resize', updatePosition);
-        window.addEventListener('scroll', updatePosition, true);
-
-        const observer = new ResizeObserver(updatePosition);
-        observer.observe(layer);
-
-        return () => {
-            observer.disconnect();
-
-            window.removeEventListener('pointermove', handlePointerMove);
-            window.removeEventListener('resize', updatePosition);
-            window.removeEventListener('scroll', updatePosition, true);
-        };
-    }, []);
-
-    function placeText() {
-        if (placedRef.current) return;
-
-        const rect = layerRef.current?.getBoundingClientRect();
-        const input = inputRef.current;
-        const draft = draftRef.current;
-
-        if (!rect || !rect.width || !rect.height || !input || !draft) {
-            return;
-        }
-
-        const x = (cursorRef.current.x + 6 - rect.left) * 960 / rect.width;
-        const y = (cursorRef.current.y + 12 - rect.top) * 540 / rect.height;
-
-        pointRef.current = {
-            x: Math.max(0, Math.min(880, x)),
-            y: Math.max(0, Math.min(484, y))
-        };
-
-        placedRef.current = true;
-
-        draft.style.width = Math.min(300, 960 - pointRef.current.x) + 'px';
-        input.style.pointerEvents = 'auto';
-
-        updatePosition();
-    }
+    }, [update]);
 
     function finishText(cancel = false) {
         const input = inputRef.current;
 
         if (!input || finishedRef.current) return;
 
-        if (!cancel && input.value.trim() && !placedRef.current) {
-            placeText();
+        if (!cancel && input.value.trim() && !isPlacedRef.current) {
+            place();
 
-            if (!placedRef.current) return;
+            if (!isPlacedRef.current) return;
         }
 
         finishedRef.current = true;
 
-        if (!cancel && input.value.trim()) {
+        const rect = layerRef.current?.getBoundingClientRect();
+
+        if (!cancel && input.value.trim() && rect) {
+            const scale = rect.width / SLIDE_WIDTH;
+
             dispatch(addTextObject({
                 ...pointRef.current,
                 content: input.value,
-                width: Math.min(300, 960 - pointRef.current.x),
-                height: Math.max(56, input.scrollHeight),
+                width: draftWidth(pointRef.current.x),
+                height: Math.max(DRAFT_MIN_HEIGHT, input.scrollHeight / scale),
                 fontFamily: 'Inter',
                 fontSize: 32,
                 fontColor: '#000000',
@@ -189,17 +92,13 @@ function TextPlacement() {
                 event.preventDefault();
                 event.stopPropagation();
 
-                if (placedRef.current) {
+                if (isPlacedRef.current) {
                     finishText();
                     return;
                 }
 
-                cursorRef.current = {
-                    x: event.clientX,
-                    y: event.clientY
-                };
-
-                placeText();
+                setCursor({ x: event.clientX, y: event.clientY });
+                place();
                 inputRef.current?.focus({ preventScroll: true });
             }}
             onClick={event => event.stopPropagation()}
@@ -215,8 +114,8 @@ function TextPlacement() {
                     <SelectionFrame
                         x={0}
                         y={0}
-                        width={300}
-                        height={56}
+                        width={DRAFT_MAX_WIDTH}
+                        height={DRAFT_MIN_HEIGHT}
                     />
                 </div>
 
@@ -225,14 +124,7 @@ function TextPlacement() {
                     className={styles.input}
                     placeholder="Введите текст"
                     aria-label="Текст слайда"
-                    onInput={event => {
-                        placeText();
-
-                        const input = event.currentTarget;
-
-                        input.style.height = '56px';
-                        input.style.height = input.scrollHeight + 'px';
-                    }}
+                    onInput={event => autosize(event.currentTarget)}
                     onBlur={() => finishText()}
                     onKeyDown={event => {
                         event.stopPropagation();

@@ -8,26 +8,25 @@ interface AuthResponse {
     };
 }
 
-async function loginWithGoogleCode(
-    code: string
-): Promise<AuthResponse> {
-    const response = await fetch(`${API_BASE}/auth/google/code`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-        },
-        body: JSON.stringify({ code })
-    });
-
-    if (!response.ok) {
-        const data = await response.json();
-
-        throw new Error(data.error ?? 'Google sign-in failed');
+async function handleResponse<T>(res: Response): Promise<T> {
+    if (res.ok) {
+        return await res.json() as T;
     }
 
-    const data: AuthResponse = await response.json();
+    let message = 'Request failed';
 
+    try {
+        const data = await res.json() as { error?: string };
+
+        message = data.error ?? message;
+    } catch {
+        
+    }
+
+    throw new Error(message);
+}
+
+async function saveAuth(data: AuthResponse): Promise<AuthResponse> {
     localStorage.setItem('token', data.token);
     localStorage.setItem('user', JSON.stringify(data.user));
 
@@ -46,10 +45,9 @@ async function register(
         body: JSON.stringify({ email, password })
     });
 
-    if (!res.ok)
-        throw new Error('Registration failed');
+    const data = await handleResponse<AuthResponse>(res);
 
-    return res.json();
+    return saveAuth(data);
 }
 
 async function login(
@@ -64,15 +62,26 @@ async function login(
         body: JSON.stringify({ email, password })
     });
 
-    if (!res.ok)
-        throw new Error('Login failed');
+    const data = await handleResponse<AuthResponse>(res);
 
-    const data: AuthResponse = await res.json();
+    return saveAuth(data);
+}
 
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('user', JSON.stringify(data.user));
+async function loginWithGoogleCode(
+    code: string
+): Promise<AuthResponse> {
+    const res = await fetch(`${API_BASE}/auth/google/code`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ code })
+    });
 
-    return data;
+    const data = await handleResponse<AuthResponse>(res);
+
+    return saveAuth(data);
 }
 
 function logout(): void {
@@ -80,8 +89,25 @@ function logout(): void {
     localStorage.removeItem('user');
 }
 
+function isTokenExpired(token: string): boolean {
+    try {
+        const payload = JSON.parse(atob(token.split('.')[1]!)) as { exp?: number };
+
+        return typeof payload.exp === 'number' && payload.exp * 1000 < Date.now();
+    } catch {
+        return true;
+    }
+}
+
 function getToken(): string | null {
-    return localStorage.getItem('token');
+    const token = localStorage.getItem('token');
+
+    if (!token || isTokenExpired(token)) {
+        logout();
+        return null;
+    }
+
+    return token;
 }
 
 function getUser(): AuthResponse['user'] | null {
@@ -90,13 +116,19 @@ function getUser(): AuthResponse['user'] | null {
     if (!user) return null;
 
     try {
-        return JSON.parse(user);
+        const parsed = JSON.parse(user) as Partial<AuthResponse['user']>;
+
+        if (typeof parsed?.id === 'string' && typeof parsed?.email === 'string') {
+            return { id: parsed.id, email: parsed.email };
+        }
+
+        return null;
     } catch {
         return null;
     }
 }
 
-export { 
+export {
     register,
     login,
     logout,
