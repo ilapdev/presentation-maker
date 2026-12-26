@@ -1,7 +1,9 @@
 import { getToken } from './auth';
 import type { SlideComment } from '../types/comment';
 
-const API_BASE = 'http://localhost:3000/api/comments';
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api';
+const API_BASE = `${API_URL}/comments`;
+
 
 interface CreateCommentData {
     presentationId: string;
