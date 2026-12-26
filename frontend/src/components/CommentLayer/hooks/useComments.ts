@@ -6,7 +6,8 @@ import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import {
     getComments,
     getActiveTool,
-    getPresentation
+    getPresentation,
+    getCommentNavigation
 } from '../../../store/slices/selectors';
 import {
     moveCommentAsync,
@@ -41,6 +42,7 @@ export function useComments(
     const comments = useAppSelector(getComments);
     const activeTool = useAppSelector(getActiveTool);
     const presentation = useAppSelector(getPresentation);
+    const commentNavigation = useAppSelector(getCommentNavigation);
 
     const [position, setPosition] =
         useState<CommentPosition | null>(null);
@@ -103,6 +105,35 @@ export function useComments(
             contextRef.current++;
         };
     }, [presentationId, slideId]);
+
+    useEffect(() => {
+        if (!commentNavigation || commentNavigation.slideId !== slideId) {
+            return;
+        }
+
+        const targetComment = comments.find(comment =>
+            comment.id === commentNavigation.commentId &&
+            comment.presentationId === presentationId &&
+            comment.slideId === slideId &&
+            comment.parentId === null &&
+            !comment.resolved
+        );
+
+        if (!targetComment) {
+            return;
+        }
+
+        setPosition(null);
+        setText('');
+        setActiveCommentId(targetComment.id);
+    }, [
+        commentNavigation?.requestId,
+        commentNavigation?.commentId,
+        commentNavigation?.slideId,
+        presentationId,
+        slideId,
+        comments
+    ]);
 
     useEffect(() => {
         if (!position && !activeCommentId) {
@@ -176,6 +207,7 @@ export function useComments(
                     await dispatch(moveCommentAsync(next)).unwrap();
                 } catch {
                     dispatch(setToast({
+                        id: Date.now(),
                         message: 'Failed to move comment',
                         type: 'error'
                     }));
@@ -265,11 +297,13 @@ export function useComments(
             }
 
             dispatch(setToast({
+                id: Date.now(),
                 message: 'Comment added',
                 type: 'success'
             }));
         } catch {
             dispatch(setToast({
+                id: Date.now(),
                 message: 'Failed to add comment',
                 type: 'error'
             }));
@@ -314,11 +348,13 @@ export function useComments(
             }
 
             dispatch(setToast({
+                id: Date.now(),
                 message: 'Reply added',
                 type: 'success'
             }));
         } catch {
             dispatch(setToast({
+                id: Date.now(),
                 message: 'Failed to add reply',
                 type: 'error'
             }));
@@ -376,11 +412,13 @@ export function useComments(
             }
 
             dispatch(setToast({
+                id: Date.now(),
                 message: isRootComment ? 'Comment deleted' : 'Reply deleted',
                 type: 'success'
             }));
         } catch {
             dispatch(setToast({
+                id: Date.now(),
                 message: isRootComment
                     ? 'Failed to delete comment'
                     : 'Failed to delete reply',
@@ -414,11 +452,13 @@ export function useComments(
             }
 
             dispatch(setToast({
+                id: Date.now(),
                 message: 'Comment resolved',
                 type: 'success'
             }));
         } catch {
             dispatch(setToast({
+                id: Date.now(),
                 message: 'Failed to resolve comment',
                 type: 'error'
             }));

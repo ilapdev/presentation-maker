@@ -62,3 +62,6 @@ export const getActiveTool = (state: RootState) =>
 
 export const getTextToolOrigin = (state: RootState) =>
     state.editor.textToolOrigin;
+
+export const getCommentNavigation = (state: RootState) =>
+    state.editor.commentNavigation;

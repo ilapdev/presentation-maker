@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -6,6 +5,7 @@ import styles from './BackgroundProperties.module.css';
 import type { Slide } from '../../../types/slide';
 import Button from '../../Button/Button';
 import getStyle from '../../../functions/getStyle';
+import chevronIcon from '../../../assets/images/Play_down.svg';
 
 type BackgroundPropertiesProps = {
     slide: Slide;
@@ -62,6 +62,16 @@ function BackgroundProperties({
         onClearBackground();
     }
 
+    function handleBackgroundFieldClick() {
+        if (background.type === 'gradient') {
+            setActiveIndex(1);
+            onOpenGradient();
+        } else {
+            setActiveIndex(0);
+            onOpenBackgroundColor();
+        }
+    }
+
     return (
         <div className={styles.section}>
             <div className={styles.backgroundHeader}>
@@ -109,19 +119,32 @@ function BackgroundProperties({
             {!isImageOpen &&
                 (background.type === 'solid' ||
                     background.type === 'gradient') && (
-                    <div
-                        className={styles.backgroundPreview}
-                        style={getStyle(background)}
-                        onClick={() => {
-                            if (background.type === 'gradient') {
-                                setActiveIndex(1);
-                                onOpenGradient();
-                            } else {
-                                setActiveIndex(0);
-                                onOpenBackgroundColor();
-                            }
-                        }}
-                    />
+                    <Button
+                        className={styles.backgroundField}
+                        title={
+                            background.type === 'gradient'
+                                ? 'Choose background gradient'
+                                : 'Choose background color'
+                        }
+                        onClick={handleBackgroundFieldClick}
+                    >
+                        <span
+                            className={styles.backgroundSwatch}
+                            style={getStyle(background)}
+                        />
+
+                        <span className={styles.backgroundValue}>
+                            {background.type === 'solid'
+                                ? background.color.toUpperCase()
+                                : 'Gradient'}
+                        </span>
+
+                        <img
+                            className={styles.backgroundChevron}
+                            src={chevronIcon}
+                            alt=""
+                        />
+                    </Button>
                 )}
         </div>
     );
