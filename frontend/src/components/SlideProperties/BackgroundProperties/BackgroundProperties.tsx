@@ -1,4 +1,7 @@
+
 import { useState } from 'react';
+import type { ReactNode } from 'react';
+
 import styles from './BackgroundProperties.module.css';
 import type { Slide } from '../../../types/slide';
 import Button from '../../Button/Button';
@@ -6,18 +9,22 @@ import getStyle from '../../../functions/getStyle';
 
 type BackgroundPropertiesProps = {
     slide: Slide;
+    isImageOpen: boolean;
     onOpenBackgroundColor: () => void;
     onOpenGradient: () => void;
     onOpenImage: () => void;
     onClearBackground: () => void;
+    imagePanel?: ReactNode;
 };
 
 function BackgroundProperties({
     slide,
+    isImageOpen,
     onOpenBackgroundColor,
     onOpenGradient,
     onOpenImage,
-    onClearBackground
+    onClearBackground,
+    imagePanel
 }: BackgroundPropertiesProps) {
     const background = slide.background;
 
@@ -62,6 +69,7 @@ function BackgroundProperties({
 
                 <Button
                     item={styles.minus}
+                    title="Clear background"
                     onClick={handleClearBackground}
                 />
             </div>
@@ -86,6 +94,7 @@ function BackgroundProperties({
                     >
                         <Button
                             item={tool.item}
+                            title={tool.name}
                             onClick={() => {
                                 setActiveIndex(index);
                                 tool.onClick();
@@ -95,22 +104,25 @@ function BackgroundProperties({
                 ))}
             </div>
 
-            {(background.type === 'solid' ||
-                background.type === 'gradient') && (
-                <div
-                    className={styles.backgroundPreview}
-                    style={getStyle(background)}
-                    onClick={() => {
-                        if (background.type === 'gradient') {
-                            setActiveIndex(1);
-                            onOpenGradient();
-                        } else {
-                            setActiveIndex(0);
-                            onOpenBackgroundColor();
-                        }
-                    }}
-                />
-            )}
+            {imagePanel}
+
+            {!isImageOpen &&
+                (background.type === 'solid' ||
+                    background.type === 'gradient') && (
+                    <div
+                        className={styles.backgroundPreview}
+                        style={getStyle(background)}
+                        onClick={() => {
+                            if (background.type === 'gradient') {
+                                setActiveIndex(1);
+                                onOpenGradient();
+                            } else {
+                                setActiveIndex(0);
+                                onOpenBackgroundColor();
+                            }
+                        }}
+                    />
+                )}
         </div>
     );
 }

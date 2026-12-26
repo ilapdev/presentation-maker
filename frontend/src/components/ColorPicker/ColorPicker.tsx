@@ -150,11 +150,7 @@ function ColorPicker({
                                 <Button
                                     key={type}
                                     type="button"
-                                    className={
-                                        isActive
-                                            ? styles.switcherButtonActive
-                                            : styles.switcherButton
-                                    }
+                                    aria-pressed={isActive}
                                     onClick={() => changeFillType(type)}
                                 >
                                     {type}

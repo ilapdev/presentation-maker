@@ -288,6 +288,26 @@
     transition: transform 0.15s ease;
 }
 
+.itemColor::after {
+    background: url('../../../assets/images/Fill.svg')
+        no-repeat center / contain;
+}
+
+.itemGradient::after {
+    background: url('../../../assets/images/gradient.svg')
+        no-repeat center / contain;
+}
+
+.itemFoto::after {
+    background: url('../../../assets/images/fill-image.svg')
+        no-repeat center / contain;
+}
+
+.minus::after {
+    background: url('../../../assets/images/Remove.svg')
+        no-repeat center / contain;
+}
+
 .fillTool button:hover {
     background: transparent !important;
 }

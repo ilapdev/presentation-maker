@@ -31,3 +31,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+.imageFillSection {
+    padding: 0 15px 15px;
+}

@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { getActiveSlide, getPresentation } from '../../store/slices/selectors';
 import { clearSlideBackground } from '../../store/slices/presentationSlice';
@@ -23,6 +24,7 @@ function SlideProperties({
     slideHeight
 }: SlidePropertiesProps) {
     const dispatch = useAppDispatch();
+
     const slide = useAppSelector(getActiveSlide);
     const presentation = useAppSelector(getPresentation);
 
@@ -43,7 +45,9 @@ function SlideProperties({
         setIsImageOpen(false);
 
         if (textObject?.imageFill) {
-            applyTextStyleChange({ imageFill: undefined });
+            applyTextStyleChange({
+                imageFill: undefined
+            });
         }
 
         openColorPicker(
@@ -81,33 +85,54 @@ function SlideProperties({
             </div>
 
             {textObject ? (
-                <TextProperties
-                    textObject={textObject}
-                    onStyleChange={applyTextStyleChange}
-                    onOpenTextColor={() => chooseColor('solid')}
-                    onOpenTextGradient={() => chooseColor('gradient')}
-                    onOpenTextFill={openImagePanel}
-                    slideWidth={slideWidth}
-                    slideHeight={slideHeight}
-                />
+                <>
+                    <TextProperties
+                        textObject={textObject}
+                        onStyleChange={applyTextStyleChange}
+                        onOpenTextColor={() => chooseColor('solid')}
+                        onOpenTextGradient={() => chooseColor('gradient')}
+                        onOpenTextFill={openImagePanel}
+                        slideWidth={slideWidth}
+                        slideHeight={slideHeight}
+                    />
+
+                    <div className={styles.imageFillSection}>
+                        <ImageFillPanel
+                            isOpen={isImageOpen}
+                            isText
+                            imageUrl={textObject.imageFill}
+                            onTextImageChange={url => {
+                                applyTextStyleChange({
+                                    imageFill: url
+                                });
+                            }}
+                            onClose={closeImagePanel}
+                        />
+                    </div>
+                </>
             ) : (
                 <BackgroundProperties
                     slide={slide}
+                    isImageOpen={isImageOpen}
                     onOpenBackgroundColor={() => chooseColor('solid')}
                     onOpenGradient={() => chooseColor('gradient')}
                     onOpenImage={openImagePanel}
                     onClearBackground={clearBackground}
+                    imagePanel={
+                        <ImageFillPanel
+                            isOpen={isImageOpen}
+                            isText={false}
+                            imageUrl={
+                                slide.background.type === 'image'
+                                    ? slide.background.src
+                                    : undefined
+                            }
+                            onTextImageChange={() => {}}
+                            onClose={closeImagePanel}
+                        />
+                    }
                 />
             )}
-
-            <ImageFillPanel
-                isOpen={isImageOpen}
-                isText={Boolean(textObject)}
-                onTextImageChange={url => {
-                    applyTextStyleChange({ imageFill: url });
-                }}
-                onClose={closeImagePanel}
-            />
 
             <ColorPicker
                 isOpen={isColorPickerOpen}

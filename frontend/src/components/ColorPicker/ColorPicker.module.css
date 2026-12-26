@@ -247,3 +247,7 @@
     font-size: 11px;
 }
 
+.switcher button::before,
+.switcher button::after {
+    content: none;
+}
