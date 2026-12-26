@@ -29,7 +29,9 @@ export default async function authRoutes(app: FastifyInstance): Promise<void> {
             password?: string;
         } | undefined;
 
-        const email = body?.email?.trim().toLowerCase();
+        const email = typeof body?.email === 'string'
+            ? body.email.trim().toLowerCase()
+            : '';
         const password = body?.password;
 
         if (
@@ -88,7 +90,9 @@ export default async function authRoutes(app: FastifyInstance): Promise<void> {
             password?: string;
         } | undefined;
 
-        const email = body?.email?.trim().toLowerCase();
+        const email = typeof body?.email === 'string'
+            ? body.email.trim().toLowerCase()
+            : '';
         const password = body?.password;
 
         if (

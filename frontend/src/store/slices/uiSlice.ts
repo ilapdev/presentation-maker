@@ -3,7 +3,9 @@ import {
     type PayloadAction
 } from '@reduxjs/toolkit';
 
+
 type ToastData = {
+    id: number;
     message: string;
     type: 'success' | 'error' | 'info';
 };

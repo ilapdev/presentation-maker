@@ -1,3 +1,11 @@
+import {
+    SLIDE_WIDTH,
+    SLIDE_HEIGHT,
+    DRAFT_MAX_WIDTH,
+    DRAFT_MIN_HEIGHT,
+    CURSOR_OFFSET
+} from './constants';
+
 export type Position = { x: number; y: number };
 
 export function toSlidePoint(client: Position, rect: DOMRect): Position {

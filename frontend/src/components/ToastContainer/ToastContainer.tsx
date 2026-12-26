@@ -19,7 +19,8 @@ function ToastContainer() {
 
     return (
         <Toast
-            key={`${toast.type}:${toast.message}`}
+            key={toast.id}
+            id={toast.id}
             message={toast.message}
             type={toast.type}
             onClose={handleClose}

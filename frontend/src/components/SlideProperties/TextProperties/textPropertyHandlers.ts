@@ -1,5 +1,5 @@
-import type { TextStyleChanges } from '../../functions/objects';
-import  type { TextObject } from '../../types/objects';
+import type { TextStyleChanges } from '../../../functions/objects';
+import type { TextObject } from '../../../types/objects';
 
 type OnStyleChange = (changes: TextStyleChanges) => void;
 

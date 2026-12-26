@@ -22,6 +22,7 @@ function useUserProfile() {
         logout();
 
         dispatch(setToast({
+            id: Date.now(),
             message: 'Successfully signed out',
             type: 'success'
         }));

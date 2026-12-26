@@ -17,12 +17,12 @@ const ROLES: Record<ToastType, 'alert' | 'status'> = {
     info: 'status'
 };
 
-type ToastProps = {
-    id: string;
+interface ToastProps {
+    id: number;
     message: string;
-    type: ToastType;
-    onClose: (id: string) => void;
-};
+    type: 'success' | 'error' | 'info';
+    onClose: (id: number) => void;
+}
 
 function Toast({ id, message, type, onClose }: ToastProps) {
     const [paused, setPaused] = useState(false);

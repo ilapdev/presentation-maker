@@ -30,7 +30,7 @@ function useAuth() {
             const message = result.error.issues[0]?.message ?? 'Invalid input';
 
             setError(message);
-            dispatch(setToast({ message, type: 'error' }));
+            dispatch(setToast({ id: Date.now(), message, type: 'error' }));
 
             return false;
         }
@@ -40,11 +40,11 @@ function useAuth() {
         try {
             if (mode === 'login') {
                 await login(result.data.email, result.data.password);
-                dispatch(setToast({ message: 'Successfully signed in', type: 'success' }));
+                dispatch(setToast({ id: Date.now(), message: 'Successfully signed in', type: 'success' }));
             } else {
                 await register(result.data.email, result.data.password);
                 setPasswordConfirm('');
-                dispatch(setToast({ message: 'Account created', type: 'success' }));
+                dispatch(setToast({  id: Date.now(), message: 'Account created', type: 'success' }));
             }
             return true;
         } catch (error) {
@@ -58,7 +58,7 @@ function useAuth() {
             }
 
             setError(message);
-            dispatch(setToast({ message, type: 'error' }));
+            dispatch(setToast({ id: Date.now(), message, type: 'error' }));
             return false;
         } finally {
             setLoading(false);

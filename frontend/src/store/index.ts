@@ -1,7 +1,8 @@
 import { configureStore } from '@reduxjs/toolkit';
-import presentationReducer from './slices/presentationSlice.js';
-import historyReducer from './slices/historySlice.js';
-import { historyMiddleware } from './historyMiddleware.js';
+import { historyMiddleware } from './historyMiddleware';
+import { pushHistory, undoHistory, redoHistory } from './slices/historySlice';
+import presentationReducer from './slices/presentationSlice';
+import historyReducer from './slices/historySlice';
 import editorReducer from './slices/editorSlice';
 import commentsReducer from './slices/commentsSlice';
 import uiReducer from './slices/uiSlice';
@@ -17,7 +18,15 @@ export const store = configureStore({
         server: serverReducer
     },
     middleware: getDefaultMiddleware =>
-        getDefaultMiddleware().concat(historyMiddleware)
+        getDefaultMiddleware({
+            serializableCheck: {
+                ignoredActions: [
+                    pushHistory.type,
+                    undoHistory.type,
+                    redoHistory.type
+                ]
+            }
+        }).concat(historyMiddleware)
 });
 
 export type RootState = ReturnType<typeof store.getState>;

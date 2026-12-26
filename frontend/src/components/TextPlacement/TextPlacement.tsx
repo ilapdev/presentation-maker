@@ -8,7 +8,6 @@ import { useTextDraft } from './hooks/useTextDraft';
 import { useTextareaAutosize } from './hooks/useTextareaAutosize';
 import { draftWidth } from '../../domain/geometry';
 import {
-    SLIDE_WIDTH,
     DRAFT_MAX_WIDTH,
     DRAFT_MIN_HEIGHT
 } from '../../domain/constants';
@@ -59,13 +58,11 @@ function TextPlacement({ origin }: TextPlacementProps) {
         const rect = layerRef.current?.getBoundingClientRect();
 
         if (!cancel && input.value.trim() && rect) {
-            const scale = rect.width / SLIDE_WIDTH;
-
             dispatch(addTextObject({
                 ...pointRef.current,
                 content: input.value,
                 width: draftWidth(pointRef.current.x),
-                height: Math.max(DRAFT_MIN_HEIGHT, input.scrollHeight / scale),
+                height: Math.max(DRAFT_MIN_HEIGHT, input.scrollHeight),
                 fontFamily: 'Inter',
                 fontSize: 32,
                 fontColor: '#000000',
