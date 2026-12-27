@@ -8,8 +8,9 @@
     border-left: 1px solid #e5e5e5;
     background: #ffffff;
     color: #252a34;
-    font-family: "EuclidCircularA-Light", sans-serif;
+    font-family: 'EuclidCircularA-Light', sans-serif;
 }
+
 .slideHeader {
     display: flex;
     align-items: center;
@@ -32,11 +33,6 @@
     white-space: nowrap;
 }
 
-.imageFillSection {
-    padding: 0 15px 15px;
-}
-
-
 .tabs {
     display: flex;
     align-items: center;
@@ -47,7 +43,8 @@
     border-bottom: 1px solid #e8e8e8;
 }
 
-.tab {
+.tabs .tab {
+    border-radius: 0;
     height: 100%;
     padding: 0 2px;
     border: none;
@@ -59,11 +56,11 @@
     cursor: pointer;
 }
 
-.tab:hover {
+.tabs .tab:hover {
     color: #252525;
 }
 
-.activeTab {
+.tabs .activeTab {
     border-bottom-color: #252525;
     color: #252525;
     font-weight: 600;
@@ -89,7 +86,7 @@
     gap: 0;
 }
 
-.commentItem {
+.commentsList .commentItem {
     display: flex;
     align-items: flex-start;
     gap: 10px;
@@ -141,12 +138,6 @@
     font-size: 11px;
 }
 
-.commentAuthorRow {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-
 .commentAuthor {
     overflow: hidden;
     color: #444444;
@@ -170,4 +161,14 @@
     color: #999999;
     font-size: 12px;
     text-align: center;
+}
+
+.tabs .tab::after,
+.commentsList .commentItem::after {
+    content: none;
+}
+
+.tabs .tab:focus-visible {
+    outline: 2px solid #0d99ff;
+    outline-offset: -2px;
 }

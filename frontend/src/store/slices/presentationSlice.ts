@@ -47,6 +47,8 @@ export const {
     duplicateSlide,
     addTextObject,
     addImageObject,
+    removeSelectedObjects,
+    moveObjects,
     removeObject,
     moveObject,
     resizeObject,

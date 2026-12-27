@@ -7,9 +7,7 @@ type SelectionFrameProps = {
     y: number;
     width: number;
     height: number;
-    onResizeMouseDown?: (
-        event: React.MouseEvent<HTMLDivElement>
-    ) => void;
+    onResizeMouseDown?: (event: React.MouseEvent<HTMLDivElement>) => void;
 };
 
 function SelectionFrame({
@@ -44,20 +42,15 @@ function SelectionFrame({
         }
 
         const texts = Array.from(
-            container.querySelectorAll<HTMLElement>(
-                '[data-text-object]'
-            )
-        ).filter(node =>
-            ids.includes(node.dataset.objectId ?? '')
-        );
+            container.querySelectorAll<HTMLElement>('[data-text-object]')
+        ).filter(node => ids.includes(node.dataset.objectId ?? ''));
 
         if (texts.length === 0) return;
 
         function fitFrame() {
             if (!frame || frame.dataset.resizing) return;
 
-            const { x: frameX, y: frameY, height: frameHeight } =
-                geometryRef.current;
+            const { y: frameY, height: frameHeight } = geometryRef.current;
 
             let bottom = frameY + frameHeight;
 
@@ -66,10 +59,7 @@ function SelectionFrame({
 
                 if (Number.isNaN(top)) continue;
 
-                bottom = Math.max(
-                    bottom,
-                    top + node.offsetHeight
-                );
+                bottom = Math.max(bottom, top + node.offsetHeight);
             }
 
             frame.style.height = `${bottom - frameY}px`;
@@ -109,24 +99,14 @@ function SelectionFrame({
                         left: direction.includes('w')
                             ? 0
                             : direction.includes('e')
-                                ? '100%'
-                                : '50%',
-                        top: direction.includes('n')
-                            ? 0
-                            : direction.includes('s')
-                                ? '100%'
-                                : '50%',
+                              ? '100%'
+                              : '50%',
+                        top: direction.includes('n') ? 0 : direction.includes('s') ? '100%' : '50%',
                         cursor: `${direction}-resize`
                     }}
                     onPointerDown={event => {
-                        if (
-                            onResizeMouseDown &&
-                            event.button === 0 &&
-                            event.isPrimary
-                        ) {
-                            event.currentTarget.setPointerCapture(
-                                event.pointerId
-                            );
+                        if (onResizeMouseDown && event.button === 0 && event.isPrimary) {
+                            event.currentTarget.setPointerCapture(event.pointerId);
                         }
                     }}
                     onMouseDown={onResizeMouseDown}

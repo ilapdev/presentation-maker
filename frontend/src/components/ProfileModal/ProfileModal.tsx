@@ -12,18 +12,10 @@ type ProfileModalProps = {
     onClose: () => void;
 };
 
-function ProfileModal({
-    modalRef,
-    userName,
-    email,
-    initial,
-    onClose
-}: ProfileModalProps) {
+function ProfileModal({ modalRef, userName, email, initial, onClose }: ProfileModalProps) {
     useEffect(() => {
-        modalRef.current
-            ?.querySelector<HTMLElement>('button')
-            ?.focus();
-    }, []);
+        modalRef.current?.querySelector<HTMLElement>('button')?.focus();
+    }, [modalRef]);
 
     return (
         <div className={styles.overlay}>
@@ -37,50 +29,32 @@ function ProfileModal({
                 <div className={styles.header}>
                     <span>My profile</span>
 
-                    <Button
-                        className={styles.close}
-                        title="Close profile"
-                        onClick={onClose}
-                    >
+                    <Button className={styles.close} title="Close profile" onClick={onClose}>
                         <img src={closeIcon} alt="" />
                     </Button>
                 </div>
 
                 <div className={styles.content}>
                     <div className={styles.identity}>
-                        <span className={styles.avatar}>
-                            {initial}
-                        </span>
+                        <span className={styles.avatar}>{initial}</span>
 
                         <div className={styles.info}>
-                            <span className={styles.name}>
-                                {userName}
-                            </span>
+                            <span className={styles.name}>{userName}</span>
 
-                            <span className={styles.caption}>
-                                Personal account
-                            </span>
+                            <span className={styles.caption}>Personal account</span>
                         </div>
                     </div>
 
                     <div className={styles.field}>
-                        <span className={styles.label}>
-                            Username
-                        </span>
+                        <span className={styles.label}>Username</span>
 
-                        <span className={styles.value}>
-                            {userName}
-                        </span>
+                        <span className={styles.value}>{userName}</span>
                     </div>
 
                     <div className={styles.field}>
-                        <span className={styles.label}>
-                            Email
-                        </span>
+                        <span className={styles.label}>Email</span>
 
-                        <span className={styles.value}>
-                            {email ?? 'Unknown'}
-                        </span>
+                        <span className={styles.value}>{email ?? 'Unknown'}</span>
                     </div>
                 </div>
             </div>

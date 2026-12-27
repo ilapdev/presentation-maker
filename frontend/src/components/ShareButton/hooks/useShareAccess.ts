@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, useEffect } from 'react';
-import { accessRequest } from '../../../services/access';
-import type { Access, Role } from '../../../services/access';
+import { accessRequest, type Access, type Role } from '../../../services/access';
+import { logout } from '../../../services/auth';
 
 export type AccessChange = {
     email: string;
@@ -9,24 +9,8 @@ export type AccessChange = {
 
 type CopyState = 'idle' | 'done' | 'manual';
 
-
-function isUnauthorizedError(err: unknown): boolean {
-    if (err === null || typeof err !== 'object') {
-        return false;
-    }
-
-    const candidate = err as { status?: unknown; message?: unknown };
-
-    if (candidate.status === 401) {
-        return true;
-    }
-
-    return typeof candidate.message === 'string' &&
-        /401|unauthorized/i.test(candidate.message);
-}
-
 function handleAuthFailure(): void {
-    localStorage.removeItem('token');
+    logout();
     window.location.href = '/login';
 }
 
@@ -55,17 +39,13 @@ function useShareAccess(id: string) {
 
             return true;
         } catch (reason) {
-            if (isUnauthorizedError(reason)) {
+            if (reason instanceof Error && 'status' in reason && reason.status === 401) {
                 handleAuthFailure();
 
                 return false;
             }
 
-            setError(
-                reason instanceof Error
-                    ? reason.message
-                    : 'Request failed'
-            );
+            setError(reason instanceof Error ? reason.message : 'Request failed');
 
             return false;
         } finally {
@@ -74,13 +54,13 @@ function useShareAccess(id: string) {
         }
     }
 
-    const open = useCallback(() => {
+    function open() {
         setAccess(undefined);
         setCopy('idle');
         setIsOpen(true);
 
         void requestAccess();
-    }, [id]);
+    }
 
     const close = useCallback(() => {
         setIsOpen(false);

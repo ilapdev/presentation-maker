@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef } from 'react';
-import type { MouseEvent } from 'react';
 import { useAppDispatch } from '../../store/hooks';
 import { setActiveTool } from '../../store/slices/editorSlice';
 import { addTextObject } from '../../store/slices/presentationSlice';
@@ -7,10 +6,7 @@ import SelectionFrame from '../SelectionFrame/SelectionFrame';
 import { useTextDraft } from './hooks/useTextDraft';
 import { useTextareaAutosize } from './hooks/useTextareaAutosize';
 import { draftWidth } from '../../domain/geometry';
-import {
-    DRAFT_MAX_WIDTH,
-    DRAFT_MIN_HEIGHT
-} from '../../domain/constants';
+import { DRAFT_MAX_WIDTH, DRAFT_MIN_HEIGHT } from '../../domain/constants';
 import styles from './TextPlacement.module.css';
 
 type TextPlacementProps = {
@@ -25,7 +21,6 @@ function TextPlacement({ origin }: TextPlacementProps) {
     const layerRef = useRef<HTMLDivElement>(null);
 
     const finishedRef = useRef(false);
-    const placedRef = useRef(false);
 
     const {
         pointRef,
@@ -58,17 +53,19 @@ function TextPlacement({ origin }: TextPlacementProps) {
         const rect = layerRef.current?.getBoundingClientRect();
 
         if (!cancel && input.value.trim() && rect) {
-            dispatch(addTextObject({
-                ...pointRef.current,
-                content: input.value,
-                width: draftWidth(pointRef.current.x),
-                height: Math.max(DRAFT_MIN_HEIGHT, input.scrollHeight),
-                fontFamily: 'Inter',
-                fontSize: 32,
-                fontColor: '#000000',
-                fontWeight: 400,
-                textAlign: 'left'
-            }));
+            dispatch(
+                addTextObject({
+                    ...pointRef.current,
+                    content: input.value,
+                    width: draftWidth(pointRef.current.x),
+                    height: Math.max(DRAFT_MIN_HEIGHT, input.scrollHeight),
+                    fontFamily: 'Inter',
+                    fontSize: 32,
+                    fontColor: '#000000',
+                    fontWeight: 400,
+                    textAlign: 'left'
+                })
+            );
         }
 
         dispatch(setActiveTool('move'));
@@ -79,10 +76,7 @@ function TextPlacement({ origin }: TextPlacementProps) {
             ref={layerRef}
             className={styles.layer}
             onPointerDown={event => {
-                if (
-                    event.button !== 0 ||
-                    event.target !== event.currentTarget
-                ) {
+                if (event.button !== 0 || event.target !== event.currentTarget) {
                     return;
                 }
 
@@ -100,20 +94,9 @@ function TextPlacement({ origin }: TextPlacementProps) {
             }}
             onClick={event => event.stopPropagation()}
         >
-            <div
-                ref={draftRef}
-                className={styles.draft}
-            >
-                <div
-                    className={styles.frame}
-                    aria-hidden="true"
-                >
-                    <SelectionFrame
-                        x={0}
-                        y={0}
-                        width={DRAFT_MAX_WIDTH}
-                        height={DRAFT_MIN_HEIGHT}
-                    />
+            <div ref={draftRef} className={styles.draft}>
+                <div className={styles.frame} aria-hidden="true">
+                    <SelectionFrame x={0} y={0} width={DRAFT_MAX_WIDTH} height={DRAFT_MIN_HEIGHT} />
                 </div>
 
                 <textarea
@@ -133,10 +116,7 @@ function TextPlacement({ origin }: TextPlacementProps) {
                             finishText(true);
                         }
 
-                        if (
-                            event.key === 'Enter' &&
-                            (event.ctrlKey || event.metaKey)
-                        ) {
+                        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                             event.preventDefault();
                             finishText();
                         }

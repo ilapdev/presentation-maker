@@ -1,8 +1,4 @@
-import {
-    createSlice,
-    type PayloadAction
-} from '@reduxjs/toolkit';
-
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 type ToastData = {
     id: number;
@@ -12,18 +8,20 @@ type ToastData = {
 
 type UiState = {
     toast: ToastData | null;
+    nextId: number;
 };
 
 const initialState: UiState = {
-    toast: null
+    toast: null,
+    nextId: 1
 };
 
 const uiSlice = createSlice({
     name: 'ui',
     initialState,
     reducers: {
-        setToast(state, action: PayloadAction<ToastData>) {
-            state.toast = action.payload;
+        setToast(state, action: PayloadAction<Omit<ToastData, 'id'>>) {
+            state.toast = { ...action.payload, id: state.nextId++ };
         },
 
         clearToast(state) {
@@ -32,9 +30,6 @@ const uiSlice = createSlice({
     }
 });
 
-export const {
-    setToast,
-    clearToast
-} = uiSlice.actions;
+export const { setToast, clearToast } = uiSlice.actions;
 
 export default uiSlice.reducer;

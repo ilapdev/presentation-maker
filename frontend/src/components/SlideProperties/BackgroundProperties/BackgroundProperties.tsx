@@ -28,11 +28,14 @@ function BackgroundProperties({
 }: BackgroundPropertiesProps) {
     const background = slide.background;
 
-    const [activeIndex, setActiveIndex] = useState<number | null>(
-        background.type === 'solid' ? 0 :
-        background.type === 'gradient' ? 1 :
-        background.type === 'image' ? 2 : null
-    );
+    const activeIndex = isImageOpen
+        ? 2
+        : {
+              solid: 0,
+              gradient: 1,
+              image: 2,
+              none: null
+          }[background.type];
 
     const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
@@ -57,17 +60,14 @@ function BackgroundProperties({
     ];
 
     function handleClearBackground() {
-        setActiveIndex(null);
         setHoverIndex(null);
         onClearBackground();
     }
 
     function handleBackgroundFieldClick() {
         if (background.type === 'gradient') {
-            setActiveIndex(1);
             onOpenGradient();
         } else {
-            setActiveIndex(0);
             onOpenBackgroundColor();
         }
     }
@@ -84,10 +84,7 @@ function BackgroundProperties({
                 />
             </div>
 
-            <div
-                className={styles.fillSwitcher}
-                onMouseLeave={() => setHoverIndex(null)}
-            >
+            <div className={styles.fillSwitcher} onMouseLeave={() => setHoverIndex(null)}>
                 <div
                     className={styles.fillIndicator}
                     style={{
@@ -102,50 +99,32 @@ function BackgroundProperties({
                         className={styles.fillTool}
                         onMouseEnter={() => setHoverIndex(index)}
                     >
-                        <Button
-                            item={tool.item}
-                            title={tool.name}
-                            onClick={() => {
-                                setActiveIndex(index);
-                                tool.onClick();
-                            }}
-                        />
+                        <Button item={tool.item} title={tool.name} onClick={tool.onClick} />
                     </div>
                 ))}
             </div>
 
             {imagePanel}
 
-            {!isImageOpen &&
-                (background.type === 'solid' ||
-                    background.type === 'gradient') && (
-                    <Button
-                        className={styles.backgroundField}
-                        title={
-                            background.type === 'gradient'
-                                ? 'Choose background gradient'
-                                : 'Choose background color'
-                        }
-                        onClick={handleBackgroundFieldClick}
-                    >
-                        <span
-                            className={styles.backgroundSwatch}
-                            style={getStyle(background)}
-                        />
+            {!isImageOpen && (background.type === 'solid' || background.type === 'gradient') && (
+                <Button
+                    className={styles.backgroundField}
+                    title={
+                        background.type === 'gradient'
+                            ? 'Choose background gradient'
+                            : 'Choose background color'
+                    }
+                    onClick={handleBackgroundFieldClick}
+                >
+                    <span className={styles.backgroundSwatch} style={getStyle(background)} />
 
-                        <span className={styles.backgroundValue}>
-                            {background.type === 'solid'
-                                ? background.color.toUpperCase()
-                                : 'Gradient'}
-                        </span>
+                    <span className={styles.backgroundValue}>
+                        {background.type === 'solid' ? background.color.toUpperCase() : 'Gradient'}
+                    </span>
 
-                        <img
-                            className={styles.backgroundChevron}
-                            src={chevronIcon}
-                            alt=""
-                        />
-                    </Button>
-                )}
+                    <img className={styles.backgroundChevron} src={chevronIcon} alt="" />
+                </Button>
+            )}
         </div>
     );
 }

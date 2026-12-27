@@ -25,6 +25,11 @@ async function readError(response: Response, fallback: string) {
     }
 }
 
+async function accessError(response: Response, fallback: string) {
+    const message = await readError(response, fallback);
+    return Object.assign(new Error(message), { status: response.status });
+}
+
 export async function accessRequest(
     id: string,
     change?: { email: string; role: Role | 'remove' }
@@ -43,13 +48,13 @@ export async function accessRequest(
         });
 
         if (!response.ok) {
-            throw new Error(await readError(response, 'Access update failed'));
+            throw await accessError(response, 'Access update failed');
         }
     }
 
     const response = await fetch(url, { headers });
     if (!response.ok) {
-        throw new Error(await readError(response, 'Cannot load permissions'));
+        throw await accessError(response, 'Cannot load permissions');
     }
 
     return response.json();

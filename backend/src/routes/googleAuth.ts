@@ -20,8 +20,7 @@ interface GooglePayload {
 export function registerGoogleAuth(app: FastifyInstance): void {
     const clientId = process.env.GOOGLE_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-    const frontendOrigin =
-        process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173';
+    const frontendOrigin = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173';
 
     if (!clientId) {
         throw new Error('GOOGLE_CLIENT_ID is missing in backend/.env');
@@ -31,11 +30,7 @@ export function registerGoogleAuth(app: FastifyInstance): void {
         throw new Error('GOOGLE_CLIENT_SECRET is missing in backend/.env');
     }
 
-    const googleClient = new OAuth2Client(
-        clientId,
-        clientSecret,
-        frontendOrigin
-    );
+    const googleClient = new OAuth2Client(clientId, clientSecret, frontendOrigin);
 
     prepare(`
         CREATE TABLE IF NOT EXISTS google_accounts (
@@ -55,15 +50,13 @@ export function registerGoogleAuth(app: FastifyInstance): void {
             });
         }
 
-        const body = request.body as {
-            code?: string;
-        } | undefined;
+        const body = request.body as
+            | {
+                  code?: string;
+              }
+            | undefined;
 
-        if (
-            typeof body?.code !== 'string' ||
-            !body.code ||
-            body.code.length > 4096
-        ) {
+        if (typeof body?.code !== 'string' || !body.code || body.code.length > 4096) {
             return reply.status(400).send({
                 error: 'Invalid Google authorization code'
             });
@@ -87,19 +80,15 @@ export function registerGoogleAuth(app: FastifyInstance): void {
             });
 
             payload = ticket.getPayload() as GooglePayload | undefined;
-        } catch (err) {
-            app.log.warn(err, 'Google token exchange failed');
+        } catch {
+            app.log.warn('Google token exchange failed');
 
             return reply.status(401).send({
                 error: 'Google sign-in failed'
             });
         }
 
-        if (
-            !payload?.sub ||
-            !payload.email ||
-            !payload.email_verified
-        ) {
+        if (!payload?.sub || !payload.email || !payload.email_verified) {
             return reply.status(401).send({
                 error: 'Google account could not be verified'
             });
@@ -155,11 +144,7 @@ export function registerGoogleAuth(app: FastifyInstance): void {
             user = { id, email };
         }
 
-        const token = jwt.sign(
-            { id: user.id, email: user.email },
-            SECRET,
-            { expiresIn: '7d' }
-        );
+        const token = jwt.sign({ id: user.id, email: user.email }, SECRET, { expiresIn: '7d' });
 
         reply.header('Cache-Control', 'no-store');
 

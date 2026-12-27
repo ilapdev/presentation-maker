@@ -29,26 +29,21 @@ type CommentAuthor = {
     email: string;
 };
 
-export function useComments(
-    presentationId: string,
-    slideId: string,
-    user: CommentAuthor | null
-) {
+export function useComments(presentationId: string, slideId: string, user: CommentAuthor | null) {
     const dispatch = useAppDispatch();
     const { startDrag } = useDomDrag();
     const [moving, setMoving] = useState<CommentMove | null>(null);
     const ignoreClick = useRef(false);
+    const openedRequest = useRef<number | null>(null);
 
     const comments = useAppSelector(getComments);
     const activeTool = useAppSelector(getActiveTool);
     const presentation = useAppSelector(getPresentation);
     const commentNavigation = useAppSelector(getCommentNavigation);
 
-    const [position, setPosition] =
-        useState<CommentPosition | null>(null);
+    const [position, setPosition] = useState<CommentPosition | null>(null);
 
-    const [activeCommentId, setActiveCommentId] =
-        useState<string | null>(null);
+    const [activeCommentId, setActiveCommentId] = useState<string | null>(null);
 
     const [text, setText] = useState('');
     const [saving, setSaving] = useState(false);
@@ -69,19 +64,18 @@ export function useComments(
         moving?.id === comment.id ? { ...comment, ...moving } : comment
     );
 
-    const activeComment = visibleComments.find(
-        comment => comment.id === activeCommentId
-    );
+    const activeComment = visibleComments.find(comment => comment.id === activeCommentId);
 
     const replies = activeComment
-        ? comments.filter(comment =>
-            comment.parentId === activeComment.id &&
-            comment.presentationId === presentationId &&
-            comment.slideId === slideId &&
-            !comment.resolved
-        ).sort((first, second) =>
-            first.createdAt.localeCompare(second.createdAt)
-        )
+        ? comments
+              .filter(
+                  comment =>
+                      comment.parentId === activeComment.id &&
+                      comment.presentationId === presentationId &&
+                      comment.slideId === slideId &&
+                      !comment.resolved
+              )
+              .sort((first, second) => first.createdAt.localeCompare(second.createdAt))
         : [];
 
     useEffect(() => {
@@ -107,33 +101,32 @@ export function useComments(
     }, [presentationId, slideId]);
 
     useEffect(() => {
-        if (!commentNavigation || commentNavigation.slideId !== slideId) {
+        if (
+            !commentNavigation ||
+            commentNavigation.slideId !== slideId ||
+            openedRequest.current === commentNavigation.requestId
+        ) {
             return;
         }
 
-        const targetComment = comments.find(comment =>
-            comment.id === commentNavigation.commentId &&
-            comment.presentationId === presentationId &&
-            comment.slideId === slideId &&
-            comment.parentId === null &&
-            !comment.resolved
+        const targetComment = comments.find(
+            comment =>
+                comment.id === commentNavigation.commentId &&
+                comment.presentationId === presentationId &&
+                comment.slideId === slideId &&
+                comment.parentId === null &&
+                !comment.resolved
         );
 
         if (!targetComment) {
             return;
         }
 
+        openedRequest.current = commentNavigation.requestId;
         setPosition(null);
         setText('');
         setActiveCommentId(targetComment.id);
-    }, [
-        commentNavigation?.requestId,
-        commentNavigation?.commentId,
-        commentNavigation?.slideId,
-        presentationId,
-        slideId,
-        comments
-    ]);
+    }, [commentNavigation, presentationId, slideId, comments]);
 
     useEffect(() => {
         if (!position && !activeCommentId) {
@@ -206,11 +199,12 @@ export function useComments(
                 try {
                     await dispatch(moveCommentAsync(next)).unwrap();
                 } catch {
-                    dispatch(setToast({
-                        id: Date.now(),
-                        message: 'Failed to move comment',
-                        type: 'error'
-                    }));
+                    dispatch(
+                        setToast({
+                            message: 'Failed to move comment',
+                            type: 'error'
+                        })
+                    );
                 } finally {
                     setMoving(null);
                     pendingRef.current = false;
@@ -241,14 +235,8 @@ export function useComments(
         }
 
         setPosition({
-            x: Math.max(0, Math.min(
-                1,
-                (event.clientX - rect.left) / rect.width
-            )),
-            y: Math.max(0, Math.min(
-                1,
-                (event.clientY - rect.top) / rect.height
-            ))
+            x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
+            y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height))
         });
 
         setActiveCommentId(null);
@@ -276,9 +264,7 @@ export function useComments(
         setSaving(true);
 
         try {
-            await dispatch(
-                savePresentationAsync(presentation)
-            ).unwrap();
+            await dispatch(savePresentationAsync(presentation)).unwrap();
 
             const comment = await dispatch(
                 addCommentAsync({
@@ -296,17 +282,19 @@ export function useComments(
                 setActiveCommentId(comment.id);
             }
 
-            dispatch(setToast({
-                id: Date.now(),
-                message: 'Comment added',
-                type: 'success'
-            }));
+            dispatch(
+                setToast({
+                    message: 'Comment added',
+                    type: 'success'
+                })
+            );
         } catch {
-            dispatch(setToast({
-                id: Date.now(),
-                message: 'Failed to add comment',
-                type: 'error'
-            }));
+            dispatch(
+                setToast({
+                    message: 'Failed to add comment',
+                    type: 'error'
+                })
+            );
         } finally {
             pendingRef.current = false;
             setSaving(false);
@@ -316,13 +304,7 @@ export function useComments(
     async function handleAddReply() {
         const message = text.trim();
 
-        if (
-            !activeComment ||
-            !message ||
-            message.length > 5000 ||
-            !user ||
-            pendingRef.current
-        ) {
+        if (!activeComment || !message || message.length > 5000 || !user || pendingRef.current) {
             return;
         }
 
@@ -347,17 +329,19 @@ export function useComments(
                 setText('');
             }
 
-            dispatch(setToast({
-                id: Date.now(),
-                message: 'Reply added',
-                type: 'success'
-            }));
+            dispatch(
+                setToast({
+                    message: 'Reply added',
+                    type: 'success'
+                })
+            );
         } catch {
-            dispatch(setToast({
-                id: Date.now(),
-                message: 'Failed to add reply',
-                type: 'error'
-            }));
+            dispatch(
+                setToast({
+                    message: 'Failed to add reply',
+                    type: 'error'
+                })
+            );
         } finally {
             pendingRef.current = false;
             setSaving(false);
@@ -374,9 +358,7 @@ export function useComments(
         setPosition(null);
         setText('');
 
-        setActiveCommentId(
-            previousId => previousId === id ? null : id
-        );
+        setActiveCommentId(previousId => (previousId === id ? null : id));
     }
 
     function handleCloseComment() {
@@ -401,9 +383,7 @@ export function useComments(
         setSaving(true);
 
         try {
-            await dispatch(
-                removeCommentAsync(id)
-            ).unwrap();
+            await dispatch(removeCommentAsync(id)).unwrap();
 
             if (isRootComment && contextRef.current === context) {
                 setActiveCommentId(null);
@@ -411,19 +391,19 @@ export function useComments(
                 setText('');
             }
 
-            dispatch(setToast({
-                id: Date.now(),
-                message: isRootComment ? 'Comment deleted' : 'Reply deleted',
-                type: 'success'
-            }));
+            dispatch(
+                setToast({
+                    message: isRootComment ? 'Comment deleted' : 'Reply deleted',
+                    type: 'success'
+                })
+            );
         } catch {
-            dispatch(setToast({
-                id: Date.now(),
-                message: isRootComment
-                    ? 'Failed to delete comment'
-                    : 'Failed to delete reply',
-                type: 'error'
-            }));
+            dispatch(
+                setToast({
+                    message: isRootComment ? 'Failed to delete comment' : 'Failed to delete reply',
+                    type: 'error'
+                })
+            );
         } finally {
             pendingRef.current = false;
             setSaving(false);
@@ -441,9 +421,7 @@ export function useComments(
         setSaving(true);
 
         try {
-            await dispatch(
-                resolveCommentAsync(id)
-            ).unwrap();
+            await dispatch(resolveCommentAsync(id)).unwrap();
 
             if (contextRef.current === context) {
                 setActiveCommentId(null);
@@ -451,17 +429,19 @@ export function useComments(
                 setText('');
             }
 
-            dispatch(setToast({
-                id: Date.now(),
-                message: 'Comment resolved',
-                type: 'success'
-            }));
+            dispatch(
+                setToast({
+                    message: 'Comment resolved',
+                    type: 'success'
+                })
+            );
         } catch {
-            dispatch(setToast({
-                id: Date.now(),
-                message: 'Failed to resolve comment',
-                type: 'error'
-            }));
+            dispatch(
+                setToast({
+                    message: 'Failed to resolve comment',
+                    type: 'error'
+                })
+            );
         } finally {
             pendingRef.current = false;
             setSaving(false);

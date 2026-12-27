@@ -1,8 +1,8 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { PresentationState } from '../presentationSlice';
 import type { TextObject } from '../../../types/objects';
-import type { TextStyleChanges } from '../../../functions/objects';
 import {
+    type TextStyleChanges,
     addTextObject as addTextObjFn,
     addImageObject as addImageObjFn,
     removeObject as removeObjFn,
@@ -88,10 +88,34 @@ export const objectReducers = {
         );
     },
 
-    removeObject: (
+    removeSelectedObjects(state: PresentationState) {
+        const slide = state.presentation?.slides.find(item => item.id === state.activeSlideId);
+        if (!slide || !state.selectedObjectIds.length) return;
+        const selected = new Set(state.selectedObjectIds);
+        slide.objects = slide.objects.filter(object => !selected.has(object.id));
+        state.selectedObjectIds = [];
+    },
+
+    moveObjects(
         state: PresentationState,
-        action: PayloadAction<string>
-    ) => {
+        action: PayloadAction<{
+            slideId: string;
+            positions: { id: string; x: number; y: number }[];
+        }>
+    ) {
+        if (state.activeSlideId !== action.payload.slideId) return;
+        const slide = state.presentation?.slides.find(item => item.id === state.activeSlideId);
+        if (!slide) return;
+        const positions = new Map(action.payload.positions.map(point => [point.id, point]));
+        for (const object of slide.objects) {
+            const point = positions.get(object.id);
+            if (!point) continue;
+            object.x = point.x;
+            object.y = point.y;
+        }
+    },
+
+    removeObject: (state: PresentationState, action: PayloadAction<string>) => {
         if (!state.presentation || !state.activeSlideId) return;
 
         const index = state.presentation.slides.findIndex(
@@ -104,14 +128,9 @@ export const objectReducers = {
 
         if (!slide) return;
 
-        state.presentation.slides[index] = removeObjFn(
-            slide,
-            action.payload
-        );
+        state.presentation.slides[index] = removeObjFn(slide, action.payload);
 
-        state.selectedObjectIds = state.selectedObjectIds.filter(
-            id => id !== action.payload
-        );
+        state.selectedObjectIds = state.selectedObjectIds.filter(id => id !== action.payload);
     },
 
     moveObject: (

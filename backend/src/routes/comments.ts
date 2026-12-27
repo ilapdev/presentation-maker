@@ -59,35 +59,37 @@ function accessCondition(requireEditor: boolean): string {
     `;
 }
 
-
 async function commentRoutes(app: FastifyInstance): Promise<void> {
-    app.get('/:presentationId', {
-        preHandler: [app.authenticate]
-    }, async (request, reply) => {
-        const user = request.user;
+    app.get(
+        '/:presentationId',
+        {
+            preHandler: [app.authenticate]
+        },
+        async (request, reply) => {
+            const user = request.user;
 
-        if (!user) {
-            return reply.status(401).send({ error: 'Unauthorized' });
-        }
+            if (!user) {
+                return reply.status(401).send({ error: 'Unauthorized' });
+            }
 
-        const { presentationId } = request.params as {
-            presentationId: string;
-        };
+            const { presentationId } = request.params as {
+                presentationId: string;
+            };
 
-        const presentation = prepare(`
+            const presentation = prepare(`
             SELECT id
             FROM presentations
             WHERE id = ?
             ${accessCondition(false)}
         `).get(presentationId, user.id, user.id);
 
-        if (!presentation) {
-            return reply.status(404).send({
-                error: 'Presentation not found'
-            });
-        }
+            if (!presentation) {
+                return reply.status(404).send({
+                    error: 'Presentation not found'
+                });
+            }
 
-        const comments = prepare(`
+            const comments = prepare(`
             SELECT
                 comments.id,
                 comments.presentation_id AS presentationId,
@@ -106,136 +108,126 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
             ORDER BY comments.created_at ASC
         `).all(presentationId) as CommentRow[];
 
-        return reply.send(
-            comments.map(comment => ({
-                ...comment,
-                resolved: Boolean(comment.resolved)
-            }))
-        );
-    });
-
-    app.post('/', {
-        preHandler: [app.authenticate]
-    }, async (request, reply) => {
-        const user = request.user;
-
-        if (!user) {
-            return reply.status(401).send({ error: 'Unauthorized' });
+            return reply.send(
+                comments.map(comment => ({
+                    ...comment,
+                    resolved: Boolean(comment.resolved)
+                }))
+            );
         }
+    );
 
-        const body = request.body as CreateCommentBody | undefined;
+    app.post(
+        '/',
+        {
+            preHandler: [app.authenticate]
+        },
+        async (request, reply) => {
+            const user = request.user;
 
-        if (
-            !body ||
-            typeof body.presentationId !== 'string' ||
-            typeof body.slideId !== 'string' ||
-            typeof body.text !== 'string' ||
-            !body.text.trim() ||
-            body.text.length > 5000 ||
-            !Number.isFinite(body.x) ||
-            !Number.isFinite(body.y) ||
-            body.x < 0 ||
-            body.x > 1 ||
-            body.y < 0 ||
-            body.y > 1 ||
-            (
-                body.parentId !== undefined &&
-                (
-                    typeof body.parentId !== 'string' ||
-                    !body.parentId.trim()
-                )
-            )
-        ) {
-            return reply.status(400).send({
-                error: 'Invalid comment data'
-            });
-        }
+            if (!user) {
+                return reply.status(401).send({ error: 'Unauthorized' });
+            }
 
-        const presentation = prepare(`
+            const body = request.body as CreateCommentBody | undefined;
+
+            if (
+                !body ||
+                typeof body.presentationId !== 'string' ||
+                typeof body.slideId !== 'string' ||
+                typeof body.text !== 'string' ||
+                !body.text.trim() ||
+                body.text.length > 5000 ||
+                !Number.isFinite(body.x) ||
+                !Number.isFinite(body.y) ||
+                body.x < 0 ||
+                body.x > 1 ||
+                body.y < 0 ||
+                body.y > 1 ||
+                (body.parentId !== undefined &&
+                    (typeof body.parentId !== 'string' || !body.parentId.trim()))
+            ) {
+                return reply.status(400).send({
+                    error: 'Invalid comment data'
+                });
+            }
+
+            const presentation = prepare(`
             SELECT id, data
             FROM presentations
             WHERE id = ?
             ${accessCondition(true)}
-        `).get(
-            body.presentationId,
-            user.id,
-            user.id
-        ) as PresentationRecord | undefined;
+        `).get(body.presentationId, user.id, user.id) as PresentationRecord | undefined;
 
-        if (!presentation) {
-            return reply.status(404).send({
-                error: 'Presentation not found'
-            });
-        }
+            if (!presentation) {
+                return reply.status(404).send({
+                    error: 'Presentation not found'
+                });
+            }
 
-        const data = parseSlides(presentation.data);
+            const data = parseSlides(presentation.data);
 
-        if (!data || !Array.isArray(data.slides)) {
-            return reply.status(500).send({
-                error: 'Presentation data is corrupted'
-            });
-        }
+            if (!data || !Array.isArray(data.slides)) {
+                return reply.status(500).send({
+                    error: 'Presentation data is corrupted'
+                });
+            }
 
-        const slideExists = data.slides.some(
-            slide => slide.id === body.slideId
-        );
+            const slideExists = data.slides.some(slide => slide?.id === body.slideId);
 
-        if (!slideExists) {
-            return reply.status(404).send({
-                error: 'Slide not found'
-            });
-        }
+            if (!slideExists) {
+                return reply.status(404).send({
+                    error: 'Slide not found'
+                });
+            }
 
-        let x = body.x;
-        let y = body.y;
-        let parentId: string | null = null;
+            let x = body.x;
+            let y = body.y;
+            let parentId: string | null = null;
 
-        if (body.parentId !== undefined) {
-            const parentComment = prepare(`
+            if (body.parentId !== undefined) {
+                const parentComment = prepare(`
                 SELECT id, x, y, resolved
                 FROM comments
                 WHERE id = ?
                 AND presentation_id = ?
                 AND slide_id = ?
                 AND parent_id IS NULL
-            `).get(
-                body.parentId,
-                body.presentationId,
-                body.slideId
-            ) as ParentCommentRecord | undefined;
+            `).get(body.parentId, body.presentationId, body.slideId) as
+                    ParentCommentRecord | undefined;
 
-            if (!parentComment) {
-                return reply.status(404).send({
-                    error: 'Parent comment not found'
-                });
+                if (!parentComment) {
+                    return reply.status(404).send({
+                        error: 'Parent comment not found'
+                    });
+                }
+
+                if (parentComment.resolved) {
+                    return reply.status(409).send({
+                        error: 'Comment is resolved'
+                    });
+                }
+
+                parentId = parentComment.id;
+                x = parentComment.x;
+                y = parentComment.y;
             }
 
-            if (parentComment.resolved) {
-                return reply.status(409).send({
-                    error: 'Comment is resolved'
-                });
-            }
+            const comment = {
+                id: randomUUID(),
+                presentationId: body.presentationId,
+                slideId: body.slideId,
+                userId: user.id,
+                authorEmail: user.email,
+                text: body.text.trim(),
+                x,
+                y,
+                createdAt: new Date().toISOString(),
+                resolved: false,
+                parentId
+            };
 
-            parentId = parentComment.id;
-            x = parentComment.x;
-            y = parentComment.y;
-        }
-
-        const comment = {
-            id: randomUUID(),
-            presentationId: body.presentationId,
-            slideId: body.slideId,
-            userId: user.id,
-            authorEmail: user.email,
-            text: body.text.trim(),
-            x,
-            y,
-            createdAt: new Date().toISOString(),
-            resolved: false,
-            parentId
-        };
-
-        prepare(`
+            prepare(`
             INSERT INTO comments (
                 id,
                 presentation_id,
@@ -250,54 +242,60 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `).run(
-            comment.id,
-            comment.presentationId,
-            comment.slideId,
-            comment.userId,
-            comment.text,
-            comment.x,
-            comment.y,
-            comment.createdAt,
-            0,
-            comment.parentId
-        );
+                comment.id,
+                comment.presentationId,
+                comment.slideId,
+                comment.userId,
+                comment.text,
+                comment.x,
+                comment.y,
+                comment.createdAt,
+                0,
+                comment.parentId
+            );
 
-        return reply.status(201).send(comment);
-    });
-
-    app.patch('/:id/position', {
-        preHandler: [app.authenticate]
-    }, async (request, reply) => {
-        const user = request.user;
-
-        if (!user) {
-            return reply.status(401).send({ error: 'Unauthorized' });
+            return reply.status(201).send(comment);
         }
+    );
 
-        const { id } = request.params as {
-            id: string;
-        };
+    app.patch(
+        '/:id/position',
+        {
+            preHandler: [app.authenticate]
+        },
+        async (request, reply) => {
+            const user = request.user;
 
-        const body = request.body as {
-            x: number;
-            y: number;
-        } | undefined;
+            if (!user) {
+                return reply.status(401).send({ error: 'Unauthorized' });
+            }
 
-        if (
-            !body ||
-            !Number.isFinite(body.x) ||
-            body.x < 0 ||
-            body.x > 1 ||
-            !Number.isFinite(body.y) ||
-            body.y < 0 ||
-            body.y > 1
-        ) {
-            return reply.status(400).send({
-                error: 'Invalid position'
-            });
-        }
+            const { id } = request.params as {
+                id: string;
+            };
 
-        const parent = prepare(`
+            const body = request.body as
+                | {
+                      x: number;
+                      y: number;
+                  }
+                | undefined;
+
+            if (
+                !body ||
+                !Number.isFinite(body.x) ||
+                body.x < 0 ||
+                body.x > 1 ||
+                !Number.isFinite(body.y) ||
+                body.y < 0 ||
+                body.y > 1
+            ) {
+                return reply.status(400).send({
+                    error: 'Invalid position'
+                });
+            }
+
+            const parent = prepare(`
             SELECT c.id
             FROM comments c
             JOIN presentations p ON p.id = c.presentation_id
@@ -316,39 +314,43 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
             )
         `).get(id, user.id, user.id, user.id);
 
-        if (!parent) {
-            return reply.status(404).send({
-                error: 'Comment not found'
-            });
-        }
+            if (!parent) {
+                return reply.status(404).send({
+                    error: 'Comment not found'
+                });
+            }
 
-        prepare(`
+            prepare(`
             UPDATE comments
             SET x = ?, y = ?
             WHERE id = ? OR parent_id = ?
         `).run(body.x, body.y, id, id);
 
-        return reply.status(200).send({
-            id,
-            x: body.x,
-            y: body.y
-        });
-    });
-
-    app.patch('/:id', {
-        preHandler: [app.authenticate]
-    }, async (request, reply) => {
-        const user = request.user;
-
-        if (!user) {
-            return reply.status(401).send({ error: 'Unauthorized' });
+            return reply.status(200).send({
+                id,
+                x: body.x,
+                y: body.y
+            });
         }
+    );
 
-        const { id } = request.params as {
-            id: string;
-        };
+    app.patch(
+        '/:id',
+        {
+            preHandler: [app.authenticate]
+        },
+        async (request, reply) => {
+            const user = request.user;
 
-        const result = prepare(`
+            if (!user) {
+                return reply.status(401).send({ error: 'Unauthorized' });
+            }
+
+            const { id } = request.params as {
+                id: string;
+            };
+
+            const result = prepare(`
             UPDATE comments
             SET resolved = 1
             WHERE id = ?
@@ -367,32 +369,36 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
             )
         `).run(id, user.id, user.id, user.id);
 
-        if (result.changes === 0) {
-            return reply.status(404).send({
-                error: 'Comment not found'
+            if (result.changes === 0) {
+                return reply.status(404).send({
+                    error: 'Comment not found'
+                });
+            }
+
+            return reply.status(200).send({
+                id,
+                resolved: true
             });
         }
+    );
 
-        return reply.status(200).send({
-            id,
-            resolved: true
-        });
-    });
+    app.delete(
+        '/:id',
+        {
+            preHandler: [app.authenticate]
+        },
+        async (request, reply) => {
+            const user = request.user;
 
-    app.delete('/:id', {
-        preHandler: [app.authenticate]
-    }, async (request, reply) => {
-        const user = request.user;
+            if (!user) {
+                return reply.status(401).send({ error: 'Unauthorized' });
+            }
 
-        if (!user) {
-            return reply.status(401).send({ error: 'Unauthorized' });
-        }
+            const { id } = request.params as {
+                id: string;
+            };
 
-        const { id } = request.params as {
-            id: string;
-        };
-
-        const result = prepare(`
+            const result = prepare(`
             DELETE FROM comments
             WHERE id = ?
             AND user_id = ?
@@ -410,14 +416,15 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
             )
         `).run(id, user.id, user.id, user.id);
 
-        if (result.changes === 0) {
-            return reply.status(404).send({
-                error: 'Comment not found'
-            });
-        }
+            if (result.changes === 0) {
+                return reply.status(404).send({
+                    error: 'Comment not found'
+                });
+            }
 
-        return reply.status(204).send();
-    });
+            return reply.status(204).send();
+        }
+    );
 }
 
 export default commentRoutes;

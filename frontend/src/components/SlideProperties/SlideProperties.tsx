@@ -1,17 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import {
-    getActiveSlide,
-    getPresentation,
-    getComments,
-    getActiveTool
-} from '../../store/slices/selectors';
+import { getActiveSlide, getPresentation, getComments } from '../../store/slices/selectors';
 
-import { clearSlideBackground } from '../../store/slices/presentationSlice';
-import { setActiveTool } from '../../store/slices/editorSlice';
+import { clearSlideBackground, setActiveSlide } from '../../store/slices/presentationSlice';
+import { openCommentFromSidebar } from '../../store/slices/editorSlice';
 import { useSlideProperties } from './hooks/useSlideProperties';
 
+import Button from '../Button/Button';
 import TextProperties from './TextProperties/TextProperties';
 import BackgroundProperties from './BackgroundProperties/BackgroundProperties';
 import ImageFillPanel from './BackgroundProperties/ImageFillPanel/ImageFillPanel';
@@ -19,8 +15,6 @@ import PresentationActions from './PresentationActions/PresentationActions';
 import ColorPicker from '../ColorPicker/ColorPicker';
 
 import styles from './SlideProperties.module.css';
-import { setActiveSlide } from '../../store/slices/presentationSlice';
-import { openCommentFromSidebar } from '../../store/slices/editorSlice';
 
 type SlidePropertiesProps = {
     slideWidth: number;
@@ -29,16 +23,12 @@ type SlidePropertiesProps = {
 
 type PanelTab = 'design' | 'comments';
 
-function SlideProperties({
-    slideWidth,
-    slideHeight
-}: SlidePropertiesProps) {
+function SlideProperties({ slideWidth, slideHeight }: SlidePropertiesProps) {
     const dispatch = useAppDispatch();
 
     const slide = useAppSelector(getActiveSlide);
     const presentation = useAppSelector(getPresentation);
     const comments = useAppSelector(getComments);
-    const activeTool = useAppSelector(getActiveTool);
 
     const [activeTab, setActiveTab] = useState<PanelTab>('design');
     const [isImageOpen, setIsImageOpen] = useState(false);
@@ -53,6 +43,11 @@ function SlideProperties({
         isColorPickerOpen,
         setIsColorPickerOpen
     } = useSlideProperties();
+
+    useEffect(() => {
+        setIsImageOpen(false);
+        setIsColorPickerOpen(false);
+    }, [slide?.id, textObject?.id, setIsColorPickerOpen]);
 
     function changeTab(tab: PanelTab) {
         setActiveTab(tab);
@@ -69,10 +64,7 @@ function SlideProperties({
             });
         }
 
-        openColorPicker(
-            textObject ? 'text' : 'background',
-            type
-        );
+        openColorPicker(textObject ? 'text' : 'background', type);
     }
 
     function openImagePanel() {
@@ -85,6 +77,7 @@ function SlideProperties({
     }
 
     function clearBackground() {
+        setIsColorPickerOpen(false);
         setIsImageOpen(false);
         dispatch(clearSlideBackground());
     }
@@ -93,65 +86,59 @@ function SlideProperties({
         return null;
     }
 
-    const presentationComments = comments
-        .filter(comment =>
-            comment.presentationId === presentation.id &&
-            comment.parentId === null &&
-            !comment.resolved &&
-            presentation.slides.some(
-                item => item.id === comment.slideId
-            )
-        )
-        .sort((a, b) =>
-            b.createdAt.localeCompare(a.createdAt)
-        );
+    const slideNames = new Map(presentation.slides.map(item => [item.id, item.name]));
+    const presentationComments =
+        activeTab === 'comments'
+            ? comments
+                  .filter(
+                      comment =>
+                          comment.presentationId === presentation.id &&
+                          comment.parentId === null &&
+                          !comment.resolved &&
+                          slideNames.has(comment.slideId)
+                  )
+                  .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+            : [];
+
+    const currentSlideId = slide.id;
 
     function navigateToComment(commentId: string, slideId: string) {
-        if (!slide) {
-            return;
-        }
-
-        if (slide.id !== slideId) {
+        if (currentSlideId !== slideId) {
             dispatch(setActiveSlide(slideId));
         }
 
-        dispatch(openCommentFromSidebar({
-            commentId,
-            slideId
-        }));
+        dispatch(
+            openCommentFromSidebar({
+                commentId,
+                slideId
+            })
+        );
     }
+
     return (
         <div className={styles.container}>
             <PresentationActions presentation={presentation} />
 
             <div className={styles.tabs}>
-                <button
-                    type="button"
-                    className={`${styles.tab} ${
-                        activeTab === 'design' ? styles.activeTab : ''
-                    }`}
+                <Button
+                    className={`${styles.tab} ${activeTab === 'design' ? styles.activeTab : ''}`}
                     aria-pressed={activeTab === 'design'}
                     onClick={() => changeTab('design')}
                 >
                     Design
-                </button>
+                </Button>
 
-                <button
-                    type="button"
-                    className={`${styles.tab} ${
-                        activeTab === 'comments' ? styles.activeTab : ''
-                    }`}
+                <Button
+                    className={`${styles.tab} ${activeTab === 'comments' ? styles.activeTab : ''}`}
                     aria-pressed={activeTab === 'comments'}
                     onClick={() => changeTab('comments')}
                 >
-                    Комментарии
-                </button>
+                    РљРѕРјРјРµРЅС‚Р°СЂРёРё
+                </Button>
             </div>
 
             <div className={styles.slideHeader}>
-                <span className={styles.slideName}>
-                    {slide.name}
-                </span>
+                <span className={styles.slideName}>{slide.name}</span>
             </div>
 
             <div className={styles.panelContent}>
@@ -170,6 +157,7 @@ function SlideProperties({
 
                             <div className={styles.imageFillSection}>
                                 <ImageFillPanel
+                                    key={JSON.stringify([slide.id, textObject.id])}
                                     isOpen={isImageOpen}
                                     isText
                                     imageUrl={textObject.imageFill}
@@ -184,6 +172,7 @@ function SlideProperties({
                         </>
                     ) : (
                         <BackgroundProperties
+                            key={slide.id}
                             slide={slide}
                             isImageOpen={isImageOpen}
                             onOpenBackgroundColor={() => chooseColor('solid')}
@@ -199,66 +188,56 @@ function SlideProperties({
                                             ? slide.background.src
                                             : undefined
                                     }
-                                    onTextImageChange={() => {}}
                                     onClose={closeImagePanel}
                                 />
                             }
                         />
                     )
                 ) : (
-                    
-                    
-                <div className={styles.commentsSection}>
-                    {presentationComments.length === 0 ? (
-                        <p className={styles.emptyComments}>
-                            В презентации пока нет комментариев.
-                        </p>
-                    ) : (
-                        <div className={styles.commentsList}>
-                            {presentationComments.map((comment, index) => {
-                                const author = comment.authorEmail || 'User';
+                    <div className={styles.commentsSection}>
+                        {presentationComments.length === 0 ? (
+                            <p className={styles.emptyComments}>
+                                Р’ РїСЂРµР·РµРЅС‚Р°С†РёРё РїРѕРєР° РЅРµС‚ РєРѕРјРјРµРЅС‚Р°СЂРёРµРІ.
+                            </p>
+                        ) : (
+                            <div className={styles.commentsList}>
+                                {presentationComments.map((comment, index) => {
+                                    const author = comment.authorEmail || 'User';
 
-                                const commentSlide = presentation.slides.find(
-                                    item => item.id === comment.slideId
-                                );
+                                    return (
+                                        <Button
+                                            key={comment.id}
 
-                                return (
-                                    <button
-                                        key={comment.id}
-                                        type="button"
-                                        className={styles.commentItem}
-                                        onClick={() => navigateToComment(
-                                            comment.id,
-                                            comment.slideId
-                                        )}
-                                    >
-                                        <div className={styles.commentAvatar}>
-                                            {author.charAt(0).toUpperCase()}
-                                        </div>
-
-                                        <div className={styles.commentContent}>
-                                            <span className={styles.commentMeta}>
-                                                #{presentationComments.length - index}
-                                                {' · '}
-                                                {commentSlide?.name ?? 'Слайд'}
+                                            className={styles.commentItem}
+                                            onClick={() =>
+                                                navigateToComment(comment.id, comment.slideId)
+                                            }
+                                        >
+                                            <span className={styles.commentAvatar}>
+                                                {author.charAt(0).toUpperCase()}
                                             </span>
 
-                                            <span className={styles.commentAuthor}>
-                                                {author.split('@')[0]}
+                                            <span className={styles.commentContent}>
+                                                <span className={styles.commentMeta}>
+                                                    #{presentationComments.length - index}
+                                                    {' В· '}
+                                                    {slideNames.get(comment.slideId)}
+                                                </span>
+
+                                                <span className={styles.commentAuthor}>
+                                                    {author.split('@')[0]}
+                                                </span>
+
+                                                <span className={styles.commentText}>
+                                                    {comment.text}
+                                                </span>
                                             </span>
-
-                                            <p className={styles.commentText}>
-                                                {comment.text}
-                                            </p>
-                                        </div>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    )}
-                </div>
-
-
+                                        </Button>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
                 )}
             </div>
 

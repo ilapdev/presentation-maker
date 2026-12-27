@@ -6,6 +6,17 @@ export function useHistoryKeyboard() {
 
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
+            const target = event.target;
+            if (
+                event.defaultPrevented ||
+                event.isComposing ||
+                target instanceof HTMLInputElement ||
+                target instanceof HTMLTextAreaElement ||
+                (target instanceof HTMLElement && target.isContentEditable)
+            ) {
+                return;
+            }
+
             if (!(event.ctrlKey || event.metaKey) || event.repeat) {
                 return;
             }

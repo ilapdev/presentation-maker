@@ -1,5 +1,5 @@
 .buttonClass {
-    font: 14px/16px "EuclidCircularA-Light", sans-serif;
+    font: 14px/16px 'EuclidCircularA-Light', sans-serif;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -8,8 +8,14 @@
     border: none;
     border-radius: 10px;
     cursor: pointer;
-    transition: all 0.2s ease;
-    outline: none;
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.buttonClass:focus-visible {
+    outline: 2px solid #0d99ff;
+    outline-offset: 2px;
 }
 
 .buttonClass::after {
@@ -22,8 +28,3 @@
     background-repeat: no-repeat;
     flex-shrink: 0;
 }
-
-
-
-
-

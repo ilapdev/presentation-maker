@@ -22,15 +22,14 @@ function useAuth() {
                 : RegisterSchema.safeParse({
                       email,
                       password,
-                      passwordConfirm,
+                      passwordConfirm
                   });
 
-    
         if (!result.success) {
             const message = result.error.issues[0]?.message ?? 'Invalid input';
 
             setError(message);
-            dispatch(setToast({ id: Date.now(), message, type: 'error' }));
+            dispatch(setToast({ message, type: 'error' }));
 
             return false;
         }
@@ -40,25 +39,23 @@ function useAuth() {
         try {
             if (mode === 'login') {
                 await login(result.data.email, result.data.password);
-                dispatch(setToast({ id: Date.now(), message: 'Successfully signed in', type: 'success' }));
+                dispatch(setToast({ message: 'Successfully signed in', type: 'success' }));
             } else {
                 await register(result.data.email, result.data.password);
                 setPasswordConfirm('');
-                dispatch(setToast({  id: Date.now(), message: 'Account created', type: 'success' }));
+                dispatch(setToast({ message: 'Account created', type: 'success' }));
             }
             return true;
         } catch (error) {
             let message =
-                mode === 'login'
-                    ? 'Не удалось войти в аккаунт'
-                    : 'Не удалось зарегистрироваться';
+                mode === 'login' ? 'Не удалось войти в аккаунт' : 'Не удалось зарегистрироваться';
 
             if (error instanceof Error) {
                 message = error.message;
             }
 
             setError(message);
-            dispatch(setToast({ id: Date.now(), message, type: 'error' }));
+            dispatch(setToast({ message, type: 'error' }));
             return false;
         } finally {
             setLoading(false);
@@ -74,7 +71,7 @@ function useAuth() {
         setPasswordConfirm,
         error,
         loading,
-        handleSubmit,
+        handleSubmit
     };
 }
 

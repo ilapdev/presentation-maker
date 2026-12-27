@@ -25,12 +25,7 @@ type CommentPopupProps = {
     onResolve: () => void;
 };
 
-type OpenMenu = {
-    type: 'thread';
-} | {
-    type: 'message';
-    id: string;
-} | null;
+type OpenMenu = | { type: 'thread'; } | { type: 'message'; id: string; } | null;
 
 function CommentPopup({
     x,
@@ -48,9 +43,7 @@ function CommentPopup({
     onResolve
 }: CommentPopupProps) {
     const [menu, setMenu] = useState<OpenMenu>(null);
-    const menuKey = menu?.type === 'message'
-        ? `message-${menu.id}`
-        : 'thread';
+    const menuKey = menu?.type === 'message' ? `message-${menu.id}` : 'thread';
 
     useEffect(() => {
         if (!menu) return;
@@ -70,7 +63,7 @@ function CommentPopup({
         return () => {
             document.removeEventListener('mousedown', handleMouseDown);
         };
-    }, [menuKey]);
+    }, [menu, menuKey]);
 
     useEffect(() => {
         setMenu(null);
@@ -79,8 +72,8 @@ function CommentPopup({
     const messages = comment ? [comment, ...replies] : [];
     const canManage = !!comment && currentUserId === comment.userId;
     const canReply = !!currentUserId;
-    const canSubmit = !saving && !!text.trim() &&
-        text.trim().length <= 5000 && (!comment || canReply);
+    const canSubmit =
+        !saving && !!text.trim() && text.trim().length <= 5000 && (!comment || canReply);
 
     return (
         <div
@@ -88,7 +81,9 @@ function CommentPopup({
             style={{
                 left: `${x * 100}%`,
                 top: `${y * 100}%`,
-                transform: `translate(${x > 0.55 ? 'calc(-100% - 10px)' : '44px'}, ${y > 0.65 ? '-100%' : '-34px'})`
+                transform: 
+                    `translate(${x > 0.55 ? 'calc(-100% - 10px)' : '44px'},
+                    ${y > 0.65 ? '-100%' : '-34px'})`
             }}
             onClick={event => event.stopPropagation()}
             onKeyDown={event => {
@@ -107,10 +102,7 @@ function CommentPopup({
                         <div className={styles.actions}>
                             {canManage && (
                                 <>
-                                    <div
-                                        className={styles.menuAnchor}
-                                        data-menu="thread"
-                                    >
+                                    <div className={styles.menuAnchor} data-menu="thread">
                                         <Button
                                             className={styles.iconButton}
                                             title="Thread menu"
@@ -165,28 +157,21 @@ function CommentPopup({
 
                     <div className={styles.content}>
                         {messages.map(message => (
-                            <div
-                                key={message.id}
-                                className={styles.messageRow}
-                            >
+                            <div key={message.id} className={styles.messageRow}>
                                 <span className={styles.avatar}>
                                     {message.authorEmail.charAt(0).toUpperCase()}
                                 </span>
 
                                 <div className={styles.messageBody}>
                                     <div className={styles.author}>
-                                        <span>
-                                            {message.authorEmail.split('@')[0]}
-                                        </span>
+                                        <span>{message.authorEmail.split('@')[0]}</span>
 
                                         <time dateTime={message.createdAt}>
                                             {formatCommentTime(message.createdAt)}
                                         </time>
                                     </div>
 
-                                    <p className={styles.message}>
-                                        {message.text}
-                                    </p>
+                                    <p className={styles.message}>{message.text}</p>
                                 </div>
 
                                 {currentUserId === message.userId && (
@@ -204,31 +189,32 @@ function CommentPopup({
                                                     previous.id === message.id
                                                         ? null
                                                         : {
-                                                            type: 'message',
-                                                            id: message.id
-                                                        }
+                                                              type: 'message',
+                                                              id: message.id
+                                                          }
                                                 )
                                             }
                                         >
                                             <img src={menuIcon} alt="" />
                                         </Button>
 
-                                        {menu?.type === 'message' &&
-                                            menu.id === message.id && (
-                                                <div className={styles.menu}>
-                                                    <Button
-                                                        className={styles.menuItem}
-                                                        text={message.parentId === null
+                                        {menu?.type === 'message' && menu.id === message.id && (
+                                            <div className={styles.menu}>
+                                                <Button
+                                                    className={styles.menuItem}
+                                                    text={
+                                                        message.parentId === null
                                                             ? 'Delete comment'
-                                                            : 'Delete reply'}
-                                                        disabled={saving}
-                                                        onClick={() => {
-                                                            setMenu(null);
-                                                            onRemove(message.id);
-                                                        }}
-                                                    />
-                                                </div>
-                                            )}
+                                                            : 'Delete reply'
+                                                    }
+                                                    disabled={saving}
+                                                    onClick={() => {
+                                                        setMenu(null);
+                                                        onRemove(message.id);
+                                                    }}
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -248,9 +234,7 @@ function CommentPopup({
                                     value={text}
                                     maxLength={5000}
                                     disabled={saving || !canReply}
-                                    onChange={event =>
-                                        onTextChange(event.target.value)
-                                    }
+                                    onChange={event => onTextChange(event.target.value)}
                                     onKeyDown={event => {
                                         if (
                                             event.key === 'Enter' &&
@@ -271,10 +255,7 @@ function CommentPopup({
                                     title="Send reply"
                                     onClick={onSubmit}
                                 >
-                                    <img
-                                        src={canSubmit ? sendIcon : disabledSendIcon}
-                                        alt=""
-                                    />
+                                    <img src={canSubmit ? sendIcon : disabledSendIcon} alt="" />
                                 </Button>
                             </div>
                         </div>
@@ -331,10 +312,7 @@ function CommentPopup({
                             onClick={onSubmit}
                             title="Send comment"
                         >
-                            <img
-                                src={canSubmit ? sendIcon : disabledSendIcon}
-                                alt=""
-                            />
+                            <img src={canSubmit ? sendIcon : disabledSendIcon} alt="" />
                         </Button>
                     </div>
                 </>

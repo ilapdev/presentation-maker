@@ -113,7 +113,7 @@ function PresentationsPage() {
                 <div className={styles.account}>
                     <span className={styles.avatar}>{initial}</span>
                     <span className={styles.workspace} title={email}>
-                        {userName}’s workspace
+                        {userName}
                     </span>
 
                     <div className={styles.menuAnchor}>
@@ -155,17 +155,6 @@ function PresentationsPage() {
                             <span>{item}</span>
                         </Button>
                     ))}
-
-                    <div className={styles.menuAnchor}>
-                        <Button
-                            className={styles.navButton}
-                            onClick={event => toggleMenu(event, 'sidebar')}
-                        >
-                            <img src={moreIcon} alt="" />
-                            <span>More</span>
-                        </Button>
-                        {renderMenu('sidebar')}
-                    </div>
                 </div>
             </div>
 
@@ -197,7 +186,6 @@ function PresentationsPage() {
                 </div>
 
                 <div className={styles.toolbar}>
-                    <span>All files</span>
                     <Button
                         className={styles.sortButton}
                         text={oldestFirst ? 'Oldest first' : 'Last modified'}
@@ -236,7 +224,11 @@ function PresentationsPage() {
                                     aria-label={`Open ${presentation.name}`}
                                 >
                                     {presentation.firstSlide ? (
-                                        <SlidePreview slide={presentation.firstSlide} size="gallery" readOnly />
+                                        <SlidePreview
+                                            slide={presentation.firstSlide}
+                                            size="gallery"
+                                            readOnly 
+                                        />
                                     ) : <div className={styles.blankSlide} />}
                                 </Link>
 
@@ -265,9 +257,22 @@ function PresentationsPage() {
                                         </Button>
 
                                         {menu === presentation.id && (
-                                            <div className={styles.menu} onClick={event => event.stopPropagation()}>
-                                                <Link to={`/editor/${presentation.id}`} className={styles.menuItem}>Open</Link>
-                                                <Link to={`/view/${presentation.id}`} className={styles.menuItem}>View</Link>
+                                            <div 
+                                                className={styles.menu} 
+                                                onClick={event => event.stopPropagation()}
+                                            >
+                                                <Link 
+                                                    to={`/editor/${presentation.id}`}
+                                                    className={styles.menuItem}
+                                                >
+                                                    Open
+                                                </Link>
+                                                <Link 
+                                                    to={`/view/${presentation.id}`}
+                                                    className={styles.menuItem}
+                                                >
+                                                    View
+                                                </Link>
                                                 <Button
                                                     className={`${styles.menuItem} ${styles.deleteButton}`}
                                                     text="Delete"
@@ -309,7 +314,12 @@ function PresentationsPage() {
                         if (event.target === event.currentTarget) closeProfile();
                     }}
                 >
-                    <div className={styles.profile} role="dialog" aria-modal="true" aria-label="My profile">
+                    <div 
+                        className={styles.profile}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="My profile"
+                    >
                         <div className={styles.profileHeader}>
                             <strong>My profile</strong>
                             <Button className={styles.pill} text="Done" onClick={closeProfile} />

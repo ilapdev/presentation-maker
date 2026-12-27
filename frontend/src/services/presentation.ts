@@ -69,9 +69,7 @@ async function getPresentation(id: string): Promise<Presentation> {
     return result.data;
 }
 
-async function createPresentation(
-    presentation: Presentation
-): Promise<Presentation> {
+async function createPresentation(presentation: Presentation): Promise<Presentation> {
     const result = PresentationSchema.safeParse(presentation);
 
     if (!result.success) {
@@ -88,10 +86,6 @@ async function createPresentation(
     });
 
     if (!response.ok) {
-        const error = await response.text();
-
-        console.error(error);
-
         throw new Error('Failed to create presentation');
     }
 
@@ -103,44 +97,41 @@ async function createPresentation(
     };
 }
 
-async function savePresentation(
-    presentation: Presentation
-): Promise<void> {
+let writeQueue = Promise.resolve();
+
+function savePresentation(presentation: Presentation): Promise<void> {
+    const headers = getHeaders(true);
+    const write = writeQueue.then(() => putPresentation(presentation, headers));
+    writeQueue = write.catch(() => undefined);
+    return write;
+}
+
+async function putPresentation(presentation: Presentation, headers: HeadersInit): Promise<void> {
     const result = PresentationSchema.safeParse(presentation);
 
     if (!result.success) {
         throw new Error(result.error.message);
     }
 
-    const response = await fetch(
-        `${API_BASE}/presentations/${presentation.id}`,
-        {
-            method: 'PUT',
-            headers: getHeaders(true),
-            body: JSON.stringify({
-                name: result.data.name,
-                data: JSON.stringify(result.data)
-            })
-        }
-    );
+    const response = await fetch(`${API_BASE}/presentations/${presentation.id}`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({
+            name: result.data.name,
+            data: JSON.stringify(result.data)
+        })
+    });
 
     if (!response.ok) {
-        const error = await response.text();
-
-        console.error('Save presentation error:', error);
-
         throw new Error('Failed to save presentation');
     }
 }
 
 async function deletePresentation(id: string): Promise<void> {
-    const response = await fetch(
-        `${API_BASE}/presentations/${id}`,
-        {
-            method: 'DELETE',
-            headers: getHeaders()
-        }
-    );
+    const response = await fetch(`${API_BASE}/presentations/${id}`, {
+        method: 'DELETE',
+        headers: getHeaders()
+    });
 
     if (!response.ok) {
         throw new Error('Failed to delete presentation');

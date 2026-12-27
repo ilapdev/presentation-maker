@@ -17,7 +17,6 @@
     width: 52px;
 }
 
-.headerActions,
 .presentationActions {
     display: flex;
     align-items: center;
@@ -27,7 +26,7 @@
     gap: 6px;
 }
 
-.presentationActions > div:first-child {
+.play {
     position: relative;
     display: flex;
     align-items: center;
@@ -53,7 +52,7 @@
     cursor: pointer;
 }
 
-.presentationActions > div:first-child > button:nth-of-type(2) {
+.header .optionsButton {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -70,7 +69,7 @@
 }
 
 .header .playButton:hover,
-.presentationActions > div:first-child > button:nth-of-type(2):hover {
+.header .optionsButton:hover {
     background: #f0f0f0;
 }
 
@@ -88,8 +87,8 @@
     height: 8px;
 }
 
-.header .presentationActions > div:first-child > button::before,
-.header .presentationActions > div:first-child > button::after {
+.header .play > button::before,
+.header .play > button::after {
     content: none;
 }
 
@@ -108,7 +107,9 @@
     border-radius: 5px;
     background: #0d99ff;
     color: #ffffff;
-    font: 600 12px/14px Inter, sans-serif;
+    font:
+        600 12px/14px Inter,
+        sans-serif;
     text-align: center;
     cursor: pointer;
 }
@@ -128,4 +129,35 @@
 .shareButton:disabled {
     opacity: 0.5;
     cursor: default;
+}
+
+.menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 20;
+    min-width: 156px;
+    padding: 4px;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 18px rgb(0 0 0 / 14%);
+}
+
+.menu button {
+    justify-content: flex-start;
+    width: 100%;
+    padding: 8px;
+    border-radius: 5px;
+    font: inherit;
+    white-space: nowrap;
+    color: #252525;
+}
+
+.menu button::after {
+    content: none;
+}
+
+.menu button:hover,
+.menu button:focus-visible {
+    background: #e6f4ff;
 }

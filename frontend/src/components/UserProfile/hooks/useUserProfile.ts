@@ -15,17 +15,18 @@ function useUserProfile() {
     const initial = user?.email.charAt(0).toUpperCase() ?? '?';
 
     const toggleProfile = () => {
-        setIsOpen((previous) => !previous);
+        setIsOpen(previous => !previous);
     };
 
     const handleLogout = () => {
         logout();
 
-        dispatch(setToast({
-            id: Date.now(),
-            message: 'Successfully signed out',
-            type: 'success'
-        }));
+        dispatch(
+            setToast({
+                message: 'Successfully signed out',
+                type: 'success'
+            })
+        );
 
         navigate('/login', { replace: true });
     };

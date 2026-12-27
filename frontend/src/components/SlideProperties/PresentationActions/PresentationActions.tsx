@@ -1,17 +1,12 @@
-
 import { useEffect, useRef, useState } from 'react';
 import { useAppDispatch } from '../../../store/hooks';
-import {
-    setActiveSlide,
-    setPreviewMode
-} from '../../../store/slices/presentationSlice';
+import { setActiveSlide, setPreviewMode } from '../../../store/slices/presentationSlice';
 import Button from '../../Button/Button';
 import ShareButton from '../../ShareButton/ShareButton';
 import UserProfile from '../../UserProfile/UserProfile';
 import playIcon from '../../../assets/images/play_p.svg';
 import chevronIcon from '../../../assets/images/Play_down.svg';
 import styles from './PresentationActions.module.css';
-import actions from './PresentationActions.module.css';
 
 type PresentationActionsProps = {
     presentation: {
@@ -64,7 +59,7 @@ function PresentationActions({ presentation }: PresentationActionsProps) {
             <UserProfile />
 
             <div className={styles.presentationActions}>
-                <div ref={menuRef} className={actions.play}>
+                <div ref={menuRef} className={styles.play}>
                     <Button
                         className={styles.playButton}
                         title="Present"
@@ -74,6 +69,7 @@ function PresentationActions({ presentation }: PresentationActionsProps) {
                     </Button>
 
                     <Button
+                        className={styles.optionsButton}
                         title="Play options"
                         aria-label="Play options"
                         aria-expanded={isOpen}
@@ -83,11 +79,8 @@ function PresentationActions({ presentation }: PresentationActionsProps) {
                     </Button>
 
                     {isOpen && (
-                        <div className={actions.menu}>
-                            <Button
-                                text="From beginning"
-                                onClick={() => startPresentation(true)}
-                            />
+                        <div className={styles.menu}>
+                            <Button text="From beginning" onClick={() => startPresentation(true)} />
                             <Button
                                 text="From current slide"
                                 onClick={() => startPresentation(false)}

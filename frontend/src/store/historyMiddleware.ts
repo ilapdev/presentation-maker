@@ -1,9 +1,6 @@
 import type { Middleware } from '@reduxjs/toolkit';
 import { pushHistory, clearHistory } from './slices/historySlice.js';
-import {
-    createPresentationAsync,
-    removePresentationAsync
-} from './slices/serverSlice.js';
+import { createPresentationAsync, removePresentationAsync } from './slices/serverSlice.js';
 
 import {
     setPresentation,
@@ -16,12 +13,15 @@ import {
     duplicateSlide,
     addTextObject,
     addImageObject,
+    removeSelectedObjects,
+    moveObjects,
     removeObject,
     moveObject,
     resizeObject,
     resizeSelectedObjects,
     updateTextObjectStyle,
     updateTextObjectContent,
+    setSlideBackgroundFill,
     setSlideBackgroundColor,
     setSlideBackgroundImage,
     setSlideBackgroundGradient,
@@ -37,50 +37,46 @@ const historyActions = new Set<string>([
     duplicateSlide.type,
     addTextObject.type,
     addImageObject.type,
+    removeSelectedObjects.type,
+    moveObjects.type,
     removeObject.type,
     moveObject.type,
     resizeObject.type,
     resizeSelectedObjects.type,
     updateTextObjectStyle.type,
     updateTextObjectContent.type,
+    setSlideBackgroundFill.type,
     setSlideBackgroundColor.type,
     setSlideBackgroundImage.type,
     setSlideBackgroundGradient.type,
     clearSlideBackground.type
 ]);
 
-export const historyMiddleware: Middleware =
-    store => next => action => {
+export const historyMiddleware: Middleware = store => next => action => {
+    if (typeof action === 'object' && action !== null && 'type' in action) {
+        const actionType = action.type;
+
         if (
-            typeof action === 'object' &&
-            action !== null &&
-            'type' in action
+            actionType === setPresentation.type ||
+            actionType === createPresentation.type ||
+            actionType === createPresentationAsync.fulfilled.type ||
+            actionType === removePresentationAsync.fulfilled.type
         ) {
-            const actionType = action.type;
+            store.dispatch(clearHistory());
+        } else if (typeof actionType === 'string' && historyActions.has(actionType)) {
+            const state = store.getState();
+            const presentation = state.presentation.presentation;
 
-            if (
-                actionType === setPresentation.type ||
-                actionType === createPresentation.type ||
-                actionType === createPresentationAsync.fulfilled.type ||
-                actionType === removePresentationAsync.fulfilled.type
-            ) {
-                store.dispatch(clearHistory());
-            }
-            else if (
-                typeof actionType === 'string' &&
-                historyActions.has(actionType)
-            ) {
-                const state = store.getState();
-                const presentation = state.presentation.presentation;
-
-                if (presentation) {
-                    store.dispatch(pushHistory({
+            if (presentation) {
+                store.dispatch(
+                    pushHistory({
                         presentation,
                         activeSlideId: state.presentation.activeSlideId
-                    }));
-                }
+                    })
+                );
             }
         }
+    }
 
-        return next(action);
-    };
+    return next(action);
+};

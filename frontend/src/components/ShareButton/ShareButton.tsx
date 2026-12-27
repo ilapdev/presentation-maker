@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Button from '../Button/Button';
 import TextInput from '../TextInput/TextInput';
 import Select from '../Select/Select';
@@ -13,22 +13,9 @@ type ShareButtonProps = {
     className?: string;
 };
 
-function ShareButton({
-    id,
-    className
-}: ShareButtonProps) {
-    const {
-        isOpen,
-        access,
-        busy,
-        error,
-        copy,
-        link,
-        requestAccess,
-        open,
-        close,
-        copyLink
-    } = useShareAccess(id);
+function ShareButton({ id, className }: ShareButtonProps) {
+    const { isOpen, access, busy, error, copy, link, requestAccess, open, close, copyLink } =
+        useShareAccess(id);
 
     const [email, setEmail] = useState('');
     const [role, setRole] = useState<Role>('viewer');
@@ -53,21 +40,13 @@ function ShareButton({
         });
 
         if (success) {
-            setEmail(current =>
-                current.trim() === sentEmail ? '' : current
-            );
+            setEmail(current => (current.trim() === sentEmail ? '' : current));
         }
     }
 
-    function handlePermissionChange(
-        memberEmail: string,
-        value: string
-    ) {
-        const nextRole = value === 'Remove access'
-            ? 'remove'
-            : value === 'Can edit'
-                ? 'editor'
-                : 'viewer';
+    function handlePermissionChange(memberEmail: string, value: string) {
+        const nextRole =
+            value === 'Remove access' ? 'remove' : value === 'Can edit' ? 'editor' : 'viewer';
 
         void requestAccess({
             email: memberEmail,
@@ -77,12 +56,7 @@ function ShareButton({
 
     return (
         <>
-            <Button
-                className={className}
-                text="Share"
-                disabled={busy}
-                onClick={handleOpen}
-            />
+            <Button className={className} text="Share" disabled={busy} onClick={handleOpen} />
 
             {isOpen && (
                 <div
@@ -95,10 +69,7 @@ function ShareButton({
                         }
                     }}
                 >
-                    <div
-                        className={styles.dialog}
-                        onKeyDown={event => event.stopPropagation()}
-                    >
+                    <div className={styles.dialog} onKeyDown={event => event.stopPropagation()}>
                         <div className={styles.body}>
                             <div className={styles.header}>
                                 <strong>Share presentation</strong>
@@ -109,23 +80,12 @@ function ShareButton({
                                     onClick={copyLink}
                                 >
                                     <span aria-live="polite">
-                                        {copy === 'done'
-                                            ? 'Copied'
-                                            : 'Copy link'}
+                                        {copy === 'done' ? 'Copied' : 'Copy link'}
                                     </span>
                                 </Button>
 
-                                <Button
-                                    className={styles.close}
-                                    title="Close"
-                                    onClick={close}
-                                >
-                                    <img
-                                        src={closeIcon}
-                                        alt=""
-                                        width={25}
-                                        height={25}
-                                    />
+                                <Button className={styles.close} title="Close" onClick={close}>
+                                    <img src={closeIcon} alt="" width={25} height={25} />
                                 </Button>
                             </div>
 
@@ -133,9 +93,7 @@ function ShareButton({
                                 <div className={styles.manual}>
                                     <span>Copy this link:</span>
 
-                                    <div className={styles.link}>
-                                        {link}
-                                    </div>
+                                    <div className={styles.link}>{link}</div>
                                 </div>
                             )}
 
@@ -157,19 +115,10 @@ function ShareButton({
                                             className={styles.permission}
                                             disabled={busy}
                                             title="Permission"
-                                            value={role === 'editor'
-                                                ? 'Can edit'
-                                                : 'Can view'}
-                                            options={[
-                                                'Can view',
-                                                'Can edit'
-                                            ]}
+                                            value={role === 'editor' ? 'Can edit' : 'Can view'}
+                                            options={['Can view', 'Can edit']}
                                             onChange={value =>
-                                                setRole(
-                                                    value === 'Can edit'
-                                                        ? 'editor'
-                                                        : 'viewer'
-                                                )
+                                                setRole(value === 'Can edit' ? 'editor' : 'viewer')
                                             }
                                         />
                                     </div>
@@ -184,43 +133,26 @@ function ShareButton({
                             )}
 
                             {error && (
-                                <div
-                                    role="alert"
-                                    className={styles.error}
-                                >
+                                <div role="alert" className={styles.error}>
                                     {error}
                                 </div>
                             )}
 
-                            {busy && !access && (
-                                <div role="status">
-                                    Loading…
-                                </div>
-                            )}
+                            {busy && !access && <div role="status">LoadingвЂ¦</div>}
 
                             {access && (
                                 <>
                                     <p className={styles.label}>
-                                        {access.role === 'owner'
-                                            ? 'Who has access'
-                                            : 'Your access'}
+                                        {access.role === 'owner' ? 'Who has access' : 'Your access'}
                                     </p>
 
-                                    <div
-                                        className={styles.list}
-                                        aria-busy={busy}
-                                    >
+                                    <div className={styles.list} aria-busy={busy}>
                                         <div className={styles.row}>
                                             <span className={styles.avatar}>
-                                                {user?.email
-                                                    .charAt(0)
-                                                    .toUpperCase()}
+                                                {user?.email.charAt(0).toUpperCase()}
                                             </span>
 
-                                            <span
-                                                className={styles.name}
-                                                title={user?.email}
-                                            >
+                                            <span className={styles.name} title={user?.email}>
                                                 {user?.email.split('@')[0]} (you)
                                             </span>
 
@@ -228,26 +160,18 @@ function ShareButton({
                                                 {access.role === 'owner'
                                                     ? 'Owner'
                                                     : access.role === 'editor'
-                                                        ? 'Can edit'
-                                                        : 'Can view'}
+                                                      ? 'Can edit'
+                                                      : 'Can view'}
                                             </span>
                                         </div>
 
                                         {access.members.map(member => (
-                                            <div
-                                                key={member.email}
-                                                className={styles.row}
-                                            >
+                                            <div key={member.email} className={styles.row}>
                                                 <span className={styles.avatar}>
-                                                    {member.email
-                                                        .charAt(0)
-                                                        .toUpperCase()}
+                                                    {member.email.charAt(0).toUpperCase()}
                                                 </span>
 
-                                                <span
-                                                    className={styles.name}
-                                                    title={member.email}
-                                                >
+                                                <span className={styles.name} title={member.email}>
                                                     {member.email}
                                                 </span>
 
@@ -256,19 +180,18 @@ function ShareButton({
                                                     className={styles.permission}
                                                     disabled={busy}
                                                     title={member.email}
-                                                    value={member.role === 'editor'
-                                                        ? 'Can edit'
-                                                        : 'Can view'}
+                                                    value={
+                                                        member.role === 'editor'
+                                                            ? 'Can edit'
+                                                            : 'Can view'
+                                                    }
                                                     options={[
                                                         'Can view',
                                                         'Can edit',
                                                         'Remove access'
                                                     ]}
                                                     onChange={value =>
-                                                        handlePermissionChange(
-                                                            member.email,
-                                                            value
-                                                        )
+                                                        handlePermissionChange(member.email, value)
                                                     }
                                                 />
                                             </div>

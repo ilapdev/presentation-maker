@@ -1,10 +1,7 @@
 import { useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { getSelectedObjectIds } from '../../../store/slices/selectors';
-import {
-    removeObject,
-    clearSelection
-} from '../../../store/slices/presentationSlice';
+import { removeSelectedObjects } from '../../../store/slices/presentationSlice';
 
 export function useDeleteSelection() {
     const dispatch = useAppDispatch();
@@ -28,11 +25,7 @@ export function useDeleteSelection() {
 
             event.preventDefault();
 
-            selectedObjectIds.forEach(id => {
-                dispatch(removeObject(id));
-            });
-
-            dispatch(clearSelection());
+            dispatch(removeSelectedObjects());
         }
 
         document.addEventListener('keydown', handleKeyDown);

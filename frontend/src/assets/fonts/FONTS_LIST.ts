@@ -9,7 +9,6 @@ export const FONTS_LIST = [
     'Montserrat',
     'Cinzel',
     'Fira Code',
-    'Fira Sans',
     'Fraunces',
     'Geist',
     'Geist Mono',

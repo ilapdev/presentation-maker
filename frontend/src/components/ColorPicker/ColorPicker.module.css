@@ -6,10 +6,10 @@
 .window {
     position: fixed;
     z-index: 1000;
-    right: 322px;
-    top: 300px;
-    width: 264px;
-    max-height: calc(100dvh - 24px);
+    top: min(300px, 30dvh);
+    right: min(322px, max(12px, 100vw - 276px));
+    width: min(264px, 100vw - 24px);
+    max-height: calc(100dvh - min(300px, 30dvh) - 12px);
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -19,6 +19,7 @@
     border-radius: 10px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
 }
+
 .header {
     height: 40px;
     display: flex;
@@ -182,7 +183,7 @@
     cursor: pointer;
 }
 
-.switcher button[aria-pressed="true"] {
+.switcher button[aria-pressed='true'] {
     background: #fff;
     color: #20242b;
     box-shadow: 0 1px 3px #0002;
@@ -215,7 +216,7 @@
 
 .needle::before,
 .needle::after {
-    content: "";
+    content: '';
     position: absolute;
     left: 50%;
     width: 9px;

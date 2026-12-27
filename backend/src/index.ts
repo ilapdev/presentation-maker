@@ -1,19 +1,16 @@
-import Fastify from 'fastify';
+import Fastify, { type FastifyError, type FastifyRequest, type FastifyReply } from 'fastify';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { mkdirSync } from 'node:fs';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import staticPlugin from '@fastify/static';
+import multipart from '@fastify/multipart';
 import authPlugin from './middleware/auth.js';
+import { MAX_IMAGE_SIZE } from './middleware/upload.js';
 import authRoutes from './routes/auth.js';
 import presentationRoutes from './routes/presentations.js';
 import commentRoutes from './routes/comments.js';
-import type {
-    FastifyError,
-    FastifyRequest,
-    FastifyReply
-} from 'fastify';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -28,13 +25,9 @@ const app = Fastify({
 });
 
 await app.register(cors, {
-    origin: 'http://localhost:5173',
+    origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173',
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-    allowedHeaders: [
-        'Content-Type',
-        'Authorization',
-        'X-Requested-With'
-    ]
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
 });
 
 await app.register(helmet, {
@@ -43,29 +36,23 @@ await app.register(helmet, {
     }
 });
 
-app.addContentTypeParser(
-    'multipart/form-data',
-    (_request, _payload, done) => {
-        done(null);
-    }
-);
-
 await app.register(staticPlugin, {
     root: uploadsPath,
     prefix: '/uploads/'
 });
 
+await app.register(multipart, {
+    limits: {
+        fileSize: MAX_IMAGE_SIZE,
+        files: 1
+    }
+});
+
 await authPlugin(app);
 
-app.setErrorHandler((
-    error: FastifyError,
-    request: FastifyRequest,
-    reply: FastifyReply
-) => {
-    if (error.code === 'LIMIT_FILE_SIZE') {
-        return reply.status(413).send({
-            error: 'File is too large'
-        });
+app.setErrorHandler((error: FastifyError, _request: FastifyRequest, reply: FastifyReply) => {
+    if (error.code === 'FST_REQ_FILE_TOO_LARGE') {
+        return reply.status(413).send({ error: 'File is too large' });
     }
 
     app.log.error(error);
@@ -73,9 +60,7 @@ app.setErrorHandler((
     const statusCode = error.statusCode ?? 500;
 
     return reply.status(statusCode).send({
-        error: statusCode >= 500
-            ? 'Internal server error'
-            : error.message
+        error: statusCode >= 500 ? 'Internal server error' : error.message
     });
 });
 
