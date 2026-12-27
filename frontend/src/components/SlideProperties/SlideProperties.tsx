@@ -14,7 +14,7 @@ import { useSlideProperties } from './hooks/useSlideProperties';
 
 import TextProperties from './TextProperties/TextProperties';
 import BackgroundProperties from './BackgroundProperties/BackgroundProperties';
-import ImageFillPanel from './BackgroundProperties/ImageFillPanel';
+import ImageFillPanel from './BackgroundProperties/ImageFillPanel/ImageFillPanel';
 import PresentationActions from './PresentationActions/PresentationActions';
 import ColorPicker from '../ColorPicker/ColorPicker';
 
