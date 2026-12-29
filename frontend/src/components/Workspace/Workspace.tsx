@@ -28,6 +28,7 @@ import usePanelResize from '../../hooks/usePanelResize';
 import PanelResizer from '../PanelResizer/PanelResizer';
 import CommentLayer from '../CommentLayer/CommentLayer';
 import { getUser } from '../../services/auth';
+import type { CSSProperties } from 'react';
 
 type WorkspaceProps = {
     handleExportPdf: () => void;
@@ -92,7 +93,7 @@ function Workspace({
         handleImageChange
     } = useAddImage();
 
-    const rightPanel = usePanelResize(250, 220, 400, 'right');
+    const rightPanel = usePanelResize(235, 235, 400, 'right');
 
     if (!slideCurrent || !presentation) return null;
 
@@ -157,15 +158,19 @@ function Workspace({
 
             <div
                 className={styles.containerTools}
-                style={{ width: rightPanel.width }}
+                style={{
+                    '--right-panel-width': `${rightPanel.width}px`
+                } as CSSProperties}
             >
-                <PanelResizer
-                    side="right"
-                    isResizing={rightPanel.isResizing}
-                    onPointerDown={rightPanel.handlePointerDown}
-                    onPointerMove={rightPanel.handlePointerMove}
-                    onPointerUp={rightPanel.handlePointerUp}
-                />
+                <div className={styles.panelResizer}>
+                    <PanelResizer
+                        side="right"
+                        isResizing={rightPanel.isResizing}
+                        onPointerDown={rightPanel.handlePointerDown}
+                        onPointerMove={rightPanel.handlePointerMove}
+                        onPointerUp={rightPanel.handlePointerUp}
+                    />
+                </div>
 
                 <SlideProperties
                     slideWidth={containerRef.current?.clientWidth ?? 960}

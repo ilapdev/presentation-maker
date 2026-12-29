@@ -18,12 +18,7 @@ type GradientEditorProps = {
     onChange: (value: GradientFill) => void;
 };
 
-function GradientEditor({
-    value,
-    selectedId,
-    onSelect,
-    onChange
-}: GradientEditorProps) {
+function GradientEditor({ value, selectedId, onSelect, onChange }: GradientEditorProps) {
     const barRef = useRef<HTMLDivElement>(null);
     const { startDrag } = useDomDrag();
 
@@ -36,7 +31,7 @@ function GradientEditor({
 
         if (Math.hypot(x, y) < 3) return;
 
-        const degrees = Math.atan2(x, -y) * 180 / Math.PI;
+        const degrees = (Math.atan2(x, -y) * 180) / Math.PI;
         const step = event.shiftKey ? 15 : 1;
         const nextAngle = (Math.round(degrees / step) * step + 360) % 360;
 
@@ -61,13 +56,7 @@ function GradientEditor({
 
         startDrag(event, {
             onMove: deltaX => {
-                const nextPosition = Math.max(
-                    0,
-                    Math.min(
-                        100,
-                        position + deltaX / width * 100
-                    )
-                );
+                const nextPosition = Math.max(0, Math.min(100, position + (deltaX / width) * 100));
 
                 onChange(
                     updateGradientStop(value, id, {
@@ -88,21 +77,12 @@ function GradientEditor({
 
         const position = Math.max(
             0,
-            Math.min(
-                100,
-                (event.clientX - rect.left) / rect.width * 100
-            )
+            Math.min(100, ((event.clientX - rect.left) / rect.width) * 100)
         );
 
-        const color = value.stops.find(
-            stop => stop.id === selectedId
-        )?.color ?? '#000000';
+        const color = value.stops.find(stop => stop.id === selectedId)?.color ?? '#000000';
 
-        const gradient = addGradientStop(
-            value,
-            position,
-            color
-        );
+        const gradient = addGradientStop(value, position, color);
 
         onChange(gradient);
 
@@ -166,17 +146,11 @@ function GradientEditor({
                         });
                     }}
                 >
-                    <span
-                        className={styles.needle}
-                        style={{ transform: `rotate(${angle}deg)` }}
-                    />
-                    <span className={styles.degrees}>{angle}°</span>
+                    <span className={styles.needle} style={{ transform: `rotate(${angle}deg)` }} />
+                    <span className={styles.degrees}>{angle}В°</span>
                 </div>
             ) : (
-                <div
-                    className={styles.preview}
-                    style={{ background: getGradientCSS(value) }}
-                />
+                <div className={styles.preview} style={{ background: getGradientCSS(value) }} />
             )}
 
             <div className={styles.gradientTrack}>
@@ -189,40 +163,25 @@ function GradientEditor({
                     onDoubleClick={handleAddStop}
                 >
                     {value.stops.map(stop => (
-                        <button
+                        <Button
                             key={stop.id}
                             type="button"
                             aria-label="Gradient stop"
                             className={`${styles.gradientStop} ${
-                                selectedId === stop.id
-                                    ? styles.activeStop
-                                    : ''
+                                selectedId === stop.id ? styles.activeStop : ''
                             }`}
                             style={{
                                 left: `${stop.position}%`,
                                 backgroundColor: stop.color
                             }}
-                            onMouseDown={event =>
-                                handleStopDrag(
-                                    event,
-                                    stop.id,
-                                    stop.position
-                                )
-                            }
+                            onMouseDown={event => handleStopDrag(event, stop.id, stop.position)}
                             onClick={() => onSelect(stop.id)}
                             onKeyDown={event => {
-                                if (
-                                    event.key === 'Delete' ||
-                                    event.key === 'Backspace'
-                                ) {
+                                if (event.key === 'Delete' || event.key === 'Backspace') {
                                     event.stopPropagation();
                                     event.preventDefault();
 
-                                    const gradient =
-                                        removeGradientStop(
-                                            value,
-                                            stop.id
-                                        );
+                                    const gradient = removeGradientStop(value, stop.id);
 
                                     onChange(gradient);
 

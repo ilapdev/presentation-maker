@@ -3,29 +3,19 @@ import Button from '../Button/Button';
 import usePresentationMenu from './hooks/usePresentationMenu';
 import { useExportJson } from './hooks/useExportJson';
 import { useImportJson } from '../../hooks/useImportJson';
+import { usePdfExport } from '../../hooks/usePdfExport';
 import { useAppDispatch } from '../../store/hooks';
 import { setPresentation } from '../../store/slices/presentationSlice';
 import { clearHistory } from '../../store/slices/historySlice';
 import type { Presentation } from '../../types/presentation';
-import type { SaveStatus } from '../App/hooks/useAutoSave';
+import dropdownIcon from '../../assets/images/Dropdown.svg';
 
 type PresentationMenuProps = {
     presentation: Presentation;
-    saveStatus: SaveStatus;
-    onSave: () => void;
-};
-
-const statusMessages: Record<SaveStatus, string> = {
-    idle: 'Unsaved changes',
-    saving: 'Saving...',
-    saved: 'All changes saved',
-    error: 'Save failed. Retry'
 };
 
 function PresentationMenu({
-    presentation,
-    saveStatus,
-    onSave
+    presentation
 }: PresentationMenuProps) {
     const dispatch = useAppDispatch();
 
@@ -37,13 +27,14 @@ function PresentationMenu({
     } = usePresentationMenu();
 
     const { exportToJson } = useExportJson();
+    const { exportToPdf } = usePdfExport();
 
     const {
         fileInputRef,
         importing,
         openFilePicker,
         handleFileChange
-    } = useImportJson((importedPresentation) => {
+    } = useImportJson(importedPresentation => {
         dispatch(setPresentation({
             ...importedPresentation,
             id: presentation.id
@@ -52,82 +43,66 @@ function PresentationMenu({
         dispatch(clearHistory());
     });
 
-    const handleSave = () => {
-        onSave();
-        closeMenu();
-    };
-
-    const handleExport = () => {
-        exportToJson(presentation);
-        closeMenu();
-    };
-
-    const handleImport = () => {
+    function handleImport() {
         const confirmed = window.confirm(
             'Replace the current presentation with an imported file?'
         );
 
         if (!confirmed) return;
 
-        openFilePicker();
         closeMenu();
-    };
+        openFilePicker();
+    }
+
+    function handleExportJson() {
+        closeMenu();
+        exportToJson(presentation);
+    }
+
+    function handleExportPdf() {
+        closeMenu();
+        exportToPdf(presentation);
+    }
 
     return (
-        <div
-            className={styles.container}
-            ref={menuRef}
-        >
-            <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json"
-                onChange={handleFileChange}
-                hidden
-            />
-
+        <div className={styles.container} ref={menuRef}>
             <Button
-                className={`${styles.trigger} ${
-                    isOpen ? styles.active : ''
-                }`}
+                className={styles.trigger}
                 onClick={toggleMenu}
-                title="Presentation menu"
-            />
+            >
+                <img src={dropdownIcon} alt="dropdownIcon" />
+            </Button>
 
             {isOpen && (
                 <div className={styles.menu}>
                     <Button
-                        className={`${styles.status} ${styles[saveStatus]}`}
-                        text={statusMessages[saveStatus]}
-                        onClick={handleSave}
-                        disabled={saveStatus === 'saving'}
-                    />
-
-                    <div className={styles.divider} />
-
-                    <Button
                         className={styles.menuItem}
-                        text="Save presentation"
-                        onClick={handleSave}
-                        disabled={saveStatus === 'saving'}
-                    />
-
-                    <div className={styles.divider} />
-
-                    <Button
-                        className={styles.menuItem}
-                        text={importing ? 'Importing...' : 'Import JSON'}
-                        onClick={handleImport}
+                        text={importing ? 'Importing…' : 'Import JSON'}
                         disabled={importing}
+                        onClick={handleImport}
                     />
 
                     <Button
                         className={styles.menuItem}
                         text="Export JSON"
-                        onClick={handleExport}
+                        onClick={handleExportJson}
+                    />
+
+                    <Button
+                        className={styles.menuItem}
+                        text="Export PDF"
+                        onClick={handleExportPdf}
                     />
                 </div>
             )}
+
+            <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleFileChange}
+                hidden
+            />
         </div>
     );
 }

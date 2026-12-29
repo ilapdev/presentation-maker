@@ -1,5 +1,7 @@
 import { Fragment, useCallback } from 'react';
+import { useState } from 'react';
 import styles from './SlideList.module.css';
+
 import SlidePreview from '../SlidePreview/SlidePreview';
 import Button from '../Button/Button';
 import TextInput from '../TextInput/TextInput';
@@ -12,12 +14,16 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
     addSlide,
     updatePresentationName,
-    setActiveSlide
+    setActiveSlide,
+    removeSlides,
+    duplicateSlide
 } from '../../store/slices/presentationSlice';
 import {
     getPresentation,
     getActiveSlideIndex
 } from '../../store/slices/selectors';
+import type { CSSProperties, MouseEvent } from 'react';
+import SlideContextMenu from './SlideContextMenu/SlideContextMenu';
 
 
 const NO_SELECTED_OBJECTS: string[] = [];
@@ -28,17 +34,21 @@ type SlideListProps = {
     onSave: () => void;
 };
 
+type SlideMenuState = {
+    slideId: string;
+    x: number;
+    y: number;
+};
+
 function SlideList({
     onAddSlideFromTemplate,
-    saveStatus,
-    onSave
 }: SlideListProps) {
     const dispatch = useAppDispatch();
 
     const presentation = useAppSelector(getPresentation);
     const activeSlideIndex = useAppSelector(getActiveSlideIndex);
 
-    const leftPanel = usePanelResize(210, 190, 210, 'left');
+    const leftPanel = usePanelResize(190, 190, 210, 'left');
 
     const {
         handleSlideMouseDown,
@@ -59,34 +69,93 @@ function SlideList({
         dispatch(setActiveSlide(slideId));
     }, [dispatch]);
 
+    const [slideMenu, setSlideMenu] = useState<SlideMenuState | null>(null);
+
+    const closeSlideMenu = useCallback(() => {
+        setSlideMenu(null);
+    }, []);
+
+    function openSlideMenu(
+        event: MouseEvent<HTMLDivElement>,
+        slideId: string
+    ) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.currentTarget.focus();
+
+        dispatch(setActiveSlide(slideId));
+
+        setSlideMenu({
+            slideId,
+            x: event.clientX,
+            y: event.clientY
+        });
+    }
+
+    function handleDuplicateSlide() {
+        if (!slideMenu || !presentation) return;
+
+        dispatch(duplicateSlide(slideMenu.slideId));
+        closeSlideMenu();
+    }
+
+    function handleDeleteSlide() {
+        if (!slideMenu || !presentation) return;
+        if (presentation.slides.length <= 1) return;
+
+        const index = presentation.slides.findIndex(
+            slide => slide.id === slideMenu.slideId
+        );
+
+        if (index === -1) {
+            closeSlideMenu();
+            return;
+        }
+
+        const nextSlide =
+            presentation.slides[index + 1] ??
+            presentation.slides[index - 1];
+
+        dispatch(removeSlides([slideMenu.slideId]));
+
+        if (nextSlide) {
+            dispatch(setActiveSlide(nextSlide.id));
+        }
+
+        closeSlideMenu();
+    }
     if (!presentation) return null;
 
     return (
         <div
             className={styles.container}
-            style={{ width: leftPanel.width }}
+            style={{
+                '--panel-width': `${leftPanel.width}px`
+            } as CSSProperties}
         >
-            <PanelResizer
-                side="left"
-                isResizing={leftPanel.isResizing}
-                onPointerDown={leftPanel.handlePointerDown}
-                onPointerMove={leftPanel.handlePointerMove}
-                onPointerUp={leftPanel.handlePointerUp}
-            />
+            <div className={styles.resizer}>
+                <PanelResizer
+                    side="left"
+                    isResizing={leftPanel.isResizing}
+                    onPointerDown={leftPanel.handlePointerDown}
+                    onPointerMove={leftPanel.handlePointerMove}
+                    onPointerUp={leftPanel.handlePointerUp}
+                />
+            </div>
 
             <div className={styles.titleSection}>
-                <TextInput
-                    className="title"
-                    value={presentation.name}
-                    placeholder="Untitled"
-                    onChange={handleNameChange}
-                />
+                <div className={styles.titleRow}>
+                    <TextInput
+                        className="title"
+                        value={presentation.name}
+                        placeholder="Untitled"
+                        onChange={handleNameChange}
+                    />
 
-                <PresentationMenu
-                    presentation={presentation}
-                    saveStatus={saveStatus}
-                    onSave={onSave}
-                />
+                    <PresentationMenu presentation={presentation} />
+                </div>
+
+                <div className={styles.subtitle}>Drafts</div>
             </div>
 
             <div className={styles.addSlideSection}>
@@ -124,6 +193,7 @@ function SlideList({
 
                             <div
                                 data-slide-id={slide.id}
+                                onContextMenu={event => openSlideMenu(event, slide.id)}
                                 onMouseDown={(event) =>
                                     handleSlideMouseDown(event, slide.id)
                                 }
@@ -177,6 +247,16 @@ function SlideList({
                     );
                 })}
             </div>
+            {slideMenu && (
+                <SlideContextMenu
+                    x={slideMenu.x}
+                    y={slideMenu.y}
+                    canDelete={presentation.slides.length > 1}
+                    onDuplicate={handleDuplicateSlide}
+                    onDelete={handleDeleteSlide}
+                    onClose={closeSlideMenu}
+                />
+            )}
         </div>
     );
 }

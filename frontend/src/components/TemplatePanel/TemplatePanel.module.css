@@ -2,45 +2,76 @@
     position: fixed;
     top: 15px;
     left: 221px;
-    width: 408px;
-    height: 707px;
+    z-index: 100;
     display: flex;
     flex-direction: column;
-    background-color: #FFFFFF;
-    border-radius: 5px;
-    border-right: 1px solid #E5E5E5;
-    box-shadow: 4px 0 16px rgba(0, 0, 0, 0.08);
+    width: 408px;
+    height: min(707px, calc(100dvh - 30px));
     box-sizing: border-box;
-    z-index: 100;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+    animation: templatePanelAppear 180ms ease-out;
 }
 
 .header {
-    height: 48px;
-    flex-shrink: 0;
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 0 16px;
-    border-bottom: 1px solid #E5E5E5;
-    font: 500 14px "EuclidCircularA-Light", sans-serif;
+    flex-shrink: 0;
+    min-height: 48px;
+    padding: 0 44px 0 16px;
+    box-sizing: border-box;
+    border-bottom: 1px solid #e5e5e5;
+    color: #292929;
+    font: 400 14px/18px 'EuclidCircularA-Light', sans-serif;
 }
 
-.closeButton {
-    border: none;
-    background: none;
-    font-size: 24px;
+.header .closeButton {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
     cursor: pointer;
-    color: #777777;
 }
 
-.closeButton::after {
-    background-image: url('../../assets/images/Close.svg');
+.header .closeButton::before {
+    content: none;
+}
+
+.header .closeButton::after {
+    content: '';
+    display: block;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    background: url('../../assets/images/Close.svg') center / contain no-repeat;
+}
+
+.header .closeButton:hover {
+    background: transparent;
+    opacity: 0.65;
 }
 
 .templatesList {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    flex: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
     gap: 12px;
+    min-height: 0;
     padding: 12px;
     overflow-y: auto;
 }
@@ -48,31 +79,109 @@
 .templateItem {
     display: flex;
     flex-direction: column;
-    gap: 0;
-    padding: 0;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
     width: 100%;
-    box-sizing: border-box;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
     overflow: hidden;
-    border: 1px solid #E5E5E5;
+    box-sizing: border-box;
+    border: 1px solid #e5e5e5;
+    border-radius: 6px;
+    background: #fafafa;
+    cursor: pointer;
 }
 
 .templateItem:hover {
-    background-color: rgba(13, 153, 255, 0.05);
+    border-color: #c5c5c5;
+    background: #f5f5f5;
+}
+
+.templateItem::before,
+.templateItem::after {
+    content: none;
+    display: none;
 }
 
 .preview {
+    position: relative;
     width: 100%;
-    height: 90px;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    padding: 0;
     overflow: hidden;
+    box-sizing: border-box;
+    border-radius: 5px;
+    background: #ffffff;
     pointer-events: none;
-    background-color: #FAFAFA;
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: left;
-    padding: 10px;
-    box-sizing: border-box
+}
+
+@keyframes templatePanelAppear {
+    from {
+        opacity: 0;
+        transform: translateX(-6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@media (max-width: 1024px) {
+    .container {
+        position: absolute;
+        inset: 12px;
+        width: auto;
+        height: auto;
+        max-height: calc(100% - 24px);
+    }
+}
+
+@media (max-width: 640px) {
+    .container {
+        position: fixed;
+        inset: 12px;
+        width: auto;
+        height: auto;
+        max-height: none;
+        z-index: 100;
+        border-radius: 12px;
+    }
+
+    .header {
+        min-height: 48px;
+        padding-left: 14px;
+    }
+
+    .header .closeButton {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+    }
+
+    .templatesList {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+        gap: 10px;
+        padding: 12px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        scrollbar-width: none;
+    }
+
+    .templatesList::-webkit-scrollbar {
+        display: none;
+    }
+
+    .templateItem {
+        align-self: start;
+        border-radius: 6px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .container {
+        animation: none;
+    }
 }

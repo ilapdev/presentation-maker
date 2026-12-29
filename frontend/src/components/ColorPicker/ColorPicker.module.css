@@ -4,10 +4,10 @@
 }
 
 .window {
-    position: fixed;
+    position: absolute;
     z-index: 1000;
     top: min(300px, 30dvh);
-    right: min(322px, max(12px, 100vw - 276px));
+    right: min(calc(100% + 12px), max(12px, 100vw - 276px));
     width: min(264px, 100vw - 24px);
     max-height: calc(100dvh - min(300px, 30dvh) - 12px);
     overflow-y: auto;
@@ -143,7 +143,7 @@
     cursor: crosshair;
 }
 
-.gradientStop {
+.gradientBar .gradientStop {
     position: absolute;
     top: 100%;
     width: 14px;
@@ -157,7 +157,7 @@
     outline: none;
 }
 
-.activeStop {
+.gradientBar .activeStop {
     box-shadow: 0 0 0 2px #2685f7;
     z-index: 2;
 }
@@ -248,5 +248,9 @@
 
 .switcher button::before,
 .switcher button::after {
+    content: none;
+}
+
+.gradientBar .gradientStop::after {
     content: none;
 }

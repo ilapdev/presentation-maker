@@ -129,7 +129,7 @@ function useAutoSave(presentation: Presentation | null) {
         }
 
         save(presentation, true);
-    }, [presentation, savedSnapshot, save]);
+    }, [presentation, save]);
 
     const isDirty = presentation !== null && JSON.stringify(presentation) !== savedSnapshot;
 

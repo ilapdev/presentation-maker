@@ -147,3 +147,51 @@
         transition: none;
     }
 }
+
+.modalTools {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    width: max-content;
+    max-width: calc(100% - 16px);
+    transform: translateX(-50%);
+}
+
+@media (max-width: 640px) {
+    .modalTools {
+        gap: 2px;
+        padding: 0 6px;
+    }
+
+    .tool {
+        width: 36px;
+    }
+
+    .indicator {
+        display: none;
+    }
+
+    .tooltip {
+        display: none;
+    }
+}
+
+.tool button:hover,
+.tool button:active {
+    background: transparent;
+    box-shadow: none;
+}
+
+.tool button:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.tool button:focus-visible {
+    outline: 2px solid #0d99ff;
+    outline-offset: -2px;
+}
+
+.tool:hover {
+    background: transparent;
+    box-shadow: none;
+}

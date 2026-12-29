@@ -1,5 +1,4 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
 import styles from './PresentationsPage.module.css';
 import usePresentations from './hooks/usePresentations';
 import { useImportJson } from '../../hooks/useImportJson';
@@ -16,7 +15,6 @@ import SlidePreview from '../../components/SlidePreview/SlidePreview';
 import { formatEdited } from '../../functions/format';
 import fileIcon from '../../assets/images/FileSlides.svg';
 import searchIcon from '../../assets/images/Search.svg';
-import recentIcon from '../../assets/images/ThisFile.svg';
 import moreIcon from '../../assets/images/MoreActions.svg';
 import gridIcon from '../../assets/images/ShowAsGrid.svg';
 import listIcon from '../../assets/images/ShowAsList.svg';
@@ -26,7 +24,6 @@ function PresentationsPage() {
     const dispatch = useAppDispatch();
 
     const { email, userName, initial, handleLogout } = useUser();
-    const [page, setPage] = useState<'Recents' | 'Drafts'>('Drafts');
 
     const {
         presentations,
@@ -52,6 +49,7 @@ function PresentationsPage() {
     });
 
     const { menu, toggleMenu, closeMenu } = useMenus();
+
     const {
         isOpen: showProfile,
         open: openProfile,
@@ -65,16 +63,30 @@ function PresentationsPage() {
         setListView,
         oldestFirst,
         toggleSort,
-        resetSort,
         visible: visiblePresentations
     } = usePresentationList(presentations);
+
+    const isBusy = creating || importing;
 
     function handleImport() {
         closeMenu();
         openFilePicker();
     }
 
-    function renderMenu(id: string) {
+    function handleOpenProfile() {
+        closeMenu();
+        openProfile();
+    }
+
+    function deletePresentation(id: string) {
+        closeMenu();
+
+        if (window.confirm('Delete this presentation?')) {
+            void handleDelete(id);
+        }
+    }
+
+    function renderAccountMenu(id: string) {
         if (menu !== id) return null;
 
         return (
@@ -86,16 +98,13 @@ function PresentationsPage() {
                     className={styles.menuItem}
                     text="Import JSON"
                     onClick={handleImport}
-                    disabled={creating || importing}
+                    disabled={isBusy}
                 />
 
                 <Button
                     className={styles.menuItem}
                     text="My profile"
-                    onClick={() => {
-                        closeMenu();
-                        openProfile();
-                    }}
+                    onClick={handleOpenProfile}
                 />
 
                 <Button
@@ -111,25 +120,32 @@ function PresentationsPage() {
         <div className={styles.container}>
             <div className={styles.sidebar}>
                 <div className={styles.account}>
-                    <span className={styles.avatar}>{initial}</span>
-                    <span className={styles.workspace} title={email}>
-                        {userName}
-                    </span>
+                    <div className={styles.avatar}>
+                        {initial}
+                    </div>
 
-                    <div className={styles.menuAnchor}>
+                    <div className={styles.workspace} title={email}>
+                        {userName}
+                    </div>
+
+                    <div className={styles.accountMenu}>
                         <Button
                             className={styles.iconButton}
                             title="Account menu"
-                            onClick={event => toggleMenu(event, 'account')}
+                            onClick={event =>
+                                toggleMenu(event, 'account')
+                            }
                         >
-                            <img src={moreIcon} alt="Account menu" />
+                            <img src={moreIcon} alt="" />
                         </Button>
-                        {renderMenu('account')}
+
+                        {renderAccountMenu('account')}
                     </div>
                 </div>
 
                 <div className={styles.search}>
                     <img src={searchIcon} alt="" />
+
                     <TextInput
                         value={search}
                         onChange={setSearch}
@@ -139,48 +155,48 @@ function PresentationsPage() {
                 </div>
 
                 <div className={styles.navigation}>
-                    {(['Recents', 'Drafts'] as const).map(item => (
-                        <Button
-                            key={item}
-                            className={`${styles.navButton} ${
-                                page === item ? styles.active : ''
-                            }`}
-                            
-                        onClick={() => {
-                            setPage(item);
-                            resetSort();
-                        }}
-                        >
-                            <img src={item === 'Recents' ? recentIcon : fileIcon} alt="" />
-                            <span>{item}</span>
-                        </Button>
-                    ))}
+                    <Button
+                        className={`${styles.navButton} ${styles.active}`}
+                    >
+                        <img src={fileIcon} alt="" />
+                        <span>Drafts</span>
+                    </Button>
                 </div>
             </div>
 
             <div className={styles.library}>
                 <div className={styles.topbar}>
-                    <span>{page}</span>
+                    <div className={styles.pageTitle}>
+                        Drafts
+                    </div>
 
                     <div className={styles.topActions}>
                         <Button
                             className={styles.pill}
                             onClick={handleCreate}
-                            disabled={creating || importing}
+                            disabled={isBusy}
                         >
                             <img src={fileIcon} alt="" />
-                            <span>{creating ? 'Creating…' : 'New presentation'}</span>
+
+                            <span>
+                                {creating
+                                    ? 'Creating…'
+                                    : 'New presentation'}
+                            </span>
                         </Button>
 
                         <div className={styles.menuAnchor}>
                             <Button
                                 className={styles.pill}
-                                onClick={event => toggleMenu(event, 'topbar')}
+                                onClick={event =>
+                                    toggleMenu(event, 'topbar')
+                                }
                             >
                                 <span>More</span>
                                 <img src={moreIcon} alt="" />
                             </Button>
-                            {renderMenu('topbar')}
+
+                            {renderAccountMenu('topbar')}
                         </div>
                     </div>
                 </div>
@@ -188,52 +204,84 @@ function PresentationsPage() {
                 <div className={styles.toolbar}>
                     <Button
                         className={styles.sortButton}
-                        text={oldestFirst ? 'Oldest first' : 'Last modified'}
+                        text={
+                            oldestFirst
+                                ? 'Oldest first'
+                                : 'Last modified'
+                        }
                         onClick={toggleSort}
                     />
+
                     <Button
-                        className={`${styles.iconButton} ${!listView ? styles.selectedView : ''}`}
+                        className={`${styles.iconButton} ${
+                            !listView ? styles.selectedView : ''
+                        }`}
                         title="Show as grid"
                         onClick={() => setListView(false)}
                     >
-                        <img src={gridIcon} alt="Show as grid" />
+                        <img src={gridIcon} alt="" />
                     </Button>
+
                     <Button
-                        className={`${styles.iconButton} ${listView ? styles.selectedView : ''}`}
+                        className={`${styles.iconButton} ${
+                            listView ? styles.selectedView : ''
+                        }`}
                         title="Show as list"
                         onClick={() => setListView(true)}
                     >
-                        <img src={listIcon} alt="Show as list" />
+                        <img src={listIcon} alt="" />
                     </Button>
                 </div>
 
                 {error && (
-                    <div className={styles.error} role="alert">
+                    <div className={styles.error}>
                         <span>{error}</span>
-                        <Button text="Retry" onClick={loadPresentations} />
+
+                        <Button
+                            className={styles.pill}
+                            text="Retry"
+                            onClick={loadPresentations}
+                        />
                     </div>
                 )}
 
-                {loading ? <Loader /> : (
-                    <div className={`${styles.grid} ${listView ? styles.list : ''}`}>
+                {loading ? (
+                    <Loader />
+                ) : (
+                    <div
+                        className={`${styles.grid} ${
+                            listView ? styles.list : ''
+                        }`}
+                    >
                         {visiblePresentations.map(presentation => (
-                            <div key={presentation.id} className={styles.card}>
+                            <div
+                                key={presentation.id}
+                                className={styles.card}
+                            >
                                 <Link
                                     to={`/editor/${presentation.id}`}
                                     className={styles.preview}
-                                    aria-label={`Open ${presentation.name}`}
                                 >
                                     {presentation.firstSlide ? (
                                         <SlidePreview
                                             slide={presentation.firstSlide}
                                             size="gallery"
-                                            readOnly 
+                                            readOnly
                                         />
-                                    ) : <div className={styles.blankSlide} />}
+                                    ) : (
+                                        <div
+                                            className={styles.blankSlide}
+                                        />
+                                    )}
                                 </Link>
 
                                 <div className={styles.cardContent}>
-                                    <img className={styles.fileIcon} src={fileIcon} alt="" />
+                                    <img
+                                        className={styles.fileIcon}
+                                        src={fileIcon}
+                                        alt=""
+                                    />
+
                                     <div className={styles.cardInfo}>
                                         <Link
                                             to={`/editor/${presentation.id}`}
@@ -242,47 +290,64 @@ function PresentationsPage() {
                                         >
                                             {presentation.name}
                                         </Link>
-                                        <span className={styles.edited}>
-                                            {formatEdited(presentation.updated_at)}
-                                        </span>
+
+                                        <div className={styles.edited}>
+                                            {formatEdited(
+                                                presentation.updated_at
+                                            )}
+                                        </div>
                                     </div>
 
                                     <div className={styles.menuAnchor}>
                                         <Button
                                             className={styles.iconButton}
                                             title="Presentation actions"
-                                            onClick={event => toggleMenu(event, presentation.id)}
+                                            onClick={event =>
+                                                toggleMenu(
+                                                    event,
+                                                    presentation.id
+                                                )
+                                            }
                                         >
-                                            <img src={moreIcon} alt="Presentation actions" />
+                                            <img
+                                                src={moreIcon}
+                                                alt=""
+                                            />
                                         </Button>
 
                                         {menu === presentation.id && (
-                                            <div 
-                                                className={styles.menu} 
-                                                onClick={event => event.stopPropagation()}
+                                            <div
+                                                className={styles.menu}
+                                                onClick={event =>
+                                                    event.stopPropagation()
+                                                }
                                             >
-                                                <Link 
+                                                <Link
                                                     to={`/editor/${presentation.id}`}
-                                                    className={styles.menuItem}
+                                                    className={
+                                                        styles.menuItem
+                                                    }
                                                 >
                                                     Open
                                                 </Link>
-                                                <Link 
+
+                                                <Link
                                                     to={`/view/${presentation.id}`}
-                                                    className={styles.menuItem}
+                                                    className={
+                                                        styles.menuItem
+                                                    }
                                                 >
                                                     View
                                                 </Link>
+
                                                 <Button
                                                     className={`${styles.menuItem} ${styles.deleteButton}`}
                                                     text="Delete"
-                                                    onClick={() => {
-                                                        closeMenu();
-
-                                                        if (window.confirm('Delete this presentation?')) {
-                                                            void handleDelete(presentation.id);
-                                                        }
-                                                    }}
+                                                    onClick={() =>
+                                                        deletePresentation(
+                                                            presentation.id
+                                                        )
+                                                    }
                                                 />
                                             </div>
                                         )}
@@ -293,40 +358,56 @@ function PresentationsPage() {
                     </div>
                 )}
 
-                {!loading && !error && visiblePresentations.length === 0 && (
-                    <div className={styles.emptyState}>
-                        {search.trim() ? 'No presentations found' : 'No presentations yet'}
-                    </div>
-                )}
+                {!loading &&
+                    !error &&
+                    visiblePresentations.length === 0 && (
+                        <div className={styles.emptyState}>
+                            {search.trim()
+                                ? 'No presentations found'
+                                : 'No presentations yet'}
+                        </div>
+                    )}
             </div>
 
-            <input 
-                ref={fileInputRef} 
-                type="file" 
-                accept=".json,application/json" 
-                onChange={handleFileChange} hidden 
+            <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleFileChange}
+                hidden
             />
 
             {showProfile && (
                 <div
                     className={styles.overlay}
                     onMouseDown={event => {
-                        if (event.target === event.currentTarget) closeProfile();
+                        if (event.target === event.currentTarget) {
+                            closeProfile();
+                        }
                     }}
                 >
-                    <div 
-                        className={styles.profile}
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label="My profile"
-                    >
+                    <div className={styles.profile}>
                         <div className={styles.profileHeader}>
-                            <strong>My profile</strong>
-                            <Button className={styles.pill} text="Done" onClick={closeProfile} />
+                            <div className={styles.profileTitle}>
+                                My profile
+                            </div>
+
+                            <Button
+                                className={styles.pill}
+                                text="Done"
+                                onClick={closeProfile}
+                            />
                         </div>
-                        <span className={styles.avatar}>{initial}</span>
-                        <strong>{userName}</strong>
-                        <span>{email}</span>
+
+                        <div className={styles.avatar}>
+                            {initial}
+                        </div>
+
+                        <div className={styles.profileName}>
+                            {userName}
+                        </div>
+
+                        <div>{email}</div>
                     </div>
                 </div>
             )}

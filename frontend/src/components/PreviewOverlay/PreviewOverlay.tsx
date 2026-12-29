@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import styles from './PreviewOverlay.module.css';
 import SlidePreview from '../SlidePreview/SlidePreview';
 import Button from '../Button/Button';
-import ExportInPdf from '../ExportInPdf/ExportInPdf';
+import ShareButton from '../ShareButton/ShareButton';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
     setPreviewMode,
@@ -13,35 +13,29 @@ import {
     getActiveSlide,
     getActiveSlideIndex
 } from '../../store/slices/selectors';
-import ShareButton from '../ShareButton/ShareButton';
 import usePreviewScale from './hooks/usePreviewScale';
 import usePreviewKeys from './hooks/usePreviewKeys';
 
 type PreviewOverlayProps = {
-    handleExportPdf: () => void;
+    handleExportPdf?: () => void;
     onExit?: () => void;
 };
 
-function PreviewOverlay({
-    handleExportPdf,
-    onExit
-}: PreviewOverlayProps) {
+function PreviewOverlay({ onExit }: PreviewOverlayProps) {
     const dispatch = useAppDispatch();
-
     const presentation = useAppSelector(getPresentation);
     const activeSlide = useAppSelector(getActiveSlide);
     const activeSlideIndex = useAppSelector(getActiveSlideIndex);
-
-    const totalSlides = presentation?.slides.length ?? 0;
     const scale = usePreviewScale();
 
-    const onClose = useCallback(() => {
-        dispatch(setPreviewMode(false));
+    const totalSlides = presentation?.slides.length ?? 0;
 
-        if (onExit) onExit();
+    const closePreview = useCallback(() => {
+        dispatch(setPreviewMode(false));
+        onExit?.();
     }, [dispatch, onExit]);
 
-    const onChangeSlide = useCallback((index: number) => {
+    const changeSlide = useCallback((index: number) => {
         const slide = presentation?.slides[index];
 
         if (slide) {
@@ -49,26 +43,27 @@ function PreviewOverlay({
         }
     }, [presentation, dispatch]);
 
-    const restartPreview = useCallback(() => {
-        onChangeSlide(0);
-    }, [onChangeSlide]);
+    function restartPreview() {
+        changeSlide(0);
+    }
 
     usePreviewKeys({
         activeSlideIndex,
         totalSlides,
-        onPrev: () => onChangeSlide(activeSlideIndex - 1),
-        onNext: () => onChangeSlide(activeSlideIndex + 1),
-        onClose
+        onPrev: () => changeSlide(activeSlideIndex - 1),
+        onNext: () => changeSlide(activeSlideIndex + 1),
+        onClose: closePreview
     });
 
     if (!presentation || !activeSlide) {
         return (
             <div className={styles.emptyPreview}>
-                <p>No slides in this presentation!</p>
+                <p>No slides in this presentation</p>
 
                 <Button
+                    className={styles.controlButton}
                     text="Close"
-                    onClick={onClose}
+                    onClick={closePreview}
                 />
             </div>
         );
@@ -78,24 +73,14 @@ function PreviewOverlay({
         <div className={styles.overlay}>
             <div className={styles.headerZone}>
                 <header className={styles.header}>
-                    <div className={styles.headerLeft}>
-                        <span className={styles.presentationName}>
-                            {presentation.name || 'Untitled'}
-                        </span>
-                    </div>
+                    <span className={styles.presentationName}>
+                        {presentation.name || 'Untitled'}
+                    </span>
 
-                    <div className={styles.headerRight}>
-                        <Button
-                            className={styles.export}
-                            text="Export"
-                            onClick={handleExportPdf}
-                        />
-
-                        <ShareButton
-                            id={presentation.id}
-                            className={styles.shareButton}
-                        />
-                    </div>
+                    <ShareButton
+                        id={presentation.id}
+                        className={styles.shareButton}
+                    />
                 </header>
             </div>
 
@@ -106,7 +91,7 @@ function PreviewOverlay({
                 >
                     <SlidePreview
                         size="large-preview"
-                        readOnly={true}
+                        readOnly
                         slide={activeSlide}
                         selectedObjectId={[]}
                     />
@@ -114,26 +99,22 @@ function PreviewOverlay({
             </div>
 
             <div className={styles.footerZone}>
-                <div className={styles.footer}>
-                    <div className={styles.slideCounter}>
+                <footer className={styles.footer}>
+                    <span
+                        className={styles.slideCounter}
+                        aria-label={`Slide ${activeSlideIndex + 1} of ${totalSlides}`}
+                    >
                         {activeSlideIndex + 1}/{totalSlides}
-                    </div>
+                    </span>
 
                     <Button
-                        className={styles.restartButton}
-                        onClick={restartPreview}
+                        className={styles.controlButton}
                         text="Restart"
+                        title="Start from the first slide"
+                        onClick={restartPreview}
                     />
-
-                    <Button
-                        className={styles.restartButton}
-                        onClick={onClose}
-                        text="Exit"
-                    />
-                </div>
+                </footer>
             </div>
-
-            <ExportInPdf currentPresentation={presentation} />
         </div>
     );
 }

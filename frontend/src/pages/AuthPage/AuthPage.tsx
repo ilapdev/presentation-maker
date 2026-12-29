@@ -1,3 +1,4 @@
+import TextInput from '../../components/TextInput/TextInput';
 import styles from './AuthPage.module.css';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import type { FormEvent } from 'react';
@@ -47,10 +48,7 @@ function AuthPage() {
                 </h1>
 
                 <div className={styles.googleSection}>
-                    <GoogleLogin
-                        key={location.pathname}
-                        className={styles.googleButton}
-                    />
+                    <GoogleLogin key={location.pathname} className={styles.googleButton} />
 
                     <span className={styles.separator}>or</span>
                 </div>
@@ -59,12 +57,13 @@ function AuthPage() {
                     <label className={styles.field}>
                         <span>EMAIL</span>
 
-                        <input
+                        <TextInput
+                            unstyled
                             type="email"
                             name="email"
                             value={email}
                             autoComplete="email"
-                            onChange={event => setEmail(event.target.value)}
+                            onChange={setEmail}
                             disabled={loading}
                         />
                     </label>
@@ -72,13 +71,14 @@ function AuthPage() {
                     <label className={styles.field}>
                         <span>PASSWORD</span>
 
-                        <input
+                        <TextInput
+                            unstyled
                             className={styles.password}
                             type="password"
                             name="password"
                             value={password}
                             autoComplete={isLogin ? 'current-password' : 'new-password'}
-                            onChange={event => setPassword(event.target.value)}
+                            onChange={setPassword}
                             disabled={loading}
                         />
                     </label>
@@ -87,13 +87,14 @@ function AuthPage() {
                         <label className={styles.field}>
                             <span>CONFIRM PASSWORD</span>
 
-                            <input
+                            <TextInput
+                                unstyled
                                 className={styles.password}
                                 type="password"
                                 name="passwordConfirm"
                                 value={passwordConfirm}
                                 autoComplete="new-password"
-                                onChange={event => setPasswordConfirm(event.target.value)}
+                                onChange={setPasswordConfirm}
                                 disabled={loading}
                             />
                         </label>
@@ -109,16 +110,12 @@ function AuthPage() {
                         type="submit"
                         className={styles.submitButton}
                         disabled={loading}
-                        text={loading
-                            ? 'Loading...'
-                            : isLogin ? 'Log in' : 'Create account'}
+                        text={loading ? 'Loading...' : isLogin ? 'Log in' : 'Create account'}
                     />
                 </form>
 
                 <div className={styles.account}>
-                    <span>
-                        {isLogin ? 'No account?' : 'Already have an account?'}
-                    </span>
+                    <span>{isLogin ? 'No account?' : 'Already have an account?'}</span>
 
                     <Link className={styles.link} to={isLogin ? '/register' : '/login'}>
                         {isLogin ? 'Create one' : 'Log in'}

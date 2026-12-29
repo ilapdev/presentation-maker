@@ -8,8 +8,6 @@ import type { SlideObject } from '../../types/objects';
 import { forwardRef, useEffect, useRef, useState } from 'react';
 
 const SLIDE_WIDTH = 960;
-const SMALL_SCALE = 148 / SLIDE_WIDTH;
-const GALLERY_BASE_SCALE = 364 / SLIDE_WIDTH;
 
 const NO_OBJECTS: string[] = [];
 
@@ -36,11 +34,13 @@ const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
     readOnly = false,
     onResizeMouseDown,
 }, ref) => {
-    const galleryRef = useRef<HTMLDivElement>(null);
-    const [scale, setScale] = useState(GALLERY_BASE_SCALE);
+    const previewRef = useRef<HTMLDivElement>(null);
+    const [scale, setScale] = useState(0);
+
+    const isThumbnail = size === 'small' || size === 'gallery';
 
     useEffect(() => {
-        if (size !== 'gallery' || !galleryRef.current) {
+        if (!isThumbnail || !previewRef.current) {
             return;
         }
 
@@ -52,10 +52,10 @@ const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
             }
         });
 
-        observer.observe(galleryRef.current);
+        observer.observe(previewRef.current);
 
         return () => observer.disconnect();
-    }, [size]);
+    }, [isThumbnail]);
 
     const ids = selectedObjectId ?? NO_OBJECTS;
 
@@ -82,19 +82,18 @@ const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
     if (size === 'small' || size === 'gallery') {
         return (
             <div
-                ref={size === 'gallery' ? galleryRef : undefined}
+                ref={previewRef}
                 className={styles[size]}
                 style={getStyle(slide.background)}
             >
                 <div
                     className={styles.scaleBox}
                     style={{
-                        transform: `scale(${
-                            size === 'small' ? SMALL_SCALE : scale
-                        })`
+                        transform: `scale(${scale})`,
+                        visibility: scale > 0 ? 'visible' : 'hidden'
                     }}
                 >
-                    {slide.objects.map((object) => (
+                    {slide.objects.map(object => (
                         <SlideObjectView
                             readOnly={true}
                             object={object}

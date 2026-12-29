@@ -1,54 +1,27 @@
 .panel {
     display: flex;
     flex-direction: column;
-    gap: 12px;
     width: 100%;
-    margin-top: 16px;
+    margin-top: 10px;
 }
 
 .panelHeader {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 13px;
-    color: #252525;
-}
-
-.panelHeader button {
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-}
-
-.panelHeader button::after {
-    content: none;
-}
-
-.previewImage {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    pointer-events: none;
+    display: none;
 }
 
 .grid {
     position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: block;
     width: 100%;
-    height: 145px;
+    height: 100px;
+    flex-shrink: 0;
+    margin: 0;
     padding: 0;
-    border: 1px solid #e5e5e5;
-    border-radius: 6px;
     overflow: hidden;
     box-sizing: border-box;
-    cursor: pointer;
-    color: #252525;
+
+    border: 1px solid #e5e5e5;
+    border-radius: 5px;
     background-color: #ffffff;
     background-image:
         linear-gradient(45deg, #e5e5e5 25%, transparent 25%),
@@ -61,9 +34,74 @@
         0 8px,
         8px -8px,
         -8px 0;
+
+    cursor: pointer;
 }
 
 .grid::before,
 .grid::after {
     content: none;
+}
+
+.previewImage {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+.uploadOverlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.28);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+}
+
+.uploadButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    padding: 0 14px;
+    box-sizing: border-box;
+
+    border-radius: 5px;
+    background: #0d99ff;
+    color: #ffffff;
+    font: 500 12px / 16px Inter, sans-serif;
+    white-space: nowrap;
+}
+
+.grid:hover .uploadOverlay,
+.grid:focus-visible .uploadOverlay,
+.grid:focus-within .uploadOverlay {
+    opacity: 1;
+}
+
+.grid:focus-visible {
+    outline: 2px solid #0d99ff;
+    outline-offset: 2px;
+}
+
+.grid:active .uploadButton {
+    background: #0876c7;
+}
+
+@media (hover: none) {
+    .uploadOverlay {
+        opacity: 1;
+        background: rgba(0, 0, 0, 0.12);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .uploadOverlay {
+        transition: none;
+    }
 }

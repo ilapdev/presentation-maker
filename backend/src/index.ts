@@ -1,24 +1,15 @@
 import Fastify, { type FastifyError, type FastifyRequest, type FastifyReply } from 'fastify';
-import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
-import { mkdirSync } from 'node:fs';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import staticPlugin from '@fastify/static';
 import multipart from '@fastify/multipart';
 import authPlugin from './middleware/auth.js';
-import { MAX_IMAGE_SIZE } from './middleware/upload.js';
+import { prepareUploads, uploadsPath } from './middleware/upload.js';
 import authRoutes from './routes/auth.js';
 import presentationRoutes from './routes/presentations.js';
 import commentRoutes from './routes/comments.js';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-
-const uploadsPath = join(__dirname, '..', 'uploads');
-
-mkdirSync(join(uploadsPath, 'presentations'), {
-    recursive: true
-});
+await prepareUploads();
 
 const app = Fastify({
     logger: true
@@ -41,12 +32,7 @@ await app.register(staticPlugin, {
     prefix: '/uploads/'
 });
 
-await app.register(multipart, {
-    limits: {
-        fileSize: MAX_IMAGE_SIZE,
-        files: 1
-    }
-});
+await app.register(multipart);
 
 await authPlugin(app);
 

@@ -1,5 +1,4 @@
-import { createSlice } from '@reduxjs/toolkit';
-import type { PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 export type EditorTool = 'move' | 'comment' | 'text';
 
@@ -14,7 +13,6 @@ type EditorState = {
     commentNavigation: {
         commentId: string;
         slideId: string;
-        requestId: number;
     } | null;
 };
 
@@ -36,6 +34,10 @@ const editorSlice = createSlice({
             state.textToolOrigin = action.payload;
         },
 
+        clearCommentNavigation(state) {
+            state.commentNavigation = null;
+        },
+
         openCommentFromSidebar(
             state,
             action: PayloadAction<{
@@ -43,18 +45,12 @@ const editorSlice = createSlice({
                 slideId: string;
             }>
         ) {
-            state.commentNavigation = {
-                ...action.payload,
-                requestId: (state.commentNavigation?.requestId ?? 0) + 1
-            };
+            state.commentNavigation = action.payload;
         }
     }
 });
 
-export const {
-    setActiveTool,
-    setTextToolOrigin,
-    openCommentFromSidebar
-} = editorSlice.actions;
+export const { setActiveTool, setTextToolOrigin, openCommentFromSidebar, clearCommentNavigation } =
+    editorSlice.actions;
 
 export default editorSlice.reducer;

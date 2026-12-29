@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import styles from './CanvasViewport.module.css';
 
 type CanvasViewportProps = {
-    children: React.ReactNode;
+    children: ReactNode;
     initialZoom?: number;
     minZoom?: number;
     maxZoom?: number;
@@ -12,79 +13,92 @@ type CanvasViewportProps = {
 const CANVAS_WIDTH = 960;
 const CANVAS_HEIGHT = 540;
 
-function clamp(value: number, min: number, max: number): number {
+function clamp(value: number, min: number, max: number) {
     return Math.min(max, Math.max(min, value));
 }
 
 function CanvasViewport({
     children,
-    initialZoom = 108,
-    minZoom = 100,
+    initialZoom,
+    minZoom = 10,
     maxZoom = 200,
     onZoomChange
 }: CanvasViewportProps) {
-    const [zoom, setZoom] = useState(() =>
-        clamp(initialZoom, minZoom, maxZoom)
-    );
-
-    const viewportRef = useRef<HTMLDivElement | null>(null);
-    const zoomRef = useRef(zoom);
-    const onZoomChangeRef = useRef(onZoomChange);
+    const viewportRef = useRef<HTMLDivElement>(null);
+    const manualZoomRef = useRef(false);
+    const zoomRef = useRef(initialZoom ?? 100);
+    const callbackRef = useRef(onZoomChange);
+    const [zoom, setZoom] = useState(initialZoom ?? 100);
 
     useEffect(() => {
-        zoomRef.current = zoom;
-    }, [zoom]);
-
-    useEffect(() => {
-        onZoomChangeRef.current = onZoomChange;
+        callbackRef.current = onZoomChange;
     }, [onZoomChange]);
 
     useEffect(() => {
-        const canvas = viewportRef.current;
+        const viewport = viewportRef.current;
 
-        if (!canvas) return;
+        if (!viewport) return;
 
-        const handleWheel = (event: WheelEvent) => {
-            if (!event.ctrlKey) return;
-
-            event.preventDefault();
-
-            const factor = Math.exp(-event.deltaY * 0.002);
-            const next = Math.round(
-                clamp(zoomRef.current * factor, minZoom, maxZoom)
-            );
-
-            if (next === zoomRef.current) return;
+        function updateZoom(value: number) {
+            const next = clamp(value, minZoom, maxZoom);
 
             zoomRef.current = next;
             setZoom(next);
-            onZoomChangeRef.current?.(next);
-        };
+            callbackRef.current?.(next);
+        }
 
-        canvas.addEventListener('wheel', handleWheel, { passive: false });
+        function fitCanvas() {
+            if (!viewport || manualZoomRef.current) return;
+
+            const availableWidth = Math.max(1, viewport.clientWidth - 24);
+            const availableHeight = Math.max(1, viewport.clientHeight - 80);
+
+            const fittedZoom = Math.min(
+                availableWidth / CANVAS_WIDTH,
+                availableHeight / CANVAS_HEIGHT
+            ) * 100;
+
+            updateZoom(Math.min(initialZoom ?? 100, fittedZoom));
+        }
+
+        function handleWheel(event: WheelEvent) {
+            if (!event.ctrlKey) return;
+
+            event.preventDefault();
+            manualZoomRef.current = true;
+
+            updateZoom(
+                zoomRef.current * Math.exp(-event.deltaY * 0.002)
+            );
+        }
+
+        const observer = new ResizeObserver(fitCanvas);
+
+        observer.observe(viewport);
+        viewport.addEventListener('wheel', handleWheel, {
+            passive: false
+        });
+
+        fitCanvas();
 
         return () => {
-            canvas.removeEventListener('wheel', handleWheel);
+            observer.disconnect();
+            viewport.removeEventListener('wheel', handleWheel);
         };
-    }, [minZoom, maxZoom]);
+    }, [initialZoom, minZoom, maxZoom]);
 
     return (
         <div className={styles.canvasViewport} ref={viewportRef}>
             <div
                 className={styles.canvasScaled}
                 style={{
-                    width: `${CANVAS_WIDTH * zoom / 100}px`,
-                    height: `${CANVAS_HEIGHT * zoom / 100}px`
+                    width: CANVAS_WIDTH * zoom / 100,
+                    height: CANVAS_HEIGHT * zoom / 100
                 }}
             >
                 <div
-                    style={{
-                        position: 'relative',
-                        width: `${CANVAS_WIDTH}px`,
-                        height: `${CANVAS_HEIGHT}px`,
-                        transform: `scale(${zoom / 100})`,
-                        transformOrigin: 'top left'
-                    }}
+                    className={styles.canvasContent}
+                    style={{ transform: `scale(${zoom / 100})` }}
                 >
                     {children}
                 </div>

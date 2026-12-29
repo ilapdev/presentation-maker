@@ -97,7 +97,11 @@ function ImageFillPanel({
                                 alt="Selected image"
                             />
                         ) : (
-                            <span>{busy ? 'Uploading…' : 'Choose image'}</span>
+                            <span className={styles.uploadOverlay}>
+                                <span className={styles.uploadButton}>
+                                    Choose media…
+                                </span>
+                            </span>
                         )}
                     </Button>
                 </div>

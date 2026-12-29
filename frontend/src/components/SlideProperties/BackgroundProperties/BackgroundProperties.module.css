@@ -2,15 +2,13 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 15px;
+    padding: 15px 20px;
 }
 
 .sectionTitle {
     margin: 0;
-    font:
-        500 12px / 12px 'EuclidCircularA-Light',
-        sans-serif;
-    color: #444c5b;
+    color: #252525;
+    font: 600 12px / 14px "EuclidCircularA-Light", sans-serif;
 }
 
 .backgroundHeader {

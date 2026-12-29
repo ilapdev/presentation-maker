@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { useDomDrag } from '../../../hooks/useDomDrag';
-import type { CommentMove } from '../../../services/comments';
-import type { MouseEvent } from 'react';
+import { clearCommentNavigation } from '../../../store/slices/editorSlice';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCommentDrag } from './useCommentDrag';
+
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import {
     getComments,
@@ -10,7 +10,6 @@ import {
     getCommentNavigation
 } from '../../../store/slices/selectors';
 import {
-    moveCommentAsync,
     addCommentAsync,
     removeCommentAsync,
     resolveCommentAsync
@@ -31,10 +30,6 @@ type CommentAuthor = {
 
 export function useComments(presentationId: string, slideId: string, user: CommentAuthor | null) {
     const dispatch = useAppDispatch();
-    const { startDrag } = useDomDrag();
-    const [moving, setMoving] = useState<CommentMove | null>(null);
-    const ignoreClick = useRef(false);
-    const openedRequest = useRef<number | null>(null);
 
     const comments = useAppSelector(getComments);
     const activeTool = useAppSelector(getActiveTool);
@@ -51,6 +46,12 @@ export function useComments(presentationId: string, slideId: string, user: Comme
     const pendingRef = useRef(false);
     const layerRef = useRef<HTMLDivElement>(null);
     const contextRef = useRef(0);
+    const { moving, setMoving, handleDragStart, ignoreClick } = useCommentDrag({
+        layerRef,
+        contextRef,
+        pendingRef,
+        setSaving
+    });
 
     const slideComments = comments.filter(
         comment =>
@@ -86,7 +87,7 @@ export function useComments(presentationId: string, slideId: string, user: Comme
             setActiveCommentId(null);
             setText('');
         }
-    }, [activeTool]);
+    }, [activeTool, setMoving]);
 
     useEffect(() => {
         contextRef.current++;
@@ -98,14 +99,10 @@ export function useComments(presentationId: string, slideId: string, user: Comme
         return () => {
             contextRef.current++;
         };
-    }, [presentationId, slideId]);
+    }, [presentationId, slideId, setMoving]);
 
     useEffect(() => {
-        if (
-            !commentNavigation ||
-            commentNavigation.slideId !== slideId ||
-            openedRequest.current === commentNavigation.requestId
-        ) {
+        if (!commentNavigation || commentNavigation.slideId !== slideId) {
             return;
         }
 
@@ -122,11 +119,11 @@ export function useComments(presentationId: string, slideId: string, user: Comme
             return;
         }
 
-        openedRequest.current = commentNavigation.requestId;
+        dispatch(clearCommentNavigation());
         setPosition(null);
         setText('');
         setActiveCommentId(targetComment.id);
-    }, [commentNavigation, presentationId, slideId, comments]);
+    }, [commentNavigation, presentationId, slideId, comments, dispatch]);
 
     useEffect(() => {
         if (!position && !activeCommentId) {
@@ -157,62 +154,6 @@ export function useComments(presentationId: string, slideId: string, user: Comme
             document.removeEventListener('keydown', handleKeyDown);
         };
     }, [position, activeCommentId]);
-
-    function handleDragStart(event: MouseEvent<HTMLButtonElement>, pin: CommentMove) {
-        const layer = layerRef.current;
-
-        if (!layer || event.button !== 0 || pendingRef.current) return;
-
-        const rect = layer.getBoundingClientRect();
-        if (!rect.width || !rect.height || !layer.offsetWidth || !layer.offsetHeight) return;
-
-        const context = contextRef.current;
-        const maxX = Math.max(0, 1 - 34 / layer.offsetWidth);
-        const minY = Math.min(1, 34 / layer.offsetHeight);
-
-        function positionAt(dx: number, dy: number) {
-            return {
-                id: pin.id,
-                x: Math.max(0, Math.min(maxX, pin.x + dx / rect.width)),
-                y: Math.max(minY, Math.min(1, pin.y + dy / rect.height))
-            };
-        }
-
-        startDrag(event, {
-            onMove(dx, dy) {
-                if (context === contextRef.current) {
-                    setMoving(positionAt(dx, dy));
-                }
-            },
-            async onEnd(dx, dy, moved) {
-                if (!moved || context !== contextRef.current) return;
-
-                ignoreClick.current = true;
-                window.setTimeout(() => {
-                    ignoreClick.current = false;
-                }, 0);
-
-                const next = positionAt(dx, dy);
-                pendingRef.current = true;
-                setSaving(true);
-
-                try {
-                    await dispatch(moveCommentAsync(next)).unwrap();
-                } catch {
-                    dispatch(
-                        setToast({
-                            message: 'Failed to move comment',
-                            type: 'error'
-                        })
-                    );
-                } finally {
-                    setMoving(null);
-                    pendingRef.current = false;
-                    setSaving(false);
-                }
-            }
-        });
-    }
 
     function handleLayerClick(event: MouseEvent<HTMLDivElement>) {
         if (pendingRef.current) {

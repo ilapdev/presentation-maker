@@ -133,7 +133,7 @@ function SlideProperties({ slideWidth, slideHeight }: SlidePropertiesProps) {
                     aria-pressed={activeTab === 'comments'}
                     onClick={() => changeTab('comments')}
                 >
-                    РљРѕРјРјРµРЅС‚Р°СЂРёРё
+                    Comments
                 </Button>
             </div>
 
@@ -197,7 +197,7 @@ function SlideProperties({ slideWidth, slideHeight }: SlidePropertiesProps) {
                     <div className={styles.commentsSection}>
                         {presentationComments.length === 0 ? (
                             <p className={styles.emptyComments}>
-                                Р’ РїСЂРµР·РµРЅС‚Р°С†РёРё РїРѕРєР° РЅРµС‚ РєРѕРјРјРµРЅС‚Р°СЂРёРµРІ.
+                                На данный момент коментариев нет
                             </p>
                         ) : (
                             <div className={styles.commentsList}>
