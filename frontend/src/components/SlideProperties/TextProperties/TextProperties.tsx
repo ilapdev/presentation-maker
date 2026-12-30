@@ -34,6 +34,7 @@ type TextPropertiesProps = {
     slideHeight: number;
     onOpenTextGradient: () => void;
     onOpenTextFill: () => void;
+    isImageOpen: boolean;
 };
 
 function TextProperties({
@@ -44,6 +45,7 @@ function TextProperties({
     slideHeight,
     onOpenTextGradient,
     onOpenTextFill, 
+    isImageOpen
 }: TextPropertiesProps) {
     const fontSize = textObject.fontSize ?? 16;
     const fontColor = textObject.fontColor ?? '#000000';
@@ -69,6 +71,10 @@ function TextProperties({
     const [fontSizeInput, setFontSizeInput] = useState(
         String(fontSize)
     );
+
+    const activeFill = isImageOpen || textObject.imageFill
+        ? 'image'
+        : textObject.fill?.type ?? 'solid';
 
     useEffect(() => {
         setFontSizeInput(String(fontSize));
@@ -326,17 +332,28 @@ function TextProperties({
             <div className={styles.textSection}>
                 <h3 className={styles.propertyTitle}>Fill</h3>
 
-                <div className={styles.buttonGroup}>
+               <div className={styles.buttonGroup}>
                     <Button
-                        item={`${styles.itemColor} ${styles.propertyActive}`}
+                        item={`${styles.itemColor} ${
+                            activeFill === 'solid' ? styles.propertyActive : ''
+                        }`}
+                        title="Solid"
                         onClick={onOpenTextColor}
                     />
+
                     <Button
-                        item={styles.itemGradient}
+                        item={`${styles.itemGradient} ${
+                            activeFill === 'gradient' ? styles.propertyActive : ''
+                        }`}
+                        title="Gradient"
                         onClick={onOpenTextGradient}
                     />
+
                     <Button
-                        item={styles.itemFoto}
+                        item={`${styles.itemFoto} ${
+                            activeFill === 'image' ? styles.propertyActive : ''
+                        }`}
+                        title="Image"
                         onClick={onOpenTextFill}
                     />
                 </div>

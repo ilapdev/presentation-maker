@@ -1,4 +1,4 @@
-type Entity = {
+type PresentationItem = {
     id: string;
     [key: string]: unknown;
 };
@@ -6,10 +6,12 @@ type Entity = {
 export type SyncDocument = {
     id: string;
     name: string;
-    slides: Entity[];
+    slides: PresentationItem[];
 };
 
-function isRecord(
+const MAX_PRESENTATION_NAME_LENGTH = 200;
+
+function isObject(
     value: unknown
 ): value is Record<string, unknown> {
     return (
@@ -19,31 +21,53 @@ function isRecord(
     );
 }
 
-function isEntityArray(value: unknown[]): value is Entity[] {
-    return value.every(
-        item => isRecord(item) && typeof item.id === 'string'
+function isItemArray(
+    items: unknown[]
+): items is PresentationItem[] {
+    return items.every(
+        item => isObject(item) && typeof item.id === 'string'
     );
 }
 
-export function sameValue(a: unknown, b: unknown): boolean {
-    if (a === b) return true;
+export function areValuesEqual(
+    firstValue: unknown,
+    secondValue: unknown
+): boolean {
+    if (firstValue === secondValue) {
+        return true;
+    }
 
-    if (Array.isArray(a) && Array.isArray(b)) {
+    if (
+        Array.isArray(firstValue) &&
+        Array.isArray(secondValue)
+    ) {
         return (
-            a.length === b.length &&
-            a.every((value, index) => sameValue(value, b[index]))
+            firstValue.length === secondValue.length &&
+            firstValue.every(
+                (value, index) =>
+                    areValuesEqual(value, secondValue[index])
+            )
         );
     }
 
-    if (isRecord(a) && isRecord(b)) {
-        const keys = Object.keys(a);
+    if (
+        isObject(firstValue) &&
+        isObject(secondValue)
+    ) {
+        const keys = Object.keys(firstValue);
 
         return (
-            keys.length === Object.keys(b).length &&
+            keys.length === Object.keys(secondValue).length &&
             keys.every(
                 key =>
-                    Object.prototype.hasOwnProperty.call(b, key) &&
-                    sameValue(a[key], b[key])
+                    Object.prototype.hasOwnProperty.call(
+                        secondValue,
+                        key
+                    ) &&
+                    areValuesEqual(
+                        firstValue[key],
+                        secondValue[key]
+                    )
             )
         );
     }
@@ -51,62 +75,81 @@ export function sameValue(a: unknown, b: unknown): boolean {
     return false;
 }
 
-function copy<T>(value: T): T {
-    return value === undefined
-        ? value
-        : JSON.parse(JSON.stringify(value));
+function copyValue<T>(value: T): T {
+    if (value === undefined) {
+        return value;
+    }
+
+    return JSON.parse(JSON.stringify(value));
 }
 
-function mergeOrder(
+function mergeItemOrder(
     base: string[],
     local: string[],
     remote: string[],
-    existing: Set<string>,
-    force: boolean
+    existingIds: Set<string>,
+    forceMerge: boolean
 ): string[] {
-    const common = base.filter(
+    const commonIds = base.filter(
         id =>
-            existing.has(id) &&
+            existingIds.has(id) &&
             local.includes(id) &&
             remote.includes(id)
     );
 
-    const project = (order: string[]) =>
-        order.filter(id => common.includes(id));
+    const getCommonOrder = (order: string[]) =>
+        order.filter(id => commonIds.includes(id));
 
-    const localMoved = !sameValue(common, project(local));
-    const remoteMoved = !sameValue(common, project(remote));
+    const localMoved = !areValuesEqual(
+        commonIds,
+        getCommonOrder(local)
+    );
+
+    const remoteMoved = !areValuesEqual(
+        commonIds,
+        getCommonOrder(remote)
+    );
 
     if (
-        !force &&
+        !forceMerge &&
         localMoved &&
         remoteMoved &&
-        !sameValue(project(local), project(remote))
+        !areValuesEqual(
+            getCommonOrder(local),
+            getCommonOrder(remote)
+        )
     ) {
         throw new Error('Slide or object order was changed');
     }
 
-    const preferred = localMoved ? local : remote;
-    const secondary = localMoved ? remote : local;
+    const mainOrder = localMoved ? local : remote;
+    const secondOrder = localMoved ? remote : local;
 
-    const result = preferred.filter(id => existing.has(id));
+    const result = mainOrder.filter(
+        id => existingIds.has(id)
+    );
 
-    for (let index = 0; index < secondary.length; index++) {
-        const id = secondary[index]!;
+    for (let index = 0; index < secondOrder.length; index++) {
+        const id = secondOrder[index]!;
 
-        if (!existing.has(id) || result.includes(id)) continue;
-
-        let previous = index - 1;
-
-        while (
-            previous >= 0 &&
-            !result.includes(secondary[previous]!)
-        ) {
-            previous--;
+        if (!existingIds.has(id) || result.includes(id)) {
+            continue;
         }
 
-        if (previous >= 0) {
-            const position = result.indexOf(secondary[previous]!);
+        let previousIndex = index - 1;
+
+        while (
+            previousIndex >= 0 &&
+            !result.includes(secondOrder[previousIndex]!)
+        ) {
+            previousIndex--;
+        }
+
+        if (previousIndex >= 0) {
+            const position = result.indexOf(
+                secondOrder[previousIndex]!
+            );
+
             result.splice(position + 1, 0, id);
         } else {
             result.unshift(id);
@@ -120,19 +163,24 @@ function mergeValue(
     base: unknown,
     local: unknown,
     remote: unknown,
-    force: boolean,
+    forceMerge: boolean,
     path: string
 ): unknown {
-    if (sameValue(base, local)) return copy(remote);
-
-    if (sameValue(base, remote) || sameValue(local, remote)) {
-        return copy(local);
+    if (areValuesEqual(base, local)) {
+        return copyValue(remote);
     }
 
     if (
-        isRecord(base) &&
-        isRecord(local) &&
-        isRecord(remote)
+        areValuesEqual(base, remote) ||
+        areValuesEqual(local, remote)
+    ) {
+        return copyValue(local);
+    }
+
+    if (
+        isObject(base) &&
+        isObject(local) &&
+        isObject(remote)
     ) {
         const result: Record<string, unknown> = {};
 
@@ -155,7 +203,7 @@ function mergeValue(
                 base[key],
                 local[key],
                 remote[key],
-                force,
+                forceMerge,
                 `${path}/${key}`
             );
 
@@ -171,48 +219,58 @@ function mergeValue(
         Array.isArray(base) &&
         Array.isArray(local) &&
         Array.isArray(remote) &&
-        isEntityArray(base) &&
-        isEntityArray(local) &&
-        isEntityArray(remote)
+        isItemArray(base) &&
+        isItemArray(local) &&
+        isItemArray(remote)
     ) {
-        const before = new Map(base.map(item => [item.id, item]));
-        const mine = new Map(local.map(item => [item.id, item]));
-        const theirs = new Map(remote.map(item => [item.id, item]));
+        const baseItems = new Map(
+            base.map(item => [item.id, item])
+        );
 
-        const merged = new Map<string, Entity>();
+        const localItems = new Map(
+            local.map(item => [item.id, item])
+        );
 
-        const ids = new Set([
-            ...before.keys(),
-            ...mine.keys(),
-            ...theirs.keys()
+        const remoteItems = new Map(
+            remote.map(item => [item.id, item])
+        );
+
+        const mergedItems = new Map<string, PresentationItem>();
+
+        const itemIds = new Set([
+            ...baseItems.keys(),
+            ...localItems.keys(),
+            ...remoteItems.keys()
         ]);
 
-        for (const id of ids) {
+        for (const id of itemIds) {
             const value = mergeValue(
-                before.get(id),
-                mine.get(id),
-                theirs.get(id),
-                force,
+                baseItems.get(id),
+                localItems.get(id),
+                remoteItems.get(id),
+                forceMerge,
                 `${path}/${id}`
             );
 
             if (value !== undefined) {
-                merged.set(id, value as Entity);
+                mergedItems.set(id, value as PresentationItem);
             }
         }
 
-        const order = mergeOrder(
+        const order = mergeItemOrder(
             base.map(item => item.id),
             local.map(item => item.id),
             remote.map(item => item.id),
-            new Set(merged.keys()),
-            force
+            new Set(mergedItems.keys()),
+            forceMerge
         );
 
-        return order.map(id => merged.get(id)!);
+        return order.map(id => mergedItems.get(id)!);
     }
 
-    if (force) return copy(local);
+    if (forceMerge) {
+        return copyValue(local);
+    }
 
     throw new Error(`Concurrent change: ${path}`);
 }
@@ -221,9 +279,12 @@ export function mergePresentation(
     base: SyncDocument,
     local: SyncDocument,
     remote: SyncDocument,
-    force = false
+    forceMerge = false
 ): SyncDocument {
-    if (base.id !== local.id || base.id !== remote.id) {
+    if (
+        base.id !== local.id ||
+        base.id !== remote.id
+    ) {
         throw new Error('Presentation IDs do not match');
     }
 
@@ -231,42 +292,46 @@ export function mergePresentation(
         base,
         local,
         remote,
-        force,
+        forceMerge,
         'presentation'
     ) as SyncDocument;
 }
 
-export function validDocument(
+export function isValidDocument(
     value: unknown
 ): value is SyncDocument {
     if (
-        !isRecord(value) ||
+        !isObject(value) ||
         typeof value.id !== 'string' ||
         typeof value.name !== 'string' ||
         !value.name.trim() ||
-        value.name.length > 200 ||
+        value.name.length > MAX_PRESENTATION_NAME_LENGTH ||
         !Array.isArray(value.slides) ||
-        !isEntityArray(value.slides)
+        !isItemArray(value.slides)
     ) {
         return false;
     }
 
     const slideIds = value.slides.map(slide => slide.id);
 
-    if (new Set(slideIds).size !== slideIds.length) return false;
+    if (new Set(slideIds).size !== slideIds.length) {
+        return false;
+    }
 
     return value.slides.every(slide => {
         if (
             typeof slide.name !== 'string' ||
-            !isRecord(slide.background) ||
+            !isObject(slide.background) ||
             typeof slide.background.type !== 'string' ||
             !Array.isArray(slide.objects) ||
-            !isEntityArray(slide.objects)
+            !isItemArray(slide.objects)
         ) {
             return false;
         }
 
-        const objectIds = slide.objects.map(object => object.id);
+        const objectIds = slide.objects.map(
+            object => object.id
+        );
 
         return new Set(objectIds).size === objectIds.length;
     });

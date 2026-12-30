@@ -5,9 +5,11 @@ import { formatCommentTime } from '../../functions/formatCommentTime';
 import Button from '../Button/Button';
 import sendIcon from '../../assets/images/comment-send.svg';
 import menuIcon from '../../assets/images/comment-menu.svg';
-import resolveIcon from '../../assets/images/comment-resolve.svg';
-import closeIcon from '../../assets/images/comment-close.svg';
+import closeIcon from '../../assets/images/close_comment.svg';
 import disabledSendIcon from '../../assets/images/comment-send-disabled.svg';
+import message from '../../assets/images/Message.svg';
+import setting from '../../assets/images/Setting.svg';
+import make from '../../assets/images/make_as_resolved.svg';
 
 type CommentPopupProps = {
     x: number;
@@ -115,7 +117,7 @@ function CommentPopup({
                                                 )
                                             }
                                         >
-                                            <img src={menuIcon} alt="" />
+                                            <img src={setting} alt="" />
                                         </Button>
 
                                         {menu?.type === 'thread' && (
@@ -139,7 +141,7 @@ function CommentPopup({
                                         disabled={saving}
                                         onClick={onResolve}
                                     >
-                                        <img src={resolveIcon} alt="" />
+                                        <img src={make} alt="" />
                                     </Button>
                                 </>
                             )}
@@ -195,7 +197,7 @@ function CommentPopup({
                                                 )
                                             }
                                         >
-                                            <img src={menuIcon} alt="" />
+                                            <img src={setting} alt="" />
                                         </Button>
 
                                         {menu?.type === 'message' && menu.id === message.id && (
@@ -288,24 +290,6 @@ function CommentPopup({
                     />
 
                     <div className={styles.toolbar}>
-                        <Button
-                            className={styles.mention}
-                            disabled
-                            title="Mentions are not available yet"
-                        >
-                            <span>@</span>
-                            Mention
-                        </Button>
-
-                        <Button
-                            className={styles.iconButton}
-                            disabled={saving}
-                            title="Close"
-                            onClick={onClose}
-                        >
-                            <img src={closeIcon} alt="" />
-                        </Button>
-
                         <Button
                             className={styles.sendButton}
                             disabled={!canSubmit}

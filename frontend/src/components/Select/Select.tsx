@@ -64,12 +64,6 @@ function Select({
         onChange(option);
         closeSelect();
     }
-    const [popupPosition, setPopupPosition] = useState({
-    left: 0,
-    top: 0,
-    width: 240,
-    height: 469
-});
 
     if (compact) {
         return (

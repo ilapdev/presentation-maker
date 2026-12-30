@@ -5,6 +5,12 @@ import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import {
+    MAX_IMAGE_SIZE,
+    IMAGE_EXTENSIONS
+} from '../config/upload.js';
+
+export { MAX_IMAGE_SIZE } from '../config/upload.js';
 
 export const uploadsPath = fileURLToPath(
     new URL('../../uploads/', import.meta.url)
@@ -12,73 +18,62 @@ export const uploadsPath = fileURLToPath(
 
 export const uploadDir = join(uploadsPath, 'presentations');
 
-const stagingDir = fileURLToPath(
+const temporaryUploadDir = fileURLToPath(
     new URL('../../.upload-tmp/', import.meta.url)
 );
 
-export const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-
-const imageTypes: Record<string, string> = {
-    'image/png': 'png',
-    'image/jpeg': 'jpg',
-    'image/gif': 'gif',
-    'image/webp': 'webp',
-};
-
 export async function prepareUploads() {
     await mkdir(uploadDir, { recursive: true });
-    await mkdir(stagingDir, { recursive: true });
+    await mkdir(temporaryUploadDir, { recursive: true });
 }
 
 export async function uploadImage(
     request: FastifyRequest,
     reply: FastifyReply
 ) {
-    const id = randomUUID();
-    const temporary = join(stagingDir, id);
+    const fileId = randomUUID();
+    const temporaryFilePath = join(temporaryUploadDir, fileId);
 
     try {
-        const part = await request.file({
+        const filePart = await request.file({
             limits: {
                 fileSize: MAX_IMAGE_SIZE,
-                files: 1,
-            },
+                files: 1
+            }
         });
 
-        if (!part || part.fieldname !== 'file') {
+        if (!filePart || filePart.fieldname !== 'file') {
             return reply.code(400).send({
-                error: 'File is required',
+                error: 'File is required'
             });
         }
 
-        const extension = imageTypes[part.mimetype];
+        const extension = IMAGE_EXTENSIONS[filePart.mimetype];
 
         if (!extension) {
             return reply.code(415).send({
-                error: 'Unsupported image format',
+                error: 'Unsupported image format'
             });
         }
 
         await pipeline(
-            part.file,
-            createWriteStream(temporary)
+            filePart.file,
+            createWriteStream(temporaryFilePath)
         );
 
-        if (part.file.truncated) {
+        if (filePart.file.truncated) {
             return reply.code(413).send({
-                error: 'File is too large',
+                error: 'File is too large'
             });
         }
 
-        const filename = `${id}.${extension}`;
+        const fileName = `${fileId}.${extension}`;
+        const uploadedFilePath = join(uploadDir, fileName);
 
-        await rename(
-            temporary,
-            join(uploadDir, filename)
-        );
+        await rename(temporaryFilePath, uploadedFilePath);
 
         return {
-            url: `/uploads/presentations/${filename}`,
+            url: `/uploads/presentations/${fileName}`
         };
     } catch (error) {
         if (
@@ -86,12 +81,12 @@ export async function uploadImage(
             request.server.multipartErrors.RequestFileTooLargeError
         ) {
             return reply.code(413).send({
-                error: 'File is too large',
+                error: 'File is too large'
             });
         }
 
         throw error;
     } finally {
-        await rm(temporary, { force: true });
+        await rm(temporaryFilePath, { force: true });
     }
 }

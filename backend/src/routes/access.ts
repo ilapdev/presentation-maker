@@ -1,10 +1,15 @@
 import type { FastifyInstance } from 'fastify';
 import { prepare } from '../db.js';
 import { refreshPresentationAccess } from '../realtime.js';
+import type { MemberRole, UserRole } from '../domain/access.js';
 
-interface MemberRow {
+interface Member {
     email: string;
-    role: 'viewer' | 'editor';
+    role: MemberRole;
+}
+
+interface UserAccess {
+    role: 'owner' | MemberRole | null;
 }
 
 export function registerAccess(app: FastifyInstance) {
@@ -19,43 +24,55 @@ export function registerAccess(app: FastifyInstance) {
 
     app.get('/:id/access', {
         preHandler: [app.authenticate],
-        handler: async (request, reply) => {
-            const { id } = request.params as { id: string };
-            const user = request.user; 
 
-            if (!user) {
-                return reply.code(401).send({ error: 'Unauthorized' });
+        handler: async (request, reply) => {
+            const { id: presentationId } = request.params as { id: string };
+            const currentUser = request.user;
+
+            if (!currentUser) {
+                return reply.code(401).send({
+                    error: 'Unauthorized'
+                });
             }
 
-            const access = prepare(`
+            const userAccess = prepare(`
                 SELECT
                     CASE
-                        WHEN p.user_id = ? THEN 'owner'
-                        ELSE a.role
+                        WHEN presentation.user_id = ? THEN 'owner'
+                        ELSE access.role
                     END AS role
-                FROM presentations p
-                LEFT JOIN presentation_access a
-                    ON a.presentation_id = p.id
-                    AND a.user_id = ?
-                WHERE p.id = ?
-            `).get(user.id, user.id, id) as { role: 'owner' | 'editor' | 'viewer' | null } | undefined;
+                FROM presentations AS presentation
+                LEFT JOIN presentation_access AS access
+                    ON access.presentation_id = presentation.id
+                    AND access.user_id = ?
+                WHERE presentation.id = ?
+            `).get(
+                currentUser.id,
+                currentUser.id,
+                presentationId
+            ) as UserAccess | undefined;
 
-            if (!access?.role) {
-                return reply.code(404).send({ error: 'Access denied' });
+            if (!userAccess?.role) {
+                return reply.code(404).send({
+                    error: 'Access denied'
+                });
             }
 
-            const members = access.role === 'owner'
-                ? prepare(`
-                    SELECT u.email, a.role
-                    FROM presentation_access a
-                    JOIN users u ON u.id = a.user_id
-                    WHERE a.presentation_id = ?
-                    ORDER BY u.email
-                `).all(id) as MemberRow[]
-                : [];
+            let members: Member[] = [];
+
+            if (userAccess.role === 'owner') {
+                members = prepare(`
+                    SELECT account.email, access.role
+                    FROM presentation_access AS access
+                    JOIN users AS account
+                        ON account.id = access.user_id
+                    WHERE access.presentation_id = ?
+                    ORDER BY account.email
+                `).all(presentationId) as Member[];
+            }
 
             return reply.send({
-                role: access.role,
+                role: userAccess.role,
                 members
             });
         }
@@ -63,34 +80,55 @@ export function registerAccess(app: FastifyInstance) {
 
     app.put('/:id/access', {
         preHandler: [app.authenticate],
+
         handler: async (request, reply) => {
-            const { id } = request.params as { id: string };
-            const { user } = request;
-            const body = request.body as { email?: string; role?: string } | undefined;
+            const { id: presentationId } = request.params as { id: string };
+            const currentUser = request.user;
 
-            if (!user) {
-                return reply.code(401).send({ error: 'Unauthorized' });
+            const requestBody = request.body as {
+                email?: string;
+                role?: string;
+            } | undefined;
+
+            if (!currentUser) {
+                return reply.code(401).send({
+                    error: 'Unauthorized'
+                });
             }
 
-            if (!body || typeof body.email !== 'string' || !body.email.trim()) {
-                return reply.code(400).send({ error: 'Invalid email' });
+            if (
+                !requestBody ||
+                typeof requestBody.email !== 'string' ||
+                !requestBody.email.trim()
+            ) {
+                return reply.code(400).send({
+                    error: 'Invalid email'
+                });
             }
 
-            const email = body.email.trim().toLowerCase();
-            const role = body.role as 'viewer' | 'editor' | 'remove' | undefined;
+            const email = requestBody.email.trim().toLowerCase();
+            const role = requestBody.role;
 
-            if (!['viewer', 'editor', 'remove'].includes(role ?? '')) {
-                return reply.code(400).send({ error: 'Invalid role' });
+            if (
+                role !== 'viewer' &&
+                role !== 'editor' &&
+                role !== 'remove'
+            ) {
+                return reply.code(400).send({
+                    error: 'Invalid role'
+                });
             }
 
-            const ownerCheck = prepare(`
+            const presentation = prepare(`
                 SELECT id
                 FROM presentations
                 WHERE id = ? AND user_id = ?
-            `).get(id, user.id);
+            `).get(presentationId, currentUser.id);
 
-            if (!ownerCheck) {
-                return reply.code(403).send({ error: 'Only the owner can manage access' });
+            if (!presentation) {
+                return reply.code(403).send({
+                    error: 'Only the owner can manage access'
+                });
             }
 
             const member = prepare(`
@@ -100,28 +138,40 @@ export function registerAccess(app: FastifyInstance) {
             `).get(email) as { id: string } | undefined;
 
             if (!member) {
-                return reply.code(404).send({ error: 'Account not found' });
+                return reply.code(404).send({
+                    error: 'Account not found'
+                });
             }
 
-            if (member.id === user.id) {
-                return reply.code(400).send({ error: 'You cannot modify your own access this way' });
+            if (member.id === currentUser.id) {
+                return reply.code(400).send({
+                    error: 'You cannot modify your own access this way'
+                });
             }
 
             if (role === 'remove') {
                 prepare(`
                     DELETE FROM presentation_access
                     WHERE presentation_id = ? AND user_id = ?
-                `).run(id, member.id);
+                `).run(presentationId, member.id);
             } else {
                 prepare(`
-                    INSERT INTO presentation_access (presentation_id, user_id, role)
+                    INSERT INTO presentation_access (
+                        presentation_id,
+                        user_id,
+                        role
+                    )
                     VALUES (?, ?, ?)
-                    ON CONFLICT (presentation_id, user_id) DO UPDATE SET role = excluded.role
-                `).run(id, member.id, role);
+                    ON CONFLICT (presentation_id, user_id)
+                    DO UPDATE SET role = excluded.role
+                `).run(presentationId, member.id, role);
             }
 
-            refreshPresentationAccess(id);
-            return reply.code(200).send({ ok: true });
+            refreshPresentationAccess(presentationId);
+
+            return reply.code(200).send({
+                ok: true
+            });
         }
     });
 }

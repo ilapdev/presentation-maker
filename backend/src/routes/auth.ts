@@ -4,14 +4,14 @@ import jwt from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
 import { prepare } from '../db.js';
 import { registerGoogleAuth } from './googleAuth.js';
-import { SECRET } from '../config.js';
+import { SECRET } from '../config/config.js';
 
 const SALT_ROUNDS = 10;
-const TOKEN_EXPIRES = '7d';
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TOKEN_LIFETIME = '7d';
+const MIN_PASSWORD_LENGTH = 6;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-
-const DUMMY_HASH =
+const DUMMY_PASSWORD_HASH =
     '$2b$10$C6UzMDM.H6dfI/f/IKcEe.O1cVp7VFOmzOwy3OaFqDkqOxA6FqVbK';
 
 interface User {
@@ -20,83 +20,98 @@ interface User {
     password: string;
 }
 
-export default async function authRoutes(app: FastifyInstance): Promise<void> {
+interface AuthBody {
+    email?: string;
+    password?: string;
+}
+
+export default async function registerAuthRoutes(
+    app: FastifyInstance
+): Promise<void> {
     registerGoogleAuth(app);
 
     app.post('/register', async (request, reply) => {
-        const body = request.body as {
-            email?: string;
-            password?: string;
-        } | undefined;
+        const requestBody = request.body as AuthBody | undefined;
 
-        const email = typeof body?.email === 'string'
-            ? body.email.trim().toLowerCase()
+        const email = typeof requestBody?.email === 'string'
+            ? requestBody.email.trim().toLowerCase()
             : '';
-        const password = body?.password;
+
+        const password = requestBody?.password;
 
         if (
             !email ||
-            !EMAIL_RE.test(email) ||
+            !EMAIL_PATTERN.test(email) ||
             typeof password !== 'string' ||
-            password.length < 6
+            password.length < MIN_PASSWORD_LENGTH
         ) {
             return reply.status(400).send({
                 error: 'Valid email and password of at least 6 characters are required'
             });
         }
 
-        const existing = prepare(
-            'SELECT id FROM users WHERE email = ?'
-        ).get(email);
+        const existingUser = prepare(`
+            SELECT id
+            FROM users
+            WHERE email = ?
+        `).get(email);
 
-        if (existing) {
+        if (existingUser) {
             return reply.status(409).send({
                 error: 'Email already registered'
             });
         }
 
-        const hash = await bcrypt.hash(password, SALT_ROUNDS);
-        const id = randomUUID();
+        const passwordHash = await bcrypt.hash(
+            password,
+            SALT_ROUNDS
+        );
+
+        const userId = randomUUID();
 
         try {
-            prepare(
-                'INSERT INTO users (id, email, password) VALUES (?, ?, ?)'
-            ).run(id, email, hash);
-        } catch (err) {
-            if (err instanceof Error && err.message.includes('UNIQUE')) {
+            prepare(`
+                INSERT INTO users (id, email, password)
+                VALUES (?, ?, ?)
+            `).run(userId, email, passwordHash);
+        } catch (error) {
+            if (
+                error instanceof Error &&
+                error.message.includes('UNIQUE')
+            ) {
                 return reply.status(409).send({
                     error: 'Email already registered'
                 });
             }
 
-            throw err;
+            throw error;
         }
 
         const token = jwt.sign(
-            { id, email },
+            { id: userId, email },
             SECRET,
-            { expiresIn: TOKEN_EXPIRES }
+            { expiresIn: TOKEN_LIFETIME }
         );
 
         return reply.status(201).send({
             token,
-            user: { id, email }
+            user: {
+                id: userId,
+                email
+            }
         });
     });
 
     app.post('/login', async (request, reply) => {
-        const body = request.body as {
-            email?: string;
-            password?: string;
-        } | undefined;
+        const requestBody = request.body as AuthBody | undefined;
 
-        const email = typeof body?.email === 'string'
-            ? body.email.trim().toLowerCase()
+        const email = typeof requestBody?.email === 'string'
+            ? requestBody.email.trim().toLowerCase()
             : '';
-        const password = body?.password;
+
+        const password = requestBody?.password;
 
         if (
-            typeof email !== 'string' ||
             !email ||
             typeof password !== 'string' ||
             !password
@@ -106,30 +121,38 @@ export default async function authRoutes(app: FastifyInstance): Promise<void> {
             });
         }
 
-        const user = prepare(
-            'SELECT id, email, password FROM users WHERE email = ?'
-        ).get(email) as User | undefined;
+        const user = prepare(`
+            SELECT id, email, password
+            FROM users
+            WHERE email = ?
+        `).get(email) as User | undefined;
 
         if (!user) {
-            await bcrypt.compare(password, DUMMY_HASH);
+            await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
 
             return reply.status(401).send({
                 error: 'Invalid credentials'
             });
         }
 
-        const valid = await bcrypt.compare(password, user.password);
+        const isPasswordValid = await bcrypt.compare(
+            password,
+            user.password
+        );
 
-        if (!valid) {
+        if (!isPasswordValid) {
             return reply.status(401).send({
                 error: 'Invalid credentials'
             });
         }
 
         const token = jwt.sign(
-            { id: user.id, email: user.email },
+            {
+                id: user.id,
+                email: user.email
+            },
             SECRET,
-            { expiresIn: TOKEN_EXPIRES }
+            { expiresIn: TOKEN_LIFETIME }
         );
 
         return reply.status(200).send({

@@ -5,40 +5,17 @@ import type { Duplex } from 'node:stream';
 import jwt from 'jsonwebtoken';
 import WebSocket, { WebSocketServer } from 'ws';
 
-import { SECRET } from './config.js';
+import type { UserRole } from './domain/access.js';
+import type { AuthUser } from './domain/auth.js';
+import type { PresentationRecord } from './domain/presentation.js';
+import type {
+    Session,
+    ChangeSource,
+    JoinMessage
+} from './domain/realtime.js';
+
+import { SECRET } from './config/config.js';
 import { prepare } from './db.js';
-
-type AccessRole = 'owner' | 'editor' | 'viewer';
-
-type Session = {
-    userId: string;
-    presentationId: string;
-    token: string;
-    alive: boolean;
-};
-
-type PresentationRecord = {
-    id: string;
-    name: string;
-    data: string;
-    revision: number;
-};
-
-type ChangeSource = {
-    clientId: string;
-    requestId: string;
-};
-
-type JoinMessage = {
-    type: 'join';
-    presentationId: string;
-    token: string;
-};
-
-type AuthUser = {
-    id: string;
-    email: string;
-};
 
 const sessions = new Map<WebSocket, Session>();
 
@@ -69,7 +46,7 @@ function readUser(token: string): AuthUser | null {
 function readRole(
     presentationId: string,
     userId: string
-): AccessRole | null {
+): UserRole | null {
     const result = prepare(`
         SELECT
             CASE
@@ -82,7 +59,7 @@ function readRole(
             AND a.user_id = ?
         WHERE p.id = ?
     `).get(userId, userId, presentationId) as
-        | { role: AccessRole | null }
+        | { role: UserRole | null }
         | undefined;
 
     return result?.role ?? null;
@@ -135,7 +112,7 @@ function closeWithError(
 function checkSession(
     socket: WebSocket,
     session: Session
-): AccessRole | null {
+): UserRole | null {
     const user = readUser(session.token);
 
     if (!user || user.id !== session.userId) {
@@ -169,7 +146,7 @@ function checkSession(
 function sendSnapshot(
     socket: WebSocket,
     session: Session,
-    role: AccessRole,
+    role: UserRole,
     change?: ChangeSource
 ) {
     const snapshot = readPresentation(session.presentationId);

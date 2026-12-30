@@ -4,33 +4,45 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
 import { db, prepare } from '../db.js';
-import { SECRET } from '../config.js';
+import { SECRET } from '../config/config.js';
+
+import {
+    SALT_ROUNDS,
+    TOKEN_LIFETIME,
+    MAX_GOOGLE_CODE_LENGTH
+} from '../define/auth.js';
 
 interface GoogleUser {
     id: string;
     email: string;
 }
 
-interface GooglePayload {
+interface GoogleUserData {
     sub: string;
     email: string;
     email_verified: boolean;
 }
 
 export function registerGoogleAuth(app: FastifyInstance): void {
-    const clientId = process.env.GOOGLE_CLIENT_ID;
-    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-    const frontendOrigin = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173';
+    const googleClientId = process.env.GOOGLE_CLIENT_ID;
+    const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
-    if (!clientId) {
+    const frontendOrigin =
+        process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173';
+
+    if (!googleClientId) {
         throw new Error('GOOGLE_CLIENT_ID is missing in backend/.env');
     }
 
-    if (!clientSecret) {
+    if (!googleClientSecret) {
         throw new Error('GOOGLE_CLIENT_SECRET is missing in backend/.env');
     }
 
-    const googleClient = new OAuth2Client(clientId, clientSecret, frontendOrigin);
+    const googleClient = new OAuth2Client(
+        googleClientId,
+        googleClientSecret,
+        frontendOrigin
+    );
 
     prepare(`
         CREATE TABLE IF NOT EXISTS google_accounts (
@@ -50,23 +62,25 @@ export function registerGoogleAuth(app: FastifyInstance): void {
             });
         }
 
-        const body = request.body as
-            | {
-                  code?: string;
-              }
-            | undefined;
+        const requestBody = request.body as {
+            code?: string;
+        } | undefined;
 
-        if (typeof body?.code !== 'string' || !body.code || body.code.length > 4096) {
+        if (
+            typeof requestBody?.code !== 'string' ||
+            !requestBody.code ||
+            requestBody.code.length > MAX_GOOGLE_CODE_LENGTH
+        ) {
             return reply.status(400).send({
                 error: 'Invalid Google authorization code'
             });
         }
 
-        let payload: GooglePayload | null | undefined;
+        let googleUserData: GoogleUserData | undefined;
 
         try {
             const { tokens } = await googleClient.getToken({
-                code: body.code,
+                code: requestBody.code,
                 redirect_uri: frontendOrigin
             });
 
@@ -74,12 +88,13 @@ export function registerGoogleAuth(app: FastifyInstance): void {
                 throw new Error('Google ID token is missing');
             }
 
-            const ticket = await googleClient.verifyIdToken({
+            const loginTicket = await googleClient.verifyIdToken({
                 idToken: tokens.id_token,
-                audience: clientId
+                audience: googleClientId
             });
 
-            payload = ticket.getPayload() as GooglePayload | undefined;
+            googleUserData = loginTicket.getPayload() as
+                GoogleUserData | undefined;
         } catch {
             app.log.warn('Google token exchange failed');
 
@@ -88,63 +103,87 @@ export function registerGoogleAuth(app: FastifyInstance): void {
             });
         }
 
-        if (!payload?.sub || !payload.email || !payload.email_verified) {
+        if (
+            !googleUserData?.sub ||
+            !googleUserData.email ||
+            !googleUserData.email_verified
+        ) {
             return reply.status(401).send({
                 error: 'Google account could not be verified'
             });
         }
+
+        const googleUserId = googleUserData.sub;
 
         let user = prepare(`
             SELECT users.id, users.email
             FROM google_accounts
             JOIN users ON users.id = google_accounts.user_id
             WHERE google_accounts.google_id = ?
-        `).get(payload.sub) as GoogleUser | undefined;
+        `).get(googleUserId) as GoogleUser | undefined;
 
         if (!user) {
-            const email = payload.email.trim().toLowerCase();
+            const email = googleUserData.email.trim().toLowerCase();
 
-            const existing = prepare(`
-                SELECT id FROM users
+            const existingUser = prepare(`
+                SELECT id
+                FROM users
                 WHERE email = ? COLLATE NOCASE
             `).get(email);
 
-            if (existing) {
+            if (existingUser) {
                 return reply.status(409).send({
                     error: 'This email already has an account. Sign in with your password'
                 });
             }
 
-            const id = randomUUID();
-            const password = randomBytes(32).toString('hex');
-            const hash = await bcrypt.hash(password, 10);
+            const userId = randomUUID();
+            const randomPassword = randomBytes(32).toString('hex');
+
+            const passwordHash = await bcrypt.hash(
+                randomPassword,
+                SALT_ROUNDS
+            );
 
             try {
                 db.transaction(() => {
                     prepare(`
                         INSERT INTO users (id, email, password)
                         VALUES (?, ?, ?)
-                    `).run(id, email, hash);
+                    `).run(userId, email, passwordHash);
 
                     prepare(`
                         INSERT INTO google_accounts (google_id, user_id)
                         VALUES (?, ?)
-                    `).run(payload!.sub, id);
+                    `).run(googleUserId, userId);
                 })();
-            } catch (err) {
-                if (err instanceof Error && err.message.includes('UNIQUE')) {
+            } catch (error) {
+                if (
+                    error instanceof Error &&
+                    error.message.includes('UNIQUE')
+                ) {
                     return reply.status(409).send({
                         error: 'Account already exists. Try signing in again'
                     });
                 }
 
-                throw err;
+                throw error;
             }
 
-            user = { id, email };
+            user = {
+                id: userId,
+                email
+            };
         }
 
-        const token = jwt.sign({ id: user.id, email: user.email }, SECRET, { expiresIn: '7d' });
+        const token = jwt.sign(
+            {
+                id: user.id,
+                email: user.email
+            },
+            SECRET,
+            { expiresIn: TOKEN_LIFETIME }
+        );
 
         reply.header('Cache-Control', 'no-store');
 

@@ -1,75 +1,87 @@
 import type { FastifyInstance } from 'fastify';
+
 import { db, prepare } from '../db.js';
 import {
     mergePresentation,
-    validDocument
+    isValidDocument
 } from '../mergePresentation.js';
 import type { SyncDocument } from '../mergePresentation.js';
 import { publishPresentation } from '../realtime.js';
 
-type PresentationRecord = {
+import {
+    MAX_SYNC_BODY_SIZE,
+    SYNC_ID_PATTERN
+} from '../define/sync.js';
+import type { UserRole } from '../domain/access.js';
+
+interface PresentationRecord {
     id: string;
     name: string;
     data: string;
     revision: number;
-};
+}
 
-type SyncBody = {
+interface SyncBody {
     clientId: string;
     requestId: string;
     base: SyncDocument;
     next: SyncDocument;
-};
-
-function getRole(presentationId: string, userId: string) {
-    const result = prepare(`
-        SELECT
-            CASE
-                WHEN p.user_id = ? THEN 'owner'
-                ELSE a.role
-            END AS role
-        FROM presentations p
-        LEFT JOIN presentation_access a
-            ON a.presentation_id = p.id
-            AND a.user_id = ?
-        WHERE p.id = ?
-    `).get(userId, userId, presentationId) as
-        | { role: 'owner' | 'editor' | 'viewer' | null }
-        | undefined;
-
-    return result?.role ?? null;
 }
 
-function readSnapshot(
-    id: string,
+function getUserRole(
+    presentationId: string,
+    userId: string
+): UserRole | null {
+    const userAccess = prepare(`
+        SELECT
+            CASE
+                WHEN presentation.user_id = ? THEN 'owner'
+                ELSE access.role
+            END AS role
+        FROM presentations AS presentation
+        LEFT JOIN presentation_access AS access
+            ON access.presentation_id = presentation.id
+            AND access.user_id = ?
+        WHERE presentation.id = ?
+    `).get(
+        userId,
+        userId,
+        presentationId
+    ) as { role: UserRole | null } | undefined;
+
+    return userAccess?.role ?? null;
+}
+
+function getPresentationState(
+    presentationId: string,
     userId: string,
     clientId?: string,
     requestId?: string
 ) {
-    const record = prepare(`
+    const presentation = prepare(`
         SELECT id, name, data, revision
         FROM presentations
         WHERE id = ?
-    `).get(id) as PresentationRecord;
+    `).get(presentationId) as PresentationRecord;
 
     return {
         type: 'presentation',
-        revision: record.revision,
-        role: getRole(id, userId),
+        revision: presentation.revision,
+        role: getUserRole(presentationId, userId),
         clientId,
         requestId,
         presentation: {
-            ...JSON.parse(record.data),
-            id: record.id,
-            name: record.name
+            ...JSON.parse(presentation.data),
+            id: presentation.id,
+            name: presentation.name
         }
     };
 }
 
 export function registerSyncRoutes(app: FastifyInstance) {
-    const columns = prepare(
-        'PRAGMA table_info(presentations)'
-    ).all() as { name: string }[];
+    const columns = prepare(`
+        PRAGMA table_info(presentations)
+    `).all() as { name: string }[];
 
     if (!columns.some(column => column.name === 'revision')) {
         prepare(`
@@ -95,43 +107,46 @@ export function registerSyncRoutes(app: FastifyInstance) {
         )
     `).run();
 
-    app.post(
-        '/:id/sync',
-        {
-            preHandler: [app.authenticate],
-            bodyLimit: 5 * 1024 * 1024
-        },
-        async (request, reply) => {
-            const { id } = request.params as { id: string };
-            const user = request.user;
+    app.post('/:id/sync', {
+        preHandler: [app.authenticate],
+        bodyLimit: MAX_SYNC_BODY_SIZE,
 
-            if (!user) {
+        handler: async (request, reply) => {
+            const { id: presentationId } = request.params as {
+                id: string;
+            };
+
+            const currentUser = request.user;
+
+            if (!currentUser) {
                 return reply.code(401).send({
                     error: 'Unauthorized'
                 });
             }
 
-            const body = request.body as SyncBody | undefined;
-            const validId = /^[a-zA-Z0-9-]{1,100}$/;
+            const requestBody = request.body as SyncBody | undefined;
 
             if (
-                !body ||
-                typeof body.clientId !== 'string' ||
-                typeof body.requestId !== 'string' ||
-                !validId.test(body.clientId) ||
-                !validId.test(body.requestId) ||
-                !validDocument(body.base) ||
-                !validDocument(body.next) ||
-                body.base.id !== id ||
-                body.next.id !== id
+                !requestBody ||
+                typeof requestBody.clientId !== 'string' ||
+                typeof requestBody.requestId !== 'string' ||
+                !SYNC_ID_PATTERN.test(requestBody.clientId) ||
+                !SYNC_ID_PATTERN.test(requestBody.requestId) ||
+                !isValidDocument(requestBody.base) ||
+                !isValidDocument(requestBody.next) ||
+                requestBody.base.id !== presentationId ||
+                requestBody.next.id !== presentationId
             ) {
                 return reply.code(400).send({
                     error: 'Invalid sync request'
                 });
             }
 
-            const save = db.transaction(() => {
-                const role = getRole(id, user.id);
+            const saveChanges = db.transaction(() => {
+                const role = getUserRole(
+                    presentationId,
+                    currentUser.id
+                );
 
                 if (!role) {
                     return {
@@ -147,7 +162,7 @@ export function registerSyncRoutes(app: FastifyInstance) {
                     };
                 }
 
-                const processed = prepare(`
+                const processedRequest = prepare(`
                     SELECT 1
                     FROM presentation_sync_requests
                     WHERE presentation_id = ?
@@ -155,42 +170,46 @@ export function registerSyncRoutes(app: FastifyInstance) {
                     AND client_id = ?
                     AND request_id = ?
                 `).get(
-                    id,
-                    user.id,
-                    body.clientId,
-                    body.requestId
+                    presentationId,
+                    currentUser.id,
+                    requestBody.clientId,
+                    requestBody.requestId
                 );
 
-                if (processed) {
+                if (processedRequest) {
                     return { status: 200 };
                 }
 
-                const current = readSnapshot(id, user.id);
+                const currentState = getPresentationState(
+                    presentationId,
+                    currentUser.id
+                );
 
-                let merged: SyncDocument;
+                let mergedPresentation: SyncDocument;
 
                 try {
-                    merged = mergePresentation(
-                        body.base,
-                        body.next,
-                        current.presentation
+                    mergedPresentation = mergePresentation(
+                        requestBody.base,
+                        requestBody.next,
+                        currentState.presentation
                     );
                 } catch (error) {
                     return {
                         status: 409,
-                        error:
-                            error instanceof Error
-                                ? error.message
-                                : 'Concurrent change'
+                        error: error instanceof Error
+                            ? error.message
+                            : 'Concurrent change'
                     };
                 }
 
-                if (!validDocument(merged)) {
+                if (!isValidDocument(mergedPresentation)) {
                     return {
                         status: 400,
                         error: 'Invalid presentation'
                     };
                 }
+
+                const currentDate = new Date().toISOString();
 
                 prepare(`
                     UPDATE presentations
@@ -200,10 +219,10 @@ export function registerSyncRoutes(app: FastifyInstance) {
                         updated_at = ?
                     WHERE id = ?
                 `).run(
-                    merged.name,
-                    JSON.stringify(merged),
-                    new Date().toISOString(),
-                    id
+                    mergedPresentation.name,
+                    JSON.stringify(mergedPresentation),
+                    currentDate,
+                    presentationId
                 );
 
                 prepare(`
@@ -215,20 +234,23 @@ export function registerSyncRoutes(app: FastifyInstance) {
                     )
                     VALUES (?, ?, ?, ?)
                 `).run(
-                    id,
-                    user.id,
-                    body.clientId,
-                    body.requestId
+                    presentationId,
+                    currentUser.id,
+                    requestBody.clientId,
+                    requestBody.requestId
                 );
 
                 return { status: 200 };
             });
 
-            const result = save();
+            const result = saveChanges();
 
             if (result.status === 409) {
                 return reply.code(409).send({
-                    ...readSnapshot(id, user.id),
+                    ...getPresentationState(
+                        presentationId,
+                        currentUser.id
+                    ),
                     error: result.error
                 });
             }
@@ -239,19 +261,19 @@ export function registerSyncRoutes(app: FastifyInstance) {
                 });
             }
 
-            publishPresentation(id, {
-                clientId: body.clientId,
-                requestId: body.requestId
+            publishPresentation(presentationId, {
+                clientId: requestBody.clientId,
+                requestId: requestBody.requestId
             });
 
             return reply.send(
-                readSnapshot(
-                    id,
-                    user.id,
-                    body.clientId,
-                    body.requestId
+                getPresentationState(
+                    presentationId,
+                    currentUser.id,
+                    requestBody.clientId,
+                    requestBody.requestId
                 )
             );
         }
-    );
+    });
 }

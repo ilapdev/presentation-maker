@@ -147,6 +147,7 @@ function SlideProperties({ slideWidth, slideHeight }: SlidePropertiesProps) {
                         <>
                             <TextProperties
                                 textObject={textObject}
+                                isImageOpen={isImageOpen}
                                 onStyleChange={applyTextStyleChange}
                                 onOpenTextColor={() => chooseColor('solid')}
                                 onOpenTextGradient={() => chooseColor('gradient')}

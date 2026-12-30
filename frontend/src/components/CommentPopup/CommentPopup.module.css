@@ -38,9 +38,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
     padding: 0;
     margin: 0;
     border: 0;
@@ -59,12 +59,16 @@
     min-width: 24px;
 }
 
-.iconButton img,
+.iconButton img {
+    display: block;
+    width: 24px;
+    height: 24px;
+}
+
 .sendButton img {
     display: block;
-    width: 16px;
-    height: 16px;
-    pointer-events: none;
+    width: 18px;
+    height: 18px;
 }
 
 .content {
@@ -186,6 +190,7 @@
 
 .toolbar {
     display: flex;
+    justify-content: end;
     align-items: center;
     gap: 4px;
     padding: 7px 8px;
@@ -194,27 +199,6 @@
 
 .toolbar > .iconButton {
     margin-left: auto;
-}
-
-.popup .mention {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px 8px;
-    margin: 0;
-    border: 0;
-    border-radius: 6px;
-    background: #f7f8fa;
-    color: #596371;
-    font: 500 12px/18px 'Inter', sans-serif;
-    cursor: default;
-    opacity: 1;
-}
-
-.mention span {
-    color: #086ed7;
-    font-size: 14px;
-    font-weight: 600;
 }
 
 .popup .sendButton {

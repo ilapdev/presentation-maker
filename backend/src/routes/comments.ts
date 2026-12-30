@@ -3,42 +3,45 @@ import { randomUUID } from 'node:crypto';
 import { prepare } from '../db.js';
 import { publishComments } from '../realtime.js';
 
-interface CreateCommentBody {
+const MAX_COMMENT_LENGTH = 5000;
+
+interface CommentPosition {
+    x: number;
+    y: number;
+}
+
+interface CreateCommentBody extends CommentPosition {
     presentationId: string;
     slideId: string;
     text: string;
-    x: number;
-    y: number;
     parentId?: string;
 }
 
-interface PresentationRecord {
+interface PresentationData {
     id: string;
     data: string;
 }
 
-interface ParentCommentRecord {
+interface ParentComment extends CommentPosition {
     id: string;
-    x: number;
-    y: number;
     resolved: number;
 }
 
-interface CommentRow {
+interface Comment extends CommentPosition {
     id: string;
     presentationId: string;
     slideId: string;
     userId: string;
     authorEmail: string;
     text: string;
-    x: number;
-    y: number;
     createdAt: string;
     resolved: number;
     parentId: string | null;
 }
 
-function parseSlides(data: string): { slides: { id: string }[] } | null {
+function parsePresentationData(
+    data: string
+): { slides: { id: string }[] } | null {
     try {
         return JSON.parse(data) as { slides: { id: string }[] };
     } catch {
@@ -46,7 +49,7 @@ function parseSlides(data: string): { slides: { id: string }[] } | null {
     }
 }
 
-function accessCondition(requireEditor: boolean): string {
+function getAccessCondition(editorOnly: boolean): string {
     return `
         AND (
             user_id = ?
@@ -54,36 +57,48 @@ function accessCondition(requireEditor: boolean): string {
                 SELECT presentation_id
                 FROM presentation_access
                 WHERE user_id = ?
-                ${requireEditor ? "AND role = 'editor'" : ''}
+                ${editorOnly ? "AND role = 'editor'" : ''}
             )
         )
     `;
 }
 
-
-function getCommentPresentationId(commentId: string) {
+function getCommentPresentationId(
+    commentId: string
+): string | undefined {
     const comment = prepare(`
         SELECT presentation_id
         FROM comments
         WHERE id = ?
-    `).get(commentId) as
-        | { presentation_id: string }
-        | undefined;
+    `).get(commentId) as { presentation_id: string } | undefined;
 
     return comment?.presentation_id;
 }
 
-async function commentRoutes(app: FastifyInstance): Promise<void> {
-    app.get(
-        '/:presentationId',
-        {
-            preHandler: [app.authenticate]
-        },
-        async (request, reply) => {
-            const user = request.user;
+function isValidPosition(x: number, y: number): boolean {
+    return (
+        Number.isFinite(x) &&
+        Number.isFinite(y) &&
+        x >= 0 &&
+        x <= 1 &&
+        y >= 0 &&
+        y <= 1
+    );
+}
 
-            if (!user) {
-                return reply.status(401).send({ error: 'Unauthorized' });
+async function registerCommentRoutes(
+    app: FastifyInstance
+): Promise<void> {
+    app.get('/:presentationId', {
+        preHandler: [app.authenticate],
+
+        handler: async (request, reply) => {
+            const currentUser = request.user;
+
+            if (!currentUser) {
+                return reply.status(401).send({
+                    error: 'Unauthorized'
+                });
             }
 
             const { presentationId } = request.params as {
@@ -91,11 +106,15 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
             };
 
             const presentation = prepare(`
-            SELECT id
-            FROM presentations
-            WHERE id = ?
-            ${accessCondition(false)}
-        `).get(presentationId, user.id, user.id);
+                SELECT id
+                FROM presentations
+                WHERE id = ?
+                ${getAccessCondition(false)}
+            `).get(
+                presentationId,
+                currentUser.id,
+                currentUser.id
+            );
 
             if (!presentation) {
                 return reply.status(404).send({
@@ -104,23 +123,23 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
             }
 
             const comments = prepare(`
-            SELECT
-                comments.id,
-                comments.presentation_id AS presentationId,
-                comments.slide_id AS slideId,
-                comments.user_id AS userId,
-                users.email AS authorEmail,
-                comments.text,
-                comments.x,
-                comments.y,
-                comments.created_at AS createdAt,
-                comments.resolved,
-                comments.parent_id AS parentId
-            FROM comments
-            JOIN users ON users.id = comments.user_id
-            WHERE comments.presentation_id = ?
-            ORDER BY comments.created_at ASC
-        `).all(presentationId) as CommentRow[];
+                SELECT
+                    comments.id,
+                    comments.presentation_id AS presentationId,
+                    comments.slide_id AS slideId,
+                    comments.user_id AS userId,
+                    users.email AS authorEmail,
+                    comments.text,
+                    comments.x,
+                    comments.y,
+                    comments.created_at AS createdAt,
+                    comments.resolved,
+                    comments.parent_id AS parentId
+                FROM comments
+                JOIN users ON users.id = comments.user_id
+                WHERE comments.presentation_id = ?
+                ORDER BY comments.created_at ASC
+            `).all(presentationId) as Comment[];
 
             return reply.send(
                 comments.map(comment => ({
@@ -129,37 +148,43 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
                 }))
             );
         }
-    );
+    });
 
-    app.post(
-        '/',
-        {
-            preHandler: [app.authenticate]
-        },
-        async (request, reply) => {
-            const user = request.user;
+    app.post('/', {
+        preHandler: [app.authenticate],
 
-            if (!user) {
-                return reply.status(401).send({ error: 'Unauthorized' });
+        handler: async (request, reply) => {
+            const currentUser = request.user;
+
+            if (!currentUser) {
+                return reply.status(401).send({
+                    error: 'Unauthorized'
+                });
             }
 
-            const body = request.body as CreateCommentBody | undefined;
+            const requestBody = request.body as
+                CreateCommentBody | undefined;
 
             if (
-                !body ||
-                typeof body.presentationId !== 'string' ||
-                typeof body.slideId !== 'string' ||
-                typeof body.text !== 'string' ||
-                !body.text.trim() ||
-                body.text.length > 5000 ||
-                !Number.isFinite(body.x) ||
-                !Number.isFinite(body.y) ||
-                body.x < 0 ||
-                body.x > 1 ||
-                body.y < 0 ||
-                body.y > 1 ||
-                (body.parentId !== undefined &&
-                    (typeof body.parentId !== 'string' || !body.parentId.trim()))
+                !requestBody ||
+                typeof requestBody.presentationId !== 'string' ||
+                typeof requestBody.slideId !== 'string' ||
+                typeof requestBody.text !== 'string' ||
+                !requestBody.text.trim() ||
+                requestBody.text.length > MAX_COMMENT_LENGTH ||
+                !isValidPosition(requestBody.x, requestBody.y)
+            ) {
+                return reply.status(400).send({
+                    error: 'Invalid comment data'
+                });
+            }
+
+            if (
+                requestBody.parentId !== undefined &&
+                (
+                    typeof requestBody.parentId !== 'string' ||
+                    !requestBody.parentId.trim()
+                )
             ) {
                 return reply.status(400).send({
                     error: 'Invalid comment data'
@@ -167,11 +192,15 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
             }
 
             const presentation = prepare(`
-            SELECT id, data
-            FROM presentations
-            WHERE id = ?
-            ${accessCondition(true)}
-        `).get(body.presentationId, user.id, user.id) as PresentationRecord | undefined;
+                SELECT id, data
+                FROM presentations
+                WHERE id = ?
+                ${getAccessCondition(true)}
+            `).get(
+                requestBody.presentationId,
+                currentUser.id,
+                currentUser.id
+            ) as PresentationData | undefined;
 
             if (!presentation) {
                 return reply.status(404).send({
@@ -179,15 +208,22 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
                 });
             }
 
-            const data = parseSlides(presentation.data);
+            const presentationData = parsePresentationData(
+                presentation.data
+            );
 
-            if (!data || !Array.isArray(data.slides)) {
+            if (
+                !presentationData ||
+                !Array.isArray(presentationData.slides)
+            ) {
                 return reply.status(500).send({
                     error: 'Presentation data is corrupted'
                 });
             }
 
-            const slideExists = data.slides.some(slide => slide?.id === body.slideId);
+            const slideExists = presentationData.slides.some(
+                slide => slide?.id === requestBody.slideId
+            );
 
             if (!slideExists) {
                 return reply.status(404).send({
@@ -195,20 +231,23 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
                 });
             }
 
-            let x = body.x;
-            let y = body.y;
+            let x = requestBody.x;
+            let y = requestBody.y;
             let parentId: string | null = null;
 
-            if (body.parentId !== undefined) {
+            if (requestBody.parentId !== undefined) {
                 const parentComment = prepare(`
-                SELECT id, x, y, resolved
-                FROM comments
-                WHERE id = ?
-                AND presentation_id = ?
-                AND slide_id = ?
-                AND parent_id IS NULL
-            `).get(body.parentId, body.presentationId, body.slideId) as
-                    ParentCommentRecord | undefined;
+                    SELECT id, x, y, resolved
+                    FROM comments
+                    WHERE id = ?
+                    AND presentation_id = ?
+                    AND slide_id = ?
+                    AND parent_id IS NULL
+                `).get(
+                    requestBody.parentId,
+                    requestBody.presentationId,
+                    requestBody.slideId
+                ) as ParentComment | undefined;
 
                 if (!parentComment) {
                     return reply.status(404).send({
@@ -229,11 +268,11 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
 
             const comment = {
                 id: randomUUID(),
-                presentationId: body.presentationId,
-                slideId: body.slideId,
-                userId: user.id,
-                authorEmail: user.email,
-                text: body.text.trim(),
+                presentationId: requestBody.presentationId,
+                slideId: requestBody.slideId,
+                userId: currentUser.id,
+                authorEmail: currentUser.email,
+                text: requestBody.text.trim(),
                 x,
                 y,
                 createdAt: new Date().toISOString(),
@@ -242,20 +281,20 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
             };
 
             prepare(`
-            INSERT INTO comments (
-                id,
-                presentation_id,
-                slide_id,
-                user_id,
-                text,
-                x,
-                y,
-                created_at,
-                resolved,
-                parent_id
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(
+                INSERT INTO comments (
+                    id,
+                    presentation_id,
+                    slide_id,
+                    user_id,
+                    text,
+                    x,
+                    y,
+                    created_at,
+                    resolved,
+                    parent_id
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `).run(
                 comment.id,
                 comment.presentationId,
                 comment.slideId,
@@ -272,65 +311,62 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
 
             return reply.status(201).send(comment);
         }
-    );
+    });
 
-    app.patch(
-        '/:id/position',
-        {
-            preHandler: [app.authenticate]
-        },
-        async (request, reply) => {
-            const user = request.user;
+    app.patch('/:id/position', {
+        preHandler: [app.authenticate],
 
-            if (!user) {
-                return reply.status(401).send({ error: 'Unauthorized' });
+        handler: async (request, reply) => {
+            const currentUser = request.user;
+
+            if (!currentUser) {
+                return reply.status(401).send({
+                    error: 'Unauthorized'
+                });
             }
 
-            const { id } = request.params as {
+            const { id: commentId } = request.params as {
                 id: string;
             };
 
-            const body = request.body as
-                | {
-                      x: number;
-                      y: number;
-                  }
-                | undefined;
+            const requestBody = request.body as
+                CommentPosition | undefined;
 
             if (
-                !body ||
-                !Number.isFinite(body.x) ||
-                body.x < 0 ||
-                body.x > 1 ||
-                !Number.isFinite(body.y) ||
-                body.y < 0 ||
-                body.y > 1
+                !requestBody ||
+                !isValidPosition(requestBody.x, requestBody.y)
             ) {
                 return reply.status(400).send({
                     error: 'Invalid position'
                 });
             }
 
-            const parent = prepare(`
-            SELECT c.id
-            FROM comments c
-            JOIN presentations p ON p.id = c.presentation_id
-            WHERE c.id = ?
-            AND c.parent_id IS NULL
-            AND c.resolved = 0
-            AND c.user_id = ?
-            AND (
-                p.user_id = ?
-                OR p.id IN (
-                    SELECT presentation_id
-                    FROM presentation_access
-                    WHERE user_id = ?
-                    AND role = 'editor'
+            const parentComment = prepare(`
+                SELECT comment.id
+                FROM comments AS comment
+                JOIN presentations AS presentation
+                    ON presentation.id = comment.presentation_id
+                WHERE comment.id = ?
+                AND comment.parent_id IS NULL
+                AND comment.resolved = 0
+                AND comment.user_id = ?
+                AND (
+                    presentation.user_id = ?
+                    OR presentation.id IN (
+                        SELECT presentation_id
+                        FROM presentation_access
+                        WHERE user_id = ?
+                        AND role = 'editor'
+                    )
                 )
-            )
-        `).get(id, user.id, user.id, user.id);
+            `).get(
+                commentId,
+                currentUser.id,
+                currentUser.id,
+                currentUser.id
+            );
 
-            if (!parent) {
+            if (!parentComment) {
                 return reply.status(404).send({
                     error: 'Comment not found'
                 });
@@ -340,56 +376,68 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
                 UPDATE comments
                 SET x = ?, y = ?
                 WHERE id = ? OR parent_id = ?
-            `).run(body.x, body.y, id, id);
+            `).run(
+                requestBody.x,
+                requestBody.y,
+                commentId,
+                commentId
+            );
 
-            const presentationId = getCommentPresentationId(id);
+            const presentationId = getCommentPresentationId(
+                commentId
+            );
 
             if (presentationId) {
                 publishComments(presentationId);
             }
 
             return reply.status(200).send({
-                id,
-                x: body.x,
-                y: body.y
+                id: commentId,
+                x: requestBody.x,
+                y: requestBody.y
             });
         }
-    );
+    });
 
-    app.patch(
-        '/:id',
-        {
-            preHandler: [app.authenticate]
-        },
-        async (request, reply) => {
-            const user = request.user;
+    app.patch('/:id', {
+        preHandler: [app.authenticate],
 
-            if (!user) {
-                return reply.status(401).send({ error: 'Unauthorized' });
+        handler: async (request, reply) => {
+            const currentUser = request.user;
+
+            if (!currentUser) {
+                return reply.status(401).send({
+                    error: 'Unauthorized'
+                });
             }
 
-            const { id } = request.params as {
+            const { id: commentId } = request.params as {
                 id: string;
             };
 
             const result = prepare(`
-            UPDATE comments
-            SET resolved = 1
-            WHERE id = ?
-            AND user_id = ?
-            AND presentation_id IN (
-                SELECT id
-                FROM presentations
-                WHERE user_id = ?
+                UPDATE comments
+                SET resolved = 1
+                WHERE id = ?
+                AND user_id = ?
+                AND presentation_id IN (
+                    SELECT id
+                    FROM presentations
+                    WHERE user_id = ?
 
-                UNION
+                    UNION
 
-                SELECT presentation_id
-                FROM presentation_access
-                WHERE user_id = ?
-                AND role = 'editor'
-            )
-        `).run(id, user.id, user.id, user.id);
+                    SELECT presentation_id
+                    FROM presentation_access
+                    WHERE user_id = ?
+                    AND role = 'editor'
+                )
+            `).run(
+                commentId,
+                currentUser.id,
+                currentUser.id,
+                currentUser.id
+            );
 
             if (result.changes === 0) {
                 return reply.status(404).send({
@@ -397,34 +445,40 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
                 });
             }
 
-            const presentationId = getCommentPresentationId(id);
+            const presentationId = getCommentPresentationId(
+                commentId
+            );
 
             if (presentationId) {
                 publishComments(presentationId);
             }
+
             return reply.status(200).send({
-                id,
+                id: commentId,
                 resolved: true
             });
         }
-    );
+    });
 
-    app.delete(
-        '/:id',
-        {
-            preHandler: [app.authenticate]
-        },
-        async (request, reply) => {
-            const user = request.user;
+    app.delete('/:id', {
+        preHandler: [app.authenticate],
 
-            if (!user) {
-                return reply.status(401).send({ error: 'Unauthorized' });
+        handler: async (request, reply) => {
+            const currentUser = request.user;
+
+            if (!currentUser) {
+                return reply.status(401).send({
+                    error: 'Unauthorized'
+                });
             }
 
-            const { id } = request.params as {
+            const { id: commentId } = request.params as {
                 id: string;
             };
-            const presentationId = getCommentPresentationId(id);
+
+            const presentationId = getCommentPresentationId(
+                commentId
+            );
 
             const result = prepare(`
                 DELETE FROM comments
@@ -442,7 +496,12 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
                     WHERE user_id = ?
                     AND role = 'editor'
                 )
-            `).run(id, user.id, user.id, user.id);
+            `).run(
+                commentId,
+                currentUser.id,
+                currentUser.id,
+                currentUser.id
+            );
 
             if (result.changes === 0) {
                 return reply.status(404).send({
@@ -456,7 +515,7 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
 
             return reply.status(204).send();
         }
-    );
+    });
 }
 
-export default commentRoutes;
+export default registerCommentRoutes;

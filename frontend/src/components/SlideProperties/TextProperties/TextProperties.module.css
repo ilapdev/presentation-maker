@@ -46,14 +46,16 @@
     min-width: 0;
 }
 
+.propertyField input {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
 .propertyField > div {
-    width: 100%;
     min-width: 0;
 }
 
-.propertyField input,
 .propertyField button {
-    width: 100%;
     min-width: 0;
     box-sizing: border-box;
 }

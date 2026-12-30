@@ -50,9 +50,13 @@
 
 .fontWindow {
     position: fixed;
+    top: min(300px, 30dvh);
+    right: calc(var(--right-panel-width, 235px) + 12px);
     z-index: 1500;
     display: flex;
     flex-direction: column;
+    width: min(240px, calc(100vw - var(--right-panel-width, 235px) - 24px));
+    max-height: min(469px, calc(100dvh - min(300px, 30dvh) - 12px));
     overflow: hidden;
     box-sizing: border-box;
     background: #ffffff;
@@ -75,6 +79,11 @@
     font-weight: 600;
     color: #252525;
     border-bottom: 1px solid #eeeeee;
+}
+
+.propertyField button {
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .closeButton {
@@ -191,4 +200,15 @@
 .check {
     font-size: 14px;
     color: #777777;
+}
+
+@media (max-width: 640px) {
+    .fontWindow {
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        width: min(240px, calc(100vw - 24px));
+        max-height: min(469px, calc(100dvh - 24px));
+        margin-inline: auto;
+    }
 }

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
+
 import { uploadImage } from '../middleware/upload.js';
 import { prepare } from '../db.js';
 import { registerAccess } from './access.js';
@@ -16,49 +17,76 @@ interface PresentationRecord {
     revision: number;
 }
 
-function parseSlides(data: string): { slides: unknown[] } | null {
-    try {
-        const value: unknown = JSON.parse(data);
-        if (!value || typeof value !== 'object' || !('slides' in value)) return null;
-        const slides = value.slides;
-        if (!Array.isArray(slides)) return null;
+interface PresentationBody {
+    name?: string;
+    data?: string;
+}
 
-        const ids = new Set<string>();
+function parsePresentationData(
+    data: string
+): { slides: unknown[] } | null {
+    try {
+        const presentationData: unknown = JSON.parse(data);
+
+        if (
+            !presentationData ||
+            typeof presentationData !== 'object' ||
+            !('slides' in presentationData)
+        ) {
+            return null;
+        }
+
+        const slides = presentationData.slides;
+
+        if (!Array.isArray(slides)) {
+            return null;
+        }
+
+        const slideIds = new Set<string>();
+
         for (const slide of slides) {
             if (
                 !slide ||
                 typeof slide.id !== 'string' ||
                 !slide.id ||
-                ids.has(slide.id) ||
+                slideIds.has(slide.id) ||
                 typeof slide.name !== 'string' ||
                 !Array.isArray(slide.objects) ||
                 typeof slide.background?.type !== 'string'
-            )
+            ) {
                 return null;
-            ids.add(slide.id);
+            }
+
+            slideIds.add(slide.id);
         }
+
         return { slides };
     } catch {
         return null;
     }
 }
 
-export default async function presentationRoutes(app: FastifyInstance): Promise<void> {
+export default async function registerPresentationRoutes(
+    app: FastifyInstance
+): Promise<void> {
     registerAccess(app);
     registerSyncRoutes(app);
 
-    app.post('/upload', { onRequest: app.authenticate }, uploadImage);
+    app.post('/upload', {
+        onRequest: app.authenticate,
+        handler: uploadImage
+    });
 
-    app.get(
-        '/',
-        {
-            preHandler: [app.authenticate]
-        },
-        async (request, reply) => {
-            const user = request.user;
+    app.get('/', {
+        preHandler: [app.authenticate],
 
-            if (!user) {
-                return reply.status(401).send({ error: 'Unauthorized' });
+        handler: async (request, reply) => {
+            const currentUser = request.user;
+
+            if (!currentUser) {
+                return reply.status(401).send({
+                    error: 'Unauthorized'
+                });
             }
 
             const presentations = prepare(`
@@ -72,36 +100,38 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
                 FROM presentations
                 WHERE user_id = ?
                 ORDER BY updated_at DESC
-            `).all(user.id) as PresentationRecord[];
+            `).all(currentUser.id) as PresentationRecord[];
 
-            const result = presentations.map(presentation => {
+            const presentationList = presentations.map(presentation => {
                 const { data, ...metadata } = presentation;
-                const parsed = parseSlides(data);
+                const parsedData = parsePresentationData(data);
 
                 return {
                     ...metadata,
-                    firstSlide: parsed?.slides?.[0] ?? null,
-                    slideCount: parsed?.slides?.length ?? 0
+                    firstSlide: parsedData?.slides[0] ?? null,
+                    slideCount: parsedData?.slides.length ?? 0
                 };
             });
 
-            return reply.send(result);
+            return reply.send(presentationList);
         }
-    );
+    });
 
-    app.get(
-        '/:id',
-        {
-            preHandler: [app.authenticate]
-        },
-        async (request, reply) => {
-            const user = request.user;
+    app.get('/:id', {
+        preHandler: [app.authenticate],
 
-            if (!user) {
-                return reply.status(401).send({ error: 'Unauthorized' });
+        handler: async (request, reply) => {
+            const currentUser = request.user;
+
+            if (!currentUser) {
+                return reply.status(401).send({
+                    error: 'Unauthorized'
+                });
             }
 
-            const { id } = request.params as { id: string };
+            const { id: presentationId } = request.params as {
+                id: string;
+            };
 
             const presentation = prepare(`
                 SELECT *
@@ -115,43 +145,59 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
                         WHERE user_id = ?
                     )
                 )
-            `).get(id, user.id, user.id) as PresentationRecord | undefined;
+            `).get(
+                presentationId,
+                currentUser.id,
+                currentUser.id
+            ) as PresentationRecord | undefined;
 
             if (!presentation) {
-                return reply.status(404).send({ error: 'Presentation not found' });
+                return reply.status(404).send({
+                    error: 'Presentation not found'
+                });
             }
 
             return reply.status(200).send(presentation);
         }
-    );
+    });
 
-    app.post(
-        '/',
-        {
-            preHandler: [app.authenticate]
-        },
-        async (request, reply) => {
-            const user = request.user;
+    app.post('/', {
+        preHandler: [app.authenticate],
 
-            if (!user) {
-                return reply.status(401).send({ error: 'Unauthorized' });
+        handler: async (request, reply) => {
+            const currentUser = request.user;
+
+            if (!currentUser) {
+                return reply.status(401).send({
+                    error: 'Unauthorized'
+                });
             }
 
-            const body = request.body as { name?: string; data?: string } | undefined;
+            const requestBody = request.body as
+                PresentationBody | undefined;
 
-            const name = body?.name;
-            const data = body?.data;
+            const name = requestBody?.name;
+            const data = requestBody?.data;
 
-            if (typeof name !== 'string' || !name || typeof data !== 'string' || !data) {
-                return reply.status(400).send({ error: 'Name and data are required' });
+            if (
+                typeof name !== 'string' ||
+                !name ||
+                typeof data !== 'string' ||
+                !data
+            ) {
+                return reply.status(400).send({
+                    error: 'Name and data are required'
+                });
             }
 
-            if (!parseSlides(data)) {
-                return reply.status(400).send({ error: 'Invalid presentation data' });
+            if (!parsePresentationData(data)) {
+                return reply.status(400).send({
+                    error: 'Invalid presentation data'
+                });
             }
 
-            const id = randomUUID();
-            const now = new Date().toISOString();
+            const presentationId = randomUUID();
+            const currentDate = new Date().toISOString();
 
             prepare(`
                 INSERT INTO presentations (
@@ -163,39 +209,51 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
                     updated_at
                 )
                 VALUES (?, ?, ?, ?, ?, ?)
-            `).run(id, user.id, name, data, now, now);
-
-            return reply.status(201).send({
-                id,
+            `).run(
+                presentationId,
+                currentUser.id,
                 name,
                 data,
-                created_at: now,
-                updated_at: now
+                currentDate,
+                currentDate
+            );
+
+            return reply.status(201).send({
+                id: presentationId,
+                name,
+                data,
+                created_at: currentDate,
+                updated_at: currentDate
             });
         }
-    );
+    });
 
-    app.put(
-        '/:id',
-        {
-            preHandler: [app.authenticate]
-        },
-        async (request, reply) => {
-            const user = request.user;
+    app.put('/:id', {
+        preHandler: [app.authenticate],
 
-            if (!user) {
-                return reply.status(401).send({ error: 'Unauthorized' });
+        handler: async (request, reply) => {
+            const currentUser = request.user;
+
+            if (!currentUser) {
+                return reply.status(401).send({
+                    error: 'Unauthorized'
+                });
             }
 
-            const { id } = request.params as { id: string };
+            const { id: presentationId } = request.params as {
+                id: string;
+            };
 
-            const body = request.body as { name?: string; data?: string } | undefined;
+            const requestBody = request.body as
+                PresentationBody | undefined;
 
-            if (!body) {
-                return reply.status(400).send({ error: 'Request body is required' });
+            if (!requestBody) {
+                return reply.status(400).send({
+                    error: 'Request body is required'
+                });
             }
 
-            const existing = prepare(`
+            const existingPresentation = prepare(`
                 SELECT *
                 FROM presentations
                 WHERE id = ?
@@ -208,90 +266,116 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
                         AND role = 'editor'
                     )
                 )
-            `).get(id, user.id, user.id) as PresentationRecord | undefined;
+            `).get(
+                presentationId,
+                currentUser.id,
+                currentUser.id
+            ) as PresentationRecord | undefined;
 
-            if (!existing) {
-                return reply.status(404).send({ error: 'Presentation not found' });
+            if (!existingPresentation) {
+                return reply.status(404).send({
+                    error: 'Presentation not found'
+                });
             }
 
-            const updates: string[] = [];
-            const values: string[] = [];
+            const updateFields: string[] = [];
+            const updateValues: string[] = [];
 
-            if (body.name !== undefined) {
-                if (typeof body.name !== 'string' || !body.name) {
-                    return reply.status(400).send({ error: 'Invalid name' });
+            if (requestBody.name !== undefined) {
+                if (
+                    typeof requestBody.name !== 'string' ||
+                    !requestBody.name
+                ) {
+                    return reply.status(400).send({
+                        error: 'Invalid name'
+                    });
                 }
 
-                updates.push('name = ?');
-                values.push(body.name);
+                updateFields.push('name = ?');
+                updateValues.push(requestBody.name);
             }
 
-            if (body.data !== undefined) {
-                if (typeof body.data !== 'string' || !body.data) {
-                    return reply.status(400).send({ error: 'Invalid data' });
+            if (requestBody.data !== undefined) {
+                if (
+                    typeof requestBody.data !== 'string' ||
+                    !requestBody.data
+                ) {
+                    return reply.status(400).send({
+                        error: 'Invalid data'
+                    });
                 }
 
-                if (!parseSlides(body.data)) {
-                    return reply.status(400).send({ error: 'Invalid presentation data' });
+                if (!parsePresentationData(requestBody.data)) {
+                    return reply.status(400).send({
+                        error: 'Invalid presentation data'
+                    });
                 }
 
-                updates.push('data = ?');
-                values.push(body.data);
+                updateFields.push('data = ?');
+                updateValues.push(requestBody.data);
             }
 
-            if (updates.length === 0) {
-                return reply.status(400).send({ error: 'No fields to update' });
+            if (updateFields.length === 0) {
+                return reply.status(400).send({
+                    error: 'No fields to update'
+                });
             }
 
-            const now = new Date().toISOString();
+            const currentDate = new Date().toISOString();
 
-            updates.push('updated_at = ?');
-            values.push(now);
-            values.push(id);
+            updateFields.push('updated_at = ?');
+            updateValues.push(currentDate);
+            updateValues.push(presentationId);
 
             const result = prepare(`
                 UPDATE presentations
-                SET ${updates.join(', ')}
+                SET ${updateFields.join(', ')}
                 WHERE id = ?
-            `).run(...values);
+            `).run(...updateValues);
 
             if (result.changes === 0) {
-                return reply.status(404).send({ error: 'Presentation not found' });
+                return reply.status(404).send({
+                    error: 'Presentation not found'
+                });
             }
 
             return reply.status(200).send({
-                ...existing,
-                name: body.name ?? existing.name,
-                data: body.data ?? existing.data,
-                updated_at: now
+                ...existingPresentation,
+                name: requestBody.name ?? existingPresentation.name,
+                data: requestBody.data ?? existingPresentation.data,
+                updated_at: currentDate
             });
         }
-    );
+    });
 
-    app.delete(
-        '/:id',
-        {
-            preHandler: [app.authenticate]
-        },
-        async (request, reply) => {
-            const user = request.user;
+    app.delete('/:id', {
+        preHandler: [app.authenticate],
 
-            if (!user) {
-                return reply.status(401).send({ error: 'Unauthorized' });
+        handler: async (request, reply) => {
+            const currentUser = request.user;
+
+            if (!currentUser) {
+                return reply.status(401).send({
+                    error: 'Unauthorized'
+                });
             }
 
-            const { id } = request.params as { id: string };
+            const { id: presentationId } = request.params as {
+                id: string;
+            };
 
             const result = prepare(`
                 DELETE FROM presentations
                 WHERE id = ? AND user_id = ?
-            `).run(id, user.id);
+            `).run(presentationId, currentUser.id);
 
             if (result.changes === 0) {
-                return reply.status(404).send({ error: 'Presentation not found' });
+                return reply.status(404).send({
+                    error: 'Presentation not found'
+                });
             }
 
             return reply.status(204).send();
         }
-    );
+    });
 }

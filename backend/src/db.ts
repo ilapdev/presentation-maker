@@ -1,12 +1,11 @@
 import Database from 'better-sqlite3';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const currentDir = dirname(fileURLToPath(import.meta.url));
+const databasePath = join(currentDir, '..', 'data.db');
 
-const db: Database.Database = new Database(
-    path.join(__dirname, '..', 'data.db')
-);
+const db: Database.Database = new Database(databasePath);
 
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = true');
@@ -22,7 +21,8 @@ db.exec(`
 
     CREATE TABLE IF NOT EXISTS presentations (
         id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL
+            REFERENCES users(id) ON DELETE CASCADE,
         name TEXT NOT NULL,
         data TEXT NOT NULL,
         thumbnail TEXT,
@@ -32,14 +32,18 @@ db.exec(`
 
     CREATE TABLE IF NOT EXISTS comments (
         id TEXT PRIMARY KEY,
-        presentation_id TEXT NOT NULL REFERENCES presentations(id) ON DELETE CASCADE,
-        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        presentation_id TEXT NOT NULL
+            REFERENCES presentations(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL
+            REFERENCES users(id) ON DELETE CASCADE,
         slide_id TEXT NOT NULL,
         text TEXT NOT NULL,
         x REAL NOT NULL CHECK (x BETWEEN 0 AND 1),
         y REAL NOT NULL CHECK (y BETWEEN 0 AND 1),
-        resolved INTEGER NOT NULL DEFAULT 0 CHECK (resolved IN (0, 1)),
-        parent_id TEXT REFERENCES comments(id) ON DELETE CASCADE,
+        resolved INTEGER NOT NULL DEFAULT 0
+            CHECK (resolved IN (0, 1)),
+        parent_id TEXT
+            REFERENCES comments(id) ON DELETE CASCADE,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -53,8 +57,8 @@ db.exec(`
         ON comments(parent_id);
 `);
 
-function prepare(sql: string): Database.Statement {
-    return db.prepare(sql);
+function prepare(query: string): Database.Statement {
+    return db.prepare(query);
 }
 
 export { db, prepare };
