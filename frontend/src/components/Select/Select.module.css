@@ -49,19 +49,18 @@
 }
 
 .fontWindow {
-    position: absolute;
-    z-index: 1000;
-    right: calc(100% + 12px);
-    top: 0;
-    width: 240px;
-    height: 469px;
+    position: fixed;
+    z-index: 1500;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
     box-sizing: border-box;
     background: #ffffff;
     border: 1px solid #e5e5e5;
     border-radius: 10px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 4px 20px rgb(0 0 0 / 12%);
+    color: #252525;
+    font-family: 'EuclidCircularA-Light', sans-serif;
 }
 
 .fontHeader {

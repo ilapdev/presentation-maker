@@ -60,7 +60,8 @@ export const {
     setSlideBackgroundGradient,
     clearSlideBackground,
     restorePresentationState,
-    setSlideBackgroundFill
+    setSlideBackgroundFill,
+    applyRealtimePresentation,
 } = presentationSlice.actions;
 
 export default presentationSlice.reducer;

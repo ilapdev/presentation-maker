@@ -14,8 +14,7 @@ import {
     removeCommentAsync,
     resolveCommentAsync
 } from '../../../store/slices/commentsSlice';
-
-import { savePresentationAsync } from '../../../store/slices/serverSlice';
+import { flushRealtime } from '../../../services/realtime';
 import { setToast } from '../../../store/slices/uiSlice';
 
 type CommentPosition = {
@@ -205,7 +204,7 @@ export function useComments(presentationId: string, slideId: string, user: Comme
         setSaving(true);
 
         try {
-            await dispatch(savePresentationAsync(presentation)).unwrap();
+            await flushRealtime();
 
             const comment = await dispatch(
                 addCommentAsync({

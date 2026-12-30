@@ -8,6 +8,8 @@ import { prepareUploads, uploadsPath } from './middleware/upload.js';
 import authRoutes from './routes/auth.js';
 import presentationRoutes from './routes/presentations.js';
 import commentRoutes from './routes/comments.js';
+import { registerRealtime } from './realtime.js';
+
 
 await prepareUploads();
 
@@ -61,6 +63,8 @@ await app.register(authRoutes, {
 await app.register(presentationRoutes, {
     prefix: '/api/presentations'
 });
+
+registerRealtime(app);
 
 const PORT = Number(process.env.PORT || 3000);
 

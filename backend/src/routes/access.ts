@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { prepare } from '../db.js';
+import { refreshPresentationAccess } from '../realtime.js';
 
 interface MemberRow {
     email: string;
@@ -119,6 +120,7 @@ export function registerAccess(app: FastifyInstance) {
                 `).run(id, member.id, role);
             }
 
+            refreshPresentationAccess(id);
             return reply.code(200).send({ ok: true });
         }
     });

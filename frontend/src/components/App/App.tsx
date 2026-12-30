@@ -16,6 +16,7 @@ import { useHistoryKeyboard } from './hooks/useHistoryKeyboard.js';
 import { useNavigate } from 'react-router-dom';
 import { logout } from '../../services/auth';
 import useAutoSave from './hooks/useAutoSave.js';
+import Button from '../Button/Button.js';
 
 function App() {
     usePreventBrowserZoom();
@@ -24,8 +25,12 @@ function App() {
     const isPreviewMode = useAppSelector(getIsPreviewMode);
     const currentPresentation = useAppSelector(getPresentation);
 
-    const { status, triggerSave } =
-        useAutoSave(currentPresentation);
+    const {
+        status,
+        triggerSave,
+        sync,
+        resolveConflict
+    } = useAutoSave(currentPresentation);
 
     const { exportToPdf } = usePdfExport();
 
@@ -57,6 +62,43 @@ function App() {
 
     return (
         <div className={styles.container}>
+            {sync.connection !== 'online' && (
+                <div className={styles.syncStatus} role="status">
+                    {sync.connection === 'connecting' && (
+                        <span>Подключение к совместной работе…</span>
+                    )}
+
+                    {sync.connection === 'offline' && (
+                        <span>
+                            Соединение потеряно. Переподключаемся.
+                            Не закрывайте страницу с несохранёнными изменениями.
+                        </span>
+                    )}
+
+                    {sync.connection === 'denied' && (
+                        <span>Доступ к презентации отсутствует.</span>
+                    )}
+
+                    {sync.connection === 'conflict' && (
+                        <>
+                            <span>
+                                Одно поле изменили одновременно.
+                                Выберите, какие изменения сохранить.
+                            </span>
+
+                            <Button
+                                text="Принять серверные"
+                                onClick={() => resolveConflict(false)}
+                            />
+
+                            <Button
+                                text="Сохранить мои"
+                                onClick={() => resolveConflict(true)}
+                            />
+                        </>
+                    )}
+                </div>
+            )}
             <div className={styles.main}>
                 <div className={styles.mainLeft}>
                     <SlideList

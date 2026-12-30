@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { Presentation } from '../../types/presentation.js';
+import { mergePresentation } from '../../services/mergePresentation.js';
 
 export interface HistoryEntry {
     presentation: Presentation;
@@ -56,7 +57,28 @@ const historySlice = createSlice({
             state.future = [];
             state.canUndo = false;
             state.canRedo = false;
-        }
+        },
+
+        rebaseHistory: (
+            state,
+            action: PayloadAction<{
+                base: Presentation;
+                remote: Presentation;
+            }>
+        ) => {
+            const update = (entry: HistoryEntry): HistoryEntry => ({
+                ...entry,
+                presentation: mergePresentation(
+                    action.payload.base,
+                    action.payload.remote,
+                    entry.presentation,
+                    true
+                ) as Presentation
+            });
+
+            state.past = state.past.map(update);
+            state.future = state.future.map(update);
+        },
     }
 });
 
@@ -64,7 +86,8 @@ export const {
     pushHistory,
     undoHistory,
     redoHistory,
-    clearHistory
+    clearHistory,
+    rebaseHistory
 } = historySlice.actions;
 
 export default historySlice.reducer;

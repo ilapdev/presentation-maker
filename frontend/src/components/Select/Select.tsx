@@ -34,7 +34,7 @@ function Select({
         search,
         setSearch,
         filteredOptions,
-        resetSearch
+        resetSearch,
     } = useSearchFilter(options);
 
     const selectRef = useRef<HTMLDivElement>(null);
@@ -64,6 +64,12 @@ function Select({
         onChange(option);
         closeSelect();
     }
+    const [popupPosition, setPopupPosition] = useState({
+    left: 0,
+    top: 0,
+    width: 240,
+    height: 469
+});
 
     if (compact) {
         return (
@@ -137,7 +143,10 @@ function Select({
             </Button>
 
             {isOpen && (
-                <div className={styles.fontWindow}>
+                <div
+                    className={styles.fontWindow}
+
+                >
                     <div className={styles.fontHeader}>
                         <span>{title}</span>
 

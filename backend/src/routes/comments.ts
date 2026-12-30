@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { prepare } from '../db.js';
+import { publishComments } from '../realtime.js';
 
 interface CreateCommentBody {
     presentationId: string;
@@ -57,6 +58,19 @@ function accessCondition(requireEditor: boolean): string {
             )
         )
     `;
+}
+
+
+function getCommentPresentationId(commentId: string) {
+    const comment = prepare(`
+        SELECT presentation_id
+        FROM comments
+        WHERE id = ?
+    `).get(commentId) as
+        | { presentation_id: string }
+        | undefined;
+
+    return comment?.presentation_id;
 }
 
 async function commentRoutes(app: FastifyInstance): Promise<void> {
@@ -254,6 +268,8 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
                 comment.parentId
             );
 
+            publishComments(comment.presentationId);
+
             return reply.status(201).send(comment);
         }
     );
@@ -321,10 +337,16 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
             }
 
             prepare(`
-            UPDATE comments
-            SET x = ?, y = ?
-            WHERE id = ? OR parent_id = ?
-        `).run(body.x, body.y, id, id);
+                UPDATE comments
+                SET x = ?, y = ?
+                WHERE id = ? OR parent_id = ?
+            `).run(body.x, body.y, id, id);
+
+            const presentationId = getCommentPresentationId(id);
+
+            if (presentationId) {
+                publishComments(presentationId);
+            }
 
             return reply.status(200).send({
                 id,
@@ -375,6 +397,11 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
                 });
             }
 
+            const presentationId = getCommentPresentationId(id);
+
+            if (presentationId) {
+                publishComments(presentationId);
+            }
             return reply.status(200).send({
                 id,
                 resolved: true
@@ -397,29 +424,34 @@ async function commentRoutes(app: FastifyInstance): Promise<void> {
             const { id } = request.params as {
                 id: string;
             };
+            const presentationId = getCommentPresentationId(id);
 
             const result = prepare(`
-            DELETE FROM comments
-            WHERE id = ?
-            AND user_id = ?
-            AND presentation_id IN (
-                SELECT id
-                FROM presentations
-                WHERE user_id = ?
+                DELETE FROM comments
+                WHERE id = ?
+                AND user_id = ?
+                AND presentation_id IN (
+                    SELECT id
+                    FROM presentations
+                    WHERE user_id = ?
 
-                UNION
+                    UNION
 
-                SELECT presentation_id
-                FROM presentation_access
-                WHERE user_id = ?
-                AND role = 'editor'
-            )
-        `).run(id, user.id, user.id, user.id);
+                    SELECT presentation_id
+                    FROM presentation_access
+                    WHERE user_id = ?
+                    AND role = 'editor'
+                )
+            `).run(id, user.id, user.id, user.id);
 
             if (result.changes === 0) {
                 return reply.status(404).send({
                     error: 'Comment not found'
                 });
+            }
+
+            if (presentationId) {
+                publishComments(presentationId);
             }
 
             return reply.status(204).send();

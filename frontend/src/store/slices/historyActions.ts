@@ -7,6 +7,7 @@ import {
     restorePresentationState
 } from './presentationSlice.js';
 
+
 export const undo = () =>
     (dispatch: AppDispatch, getState: () => RootState): void => {
         const state = getState();

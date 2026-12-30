@@ -10,6 +10,7 @@ import {
     clearComments
 } from '../store/slices/commentsSlice';
 import { setToast } from '../store/slices/uiSlice';
+import { startRealtime } from '../services/realtime';
 
 function useLoadEditor() {
     const { id } = useParams<{ id: string }>();
@@ -27,6 +28,7 @@ function useLoadEditor() {
         }
 
         let cancelled = false;
+        let stopRealtime: (() => void) | undefined;
 
         setError('');
         setLoadedId(null);
@@ -50,6 +52,24 @@ function useLoadEditor() {
 
                 dispatch(setPresentation(presentation));
                 dispatch(clearHistory());
+
+                stopRealtime = startRealtime(
+                    id,
+                    viewing,
+                    () => {
+                        if (!cancelled) {
+                            setError('Доступ к презентации отсутствует или истёк');
+                        }
+                    },
+                    () => {
+                        if (!cancelled) {
+                            navigate(
+                                '/view/' + encodeURIComponent(id),
+                                { replace: true }
+                            );
+                        }
+                    }
+                );
 
                 if (viewing) {
                     setLoadedId(id);
@@ -81,6 +101,7 @@ function useLoadEditor() {
 
         return () => {
             cancelled = true;
+            stopRealtime?.();
             dispatch(clearComments());
         };
     }, [id, dispatch, navigate, viewing]);

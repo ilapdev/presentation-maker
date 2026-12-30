@@ -13,6 +13,7 @@ export const moveCommentAsync = createAsyncThunk(
     'comments/moveComment',
     moveComment
 );
+
 export const fetchComments = createAsyncThunk(
     'comments/fetchComments',
     async (presentationId: string) => {
@@ -96,8 +97,14 @@ const commentsSlice = createSlice({
                 state.requestId = null;
             })
 
-            .addCase(addCommentAsync.fulfilled, (state, action) => {
-                state.comments.push(action.payload);
+           .addCase(addCommentAsync.fulfilled, (state, action) => {
+                const exists = state.comments.some(
+                    comment => comment.id === action.payload.id
+                );
+
+                if (!exists) {
+                    state.comments.push(action.payload);
+                }
             })
 
             .addCase(removeCommentAsync.fulfilled, (state, action) => {

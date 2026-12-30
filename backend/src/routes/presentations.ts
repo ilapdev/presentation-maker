@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { uploadImage } from '../middleware/upload.js';
 import { prepare } from '../db.js';
 import { registerAccess } from './access.js';
+import { registerSyncRoutes } from './sync.js';
 
 interface PresentationRecord {
     id: string;
@@ -12,6 +13,7 @@ interface PresentationRecord {
     thumbnail: string | null;
     created_at: string;
     updated_at: string;
+    revision: number;
 }
 
 function parseSlides(data: string): { slides: unknown[] } | null {
@@ -43,6 +45,7 @@ function parseSlides(data: string): { slides: unknown[] } | null {
 
 export default async function presentationRoutes(app: FastifyInstance): Promise<void> {
     registerAccess(app);
+    registerSyncRoutes(app);
 
     app.post('/upload', { onRequest: app.authenticate }, uploadImage);
 
@@ -59,17 +62,17 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
             }
 
             const presentations = prepare(`
-            SELECT
-                id,
-                name,
-                data,
-                thumbnail,
-                created_at,
-                updated_at
-            FROM presentations
-            WHERE user_id = ?
-            ORDER BY updated_at DESC
-        `).all(user.id) as PresentationRecord[];
+                SELECT
+                    id,
+                    name,
+                    data,
+                    thumbnail,
+                    created_at,
+                    updated_at
+                FROM presentations
+                WHERE user_id = ?
+                ORDER BY updated_at DESC
+            `).all(user.id) as PresentationRecord[];
 
             const result = presentations.map(presentation => {
                 const { data, ...metadata } = presentation;
@@ -101,18 +104,18 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
             const { id } = request.params as { id: string };
 
             const presentation = prepare(`
-            SELECT *
-            FROM presentations
-            WHERE id = ?
-            AND (
-                user_id = ?
-                OR id IN (
-                    SELECT presentation_id
-                    FROM presentation_access
-                    WHERE user_id = ?
+                SELECT *
+                FROM presentations
+                WHERE id = ?
+                AND (
+                    user_id = ?
+                    OR id IN (
+                        SELECT presentation_id
+                        FROM presentation_access
+                        WHERE user_id = ?
+                    )
                 )
-            )
-        `).get(id, user.id, user.id) as PresentationRecord | undefined;
+            `).get(id, user.id, user.id) as PresentationRecord | undefined;
 
             if (!presentation) {
                 return reply.status(404).send({ error: 'Presentation not found' });
@@ -151,16 +154,16 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
             const now = new Date().toISOString();
 
             prepare(`
-            INSERT INTO presentations (
-                id,
-                user_id,
-                name,
-                data,
-                created_at,
-                updated_at
-            )
-            VALUES (?, ?, ?, ?, ?, ?)
-        `).run(id, user.id, name, data, now, now);
+                INSERT INTO presentations (
+                    id,
+                    user_id,
+                    name,
+                    data,
+                    created_at,
+                    updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+            `).run(id, user.id, name, data, now, now);
 
             return reply.status(201).send({
                 id,
@@ -193,19 +196,19 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
             }
 
             const existing = prepare(`
-            SELECT *
-            FROM presentations
-            WHERE id = ?
-            AND (
-                user_id = ?
-                OR id IN (
-                    SELECT presentation_id
-                    FROM presentation_access
-                    WHERE user_id = ?
-                    AND role = 'editor'
+                SELECT *
+                FROM presentations
+                WHERE id = ?
+                AND (
+                    user_id = ?
+                    OR id IN (
+                        SELECT presentation_id
+                        FROM presentation_access
+                        WHERE user_id = ?
+                        AND role = 'editor'
+                    )
                 )
-            )
-        `).get(id, user.id, user.id) as PresentationRecord | undefined;
+            `).get(id, user.id, user.id) as PresentationRecord | undefined;
 
             if (!existing) {
                 return reply.status(404).send({ error: 'Presentation not found' });
@@ -247,10 +250,10 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
             values.push(id);
 
             const result = prepare(`
-            UPDATE presentations
-            SET ${updates.join(', ')}
-            WHERE id = ?
-        `).run(...values);
+                UPDATE presentations
+                SET ${updates.join(', ')}
+                WHERE id = ?
+            `).run(...values);
 
             if (result.changes === 0) {
                 return reply.status(404).send({ error: 'Presentation not found' });
@@ -280,9 +283,9 @@ export default async function presentationRoutes(app: FastifyInstance): Promise<
             const { id } = request.params as { id: string };
 
             const result = prepare(`
-            DELETE FROM presentations
-            WHERE id = ? AND user_id = ?
-        `).run(id, user.id);
+                DELETE FROM presentations
+                WHERE id = ? AND user_id = ?
+            `).run(id, user.id);
 
             if (result.changes === 0) {
                 return reply.status(404).send({ error: 'Presentation not found' });
