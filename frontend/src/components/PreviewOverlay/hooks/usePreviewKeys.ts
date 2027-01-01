@@ -19,14 +19,15 @@ function usePreviewKeys({
         function handleKeyDown(event: KeyboardEvent) {
             const target = event.target;
 
-            if (
+            const isTextInput =
                 target instanceof HTMLElement &&
                 (
                     target.tagName === 'INPUT' ||
                     target.tagName === 'TEXTAREA' ||
                     target.isContentEditable
-                )
-            ) {
+                );
+
+            if (isTextInput) {
                 return;
             }
 
@@ -38,10 +39,7 @@ function usePreviewKeys({
                 }
             }
 
-            if (
-                event.key === 'ArrowRight' ||
-                event.key === ' '
-            ) {
+            if (event.key === 'ArrowRight' || event.key === ' ') {
                 event.preventDefault();
 
                 if (activeSlideIndex < totalSlides - 1) {

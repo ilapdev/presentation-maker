@@ -1,10 +1,15 @@
 import { useCallback, useRef, useState } from 'react';
-import styles from './Select.module.css';
+import type { KeyboardEvent } from 'react';
+
 import Button from '../Button/Button';
 import TextInput from '../TextInput/TextInput';
-import dropdownIcon from '../../assets/images/Dropdown.svg';
-import useSelectDismiss from './hooks/useSelectDismiss';
+
+import useDismiss from './hooks/useSelectDismiss';
 import useSearchFilter from './hooks/useSearchFilter';
+
+import dropdownIcon from '../../assets/images/Dropdown.svg';
+
+import styles from './Select.module.css';
 
 type SelectProps = {
     value: string;
@@ -30,21 +35,22 @@ function Select({
     disabled = false
 }: SelectProps) {
     const [isOpen, setIsOpen] = useState(false);
+
+    const selectRef = useRef<HTMLDivElement>(null);
+
     const {
         search,
         setSearch,
         filteredOptions,
-        resetSearch,
+        resetSearch
     } = useSearchFilter(options);
-
-    const selectRef = useRef<HTMLDivElement>(null);
 
     const closeSelect = useCallback(() => {
         setIsOpen(false);
         resetSearch();
     }, [resetSearch]);
 
-    useSelectDismiss({
+    useDismiss({
         isActive: isOpen,
         containerRef: selectRef,
         onDismiss: closeSelect
@@ -55,14 +61,39 @@ function Select({
     }
 
     function focusSelect() {
-        selectRef.current?.querySelector('button')?.focus();
+        selectRef.current
+            ?.querySelector<HTMLButtonElement>('button')
+            ?.focus();
     }
 
     function selectOption(option: string) {
-        if (disabled) return;
+        if (disabled) {
+            return;
+        }
 
         onChange(option);
         closeSelect();
+    }
+
+    function handleCompactKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+        if (isOpen && event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+
+            closeSelect();
+            focusSelect();
+        }
+    }
+
+    function handleCompactOption(option: string) {
+        selectOption(option);
+        focusSelect();
+    }
+
+    function handleSearchChange(searchText: string) {
+        if (!disabled) {
+            setSearch(searchText);
+        }
     }
 
     if (compact) {
@@ -70,19 +101,12 @@ function Select({
             <div
                 ref={selectRef}
                 className={className}
-                onKeyDown={event => {
-                    if (isOpen && event.key === 'Escape') {
-                        event.preventDefault();
-                        event.stopPropagation();
-
-                        closeSelect();
-                        focusSelect();
-                    }
-                }}
+                onKeyDown={handleCompactKeyDown}
             >
                 <Button
                     title={title}
                     disabled={disabled}
+                    aria-expanded={isOpen}
                     onClick={toggleSelect}
                 >
                     <span>{value}</span>
@@ -97,19 +121,13 @@ function Select({
                 </Button>
 
                 {isOpen && (
-                    <div
-                        role="group"
-                        aria-label={title}
-                    >
+                    <div role="group" aria-label={title}>
                         {options.map(option => (
                             <Button
                                 key={option}
                                 text={option}
                                 disabled={disabled}
-                                onClick={() => {
-                                    selectOption(option);
-                                    focusSelect();
-                                }}
+                                onClick={() => handleCompactOption(option)}
                             />
                         ))}
                     </div>
@@ -119,28 +137,21 @@ function Select({
     }
 
     return (
-        <div
-            ref={selectRef}
-            className={styles.container}
-        >
+        <div className={styles.container} ref={selectRef}>
             <Button
                 className={`${styles.selectFont} ${className ?? ''}`}
                 title={title}
                 disabled={disabled}
+                aria-expanded={isOpen}
                 onClick={toggleSelect}
             >
-                <span
-                    style={isFont ? { fontFamily: value } : undefined}
-                >
+                <span style={isFont ? { fontFamily: value } : undefined}>
                     {value}
                 </span>
             </Button>
 
             {isOpen && (
-                <div
-                    className={styles.fontWindow}
-
-                >
+                <div className={styles.fontWindow}>
                     <div className={styles.fontHeader}>
                         <span>{title}</span>
 
@@ -156,15 +167,10 @@ function Select({
                             <TextInput
                                 value={search}
                                 placeholder={isFont ? 'Search fonts' : 'Search'}
-                                onChange={nextValue => {
-                                    if (disabled) return;
-
-                                    setSearch(nextValue);
-                                }}
+                                onChange={handleSearchChange}
                             />
                         </div>
                     )}
-
 
                     <div className={styles.fontList}>
                         {filteredOptions.map(option => (

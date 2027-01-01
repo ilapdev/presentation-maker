@@ -71,13 +71,6 @@ export function usePdfExport() {
                 const fileName = presentation.name.trim() || 'presentation';
 
                 pdf.save(`${fileName}.pdf`);
-
-                dispatch(
-                    setToast({
-                        message: 'Presentation exported',
-                        type: 'success'
-                    })
-                );
             } catch (error) {
                 console.error('PDF export error', error);
 

@@ -1,39 +1,114 @@
-import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
+
 import Button from '../../Button/Button';
 import TextInput from '../../TextInput/TextInput';
 import Select from '../../Select/Select';
+
+import TextNumberField from './TextNumberField/TextNumberField';
+import useTextProperties from './hooks/useTextProperties';
+
 import type { TextObject } from '../../../types/objects';
 import type { TextStyleChanges } from '../../../functions/objects';
+
 import { FONTS_LIST } from '../../../assets/fonts/FONTS_LIST';
+import { getGradientCSS } from '../../../functions/gradient';
 
 import {
-    changeFontSize,
     changeLineHeight,
     changeLetterSpacing,
     changeOpacity,
-    changeTextPreset,
     alignObject
 } from './textPropertyHandlers';
 
 import styles from './TextProperties.module.css';
 
-const FONT_WEIGHTS = {
-    Light: 300,
-    Regular: 400,
-    Medium: 500,
-    'Semi Bold': 600,
-    Bold: 700,
-    'Extra Bold': 800
-} as const;
+const objectAlignmentGroups = [
+    {
+        name: 'horizontal',
+        options: [
+            {
+                value: 'left',
+                title: 'Align object left',
+                iconClassName: styles.alignLeft
+            },
+            {
+                value: 'center',
+                title: 'Center object horizontally',
+                iconClassName: styles.alignCenter
+            },
+            {
+                value: 'right',
+                title: 'Align object right',
+                iconClassName: styles.alignRight
+            }
+        ]
+    },
+    {
+        name: 'vertical',
+        options: [
+            {
+                value: 'top',
+                title: 'Align object top',
+                iconClassName: styles.alignTop
+            },
+            {
+                value: 'middle',
+                title: 'Center object vertically',
+                iconClassName: styles.alignMiddle
+            },
+            {
+                value: 'bottom',
+                title: 'Align object bottom',
+                iconClassName: styles.alignBottom
+            }
+        ]
+    }
+] as const;
+
+const textAlignments = [
+    {
+        value: 'left',
+        title: 'Align text left',
+        iconClassName: styles.textAlignLeft
+    },
+    {
+        value: 'center',
+        title: 'Center text',
+        iconClassName: styles.textAlignCenter
+    },
+    {
+        value: 'right',
+        title: 'Align text right',
+        iconClassName: styles.textAlignRight
+    }
+] as const;
+
+const listTypes = [
+    {
+        value: 'none',
+        title: 'No list',
+        iconClassName: styles.listNone
+    },
+    {
+        value: 'bullet',
+        title: 'Bulleted list',
+        iconClassName: styles.listBullet
+    },
+    {
+        value: 'number',
+        title: 'Numbered list',
+        iconClassName: styles.listNumber
+    }
+] as const;
 
 type TextPropertiesProps = {
     textObject: TextObject;
     onStyleChange: (changes: TextStyleChanges) => void;
     onOpenTextColor: () => void;
-    slideWidth: number;
-    slideHeight: number;
     onOpenTextGradient: () => void;
     onOpenTextFill: () => void;
+    slideWidth: number;
+    slideHeight: number;
     isImageOpen: boolean;
 };
 
@@ -41,99 +116,101 @@ function TextProperties({
     textObject,
     onStyleChange,
     onOpenTextColor,
+    onOpenTextGradient,
+    onOpenTextFill,
     slideWidth,
     slideHeight,
-    onOpenTextGradient,
-    onOpenTextFill, 
     isImageOpen
 }: TextPropertiesProps) {
-    const fontSize = textObject.fontSize ?? 16;
-    const fontColor = textObject.fontColor ?? '#000000';
+    const {
+        fontSizeInput,
+        weightName,
+        presetName,
+        weightNames,
+        presetNames,
+        handleFontSizeChange,
+        resetFontSizeInput,
+        handleFontWeightChange,
+        handleTextPresetChange
+    } = useTextProperties(textObject, onStyleChange);
+
     const fontWeight = textObject.fontWeight ?? 400;
     const fontStyle = textObject.fontStyle ?? 'normal';
     const textAlign = textObject.textAlign ?? 'left';
+    const listType = textObject.listType ?? 'none';
     const lineHeight = textObject.lineHeight ?? 120;
     const letterSpacing = textObject.letterSpacing ?? 0;
     const opacity = textObject.opacity ?? 1;
-    const listType = textObject.listType ?? 'none';
 
-    const weightName = Object.keys(FONT_WEIGHTS).find(
-        name => FONT_WEIGHTS[name as keyof typeof FONT_WEIGHTS] === fontWeight
-    ) ?? 'Regular';
+    const isBold = fontWeight >= 700;
+    const isItalic = fontStyle === 'italic';
 
-    const presetName =
-        fontSize === 48 && fontWeight === 700 ? 'Title' :
-        fontSize === 32 && fontWeight === 500 ? 'Subtitle' :
-        fontSize === 24 && fontWeight === 400 ? 'Body' :
-        fontSize === 14 && fontWeight === 400 ? 'Caption' :
-        'Custom';
+    const fontColor = textObject.fill?.type === 'solid'
+        ? textObject.fill.color
+        : textObject.fontColor;
 
-    const [fontSizeInput, setFontSizeInput] = useState(
-        String(fontSize)
-    );
+    let activeFill: 'solid' | 'gradient' | 'image' =
+        textObject.fill?.type ?? 'solid';
 
-    const activeFill = isImageOpen || textObject.imageFill
-        ? 'image'
-        : textObject.fill?.type ?? 'solid';
+    if (isImageOpen || textObject.imageFill) {
+        activeFill = 'image';
+    }
 
-    useEffect(() => {
-        setFontSizeInput(String(fontSize));
-    }, [textObject.id, fontSize]);
+    let fillLabel = fontColor === '#000000'
+        ? 'Black'
+        : fontColor;
+
+    let fillPreviewStyle: CSSProperties = {
+        backgroundColor: fontColor
+    };
+
+    let openFillPicker = onOpenTextColor;
+
+    if (textObject.imageFill) {
+        fillLabel = 'Image';
+
+        fillPreviewStyle = {
+            backgroundImage: `url(${JSON.stringify(textObject.imageFill)})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center'
+        };
+
+        openFillPicker = onOpenTextFill;
+    } else if (textObject.fill?.type === 'gradient') {
+        fillLabel = 'Gradient';
+
+        fillPreviewStyle = {
+            background: getGradientCSS(textObject.fill)
+        };
+
+        openFillPicker = onOpenTextGradient;
+    }
 
     return (
         <div className={styles.textProperties}>
             <div className={styles.alignmentPanel}>
-                <div className={styles.buttonGroup}>
-                    <Button
-                        item={styles.alignLeft}
-                        onClick={() => alignObject(
-                            textObject, 'left',
-                            slideWidth, slideHeight, onStyleChange
-                        )}
-                    />
-
-                    <Button
-                        item={styles.alignCenter}
-                        onClick={() => alignObject(
-                            textObject, 'center',
-                            slideWidth, slideHeight, onStyleChange
-                        )}
-                    />
-
-                    <Button
-                        item={styles.alignRight}
-                        onClick={() => alignObject(
-                            textObject, 'right',
-                            slideWidth, slideHeight, onStyleChange
-                        )}
-                    />
-                </div>
-
-                <div className={styles.buttonGroup}>
-                    <Button
-                        item={styles.alignTop}
-                        onClick={() => alignObject(
-                            textObject, 'top',
-                            slideWidth, slideHeight, onStyleChange
-                        )}
-                    />
-
-                    <Button
-                        item={styles.alignMiddle}
-                        onClick={() => alignObject(
-                            textObject, 'middle',
-                            slideWidth, slideHeight, onStyleChange
-                        )}
-                    />
-
-                    <Button
-                        item={styles.alignBottom}
-                        onClick={() => alignObject(
-                            textObject, 'bottom',
-                            slideWidth, slideHeight, onStyleChange
-                        )}
-                    />
-                </div>
+                {objectAlignmentGroups.map(group => (
+                    <div
+                        key={group.name}
+                        className={styles.buttonGroup}
+                    >
+                        {group.options.map(alignment => (
+                            <Button
+                                key={alignment.value}
+                                item={alignment.iconClassName}
+                                title={alignment.title}
+                                aria-label={alignment.title}
+                                onClick={() => alignObject(
+                                    textObject,
+                                    alignment.value,
+                                    slideWidth,
+                                    slideHeight,
+                                    onStyleChange
+                                )}
+                            />
+                        ))}
+                    </div>
+                ))}
             </div>
 
             <div className={styles.textSection}>
@@ -141,37 +218,32 @@ function TextProperties({
 
                 <Select
                     value={presetName}
-                    options={['Title', 'Subtitle', 'Body', 'Caption']}
+                    options={presetNames}
                     title="Text style"
                     searchable={false}
                     isFont={false}
-                    onChange={value =>
-                        changeTextPreset(value, onStyleChange)
-                    }
+                    onChange={handleTextPresetChange}
                 />
 
                 <Select
                     value={textObject.fontFamily}
                     options={FONTS_LIST}
-                    onChange={value => onStyleChange({
-                        fontFamily: value
-                    })}
+                    onChange={fontFamily => {
+                        onStyleChange({ fontFamily });
+                    }}
                 />
 
                 <div className={styles.propertyGrid}>
                     <div className={styles.propertyField}>
                         <label>Weight</label>
+
                         <Select
                             value={weightName}
-                            options={Object.keys(FONT_WEIGHTS)}
+                            options={weightNames}
                             title="Weight"
                             searchable={false}
                             isFont={false}
-                            onChange={value => onStyleChange({
-                                fontWeight: FONT_WEIGHTS[
-                                    value as keyof typeof FONT_WEIGHTS
-                                ]
-                            })}
+                            onChange={handleFontWeightChange}
                         />
                     </div>
 
@@ -181,78 +253,81 @@ function TextProperties({
                         <TextInput
                             className="inputNumber"
                             type="number"
+                            aria-label="Font size"
                             min={2}
                             max={200}
                             value={fontSizeInput}
-                            onChange={value => {
-                                if (Number(value) > 200) return;
-
-                                setFontSizeInput(value);
-                                changeFontSize(Number(value), onStyleChange);
+                            onChange={handleFontSizeChange}
+                            onFocus={event => {
+                                event.currentTarget.select();
                             }}
-                            onFocus={event => event.currentTarget.select()}
-                            onBlur={() => setFontSizeInput(String(fontSize))}
+                            onBlur={resetFontSizeInput}
+                            onKeyDown={event => {
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    event.currentTarget.blur();
+                                }
+                            }}
                         />
                     </div>
                 </div>
 
                 <div className={styles.propertyGrid}>
-                    <div className={styles.propertyInput}>
-                        <span className={styles.lineHeightIcon} />
-                        <input
-                            key={`${textObject.id}-${lineHeight}`}
-                            defaultValue={`${lineHeight}%`}
-                            onBlur={event =>
-                                changeLineHeight(event.target.value, onStyleChange)
-                            }
-                            onKeyDown={event => {
-                                if (event.key === 'Enter') {
-                                    event.currentTarget.blur();
-                                }
-                            }}
-                        />
-                    </div>
+                    <TextNumberField
+                        objectId={textObject.id}
+                        value={`${lineHeight}%`}
+                        label="Line height"
+                        iconClassName={styles.lineHeightIcon}
+                        onCommit={value => {
+                            changeLineHeight(value, onStyleChange);
+                        }}
+                    />
 
-                    <div className={styles.propertyInput}>
-                        <span className={styles.letterSpacingIcon} />
-                        <input
-                            key={`${textObject.id}-${letterSpacing}`}
-                            defaultValue={`${letterSpacing}%`}
-                            onBlur={event =>
-                                changeLetterSpacing(event.target.value, onStyleChange)
-                            }
-                            onKeyDown={event => {
-                                if (event.key === 'Enter') {
-                                    event.currentTarget.blur();
-                                }
-                            }}
-                        />
-                    </div>
+                    <TextNumberField
+                        objectId={textObject.id}
+                        value={`${letterSpacing}%`}
+                        label="Letter spacing"
+                        iconClassName={styles.letterSpacingIcon}
+                        onCommit={value => {
+                            changeLetterSpacing(value, onStyleChange);
+                        }}
+                    />
                 </div>
 
                 <div className={styles.formattingRow}>
                     <Button
                         item={`${styles.boldIcon} ${
-                            fontWeight >= 700 ? styles.propertyActive : ''
+                            isBold ? styles.propertyActive : ''
                         }`}
+                        title="Bold"
+                        aria-label="Bold"
+                        aria-pressed={isBold}
                         onClick={() => onStyleChange({
-                            fontWeight: fontWeight >= 700 ? 400 : 700
+                            fontWeight: isBold ? 400 : 700
                         })}
                     />
 
                     <Button
                         item={`${styles.italicIcon} ${
-                            fontStyle === 'italic' ? styles.propertyActive : ''
+                            isItalic ? styles.propertyActive : ''
                         }`}
+                        title="Italic"
+                        aria-label="Italic"
+                        aria-pressed={isItalic}
                         onClick={() => onStyleChange({
-                            fontStyle: fontStyle === 'italic' ? 'normal' : 'italic'
+                            fontStyle: isItalic ? 'normal' : 'italic'
                         })}
                     />
 
                     <Button
                         item={`${styles.underlineIcon} ${
-                            textObject.underline ? styles.propertyActive : ''
+                            textObject.underline
+                                ? styles.propertyActive
+                                : ''
                         }`}
+                        title="Underline"
+                        aria-label="Underline"
+                        aria-pressed={Boolean(textObject.underline)}
                         onClick={() => onStyleChange({
                             underline: !textObject.underline
                         })}
@@ -260,8 +335,13 @@ function TextProperties({
 
                     <Button
                         item={`${styles.strikeIcon} ${
-                            textObject.strikethrough ? styles.propertyActive : ''
+                            textObject.strikethrough
+                                ? styles.propertyActive
+                                : ''
                         }`}
+                        title="Strikethrough"
+                        aria-label="Strikethrough"
+                        aria-pressed={Boolean(textObject.strikethrough)}
                         onClick={() => onStyleChange({
                             strikethrough: !textObject.strikethrough
                         })}
@@ -270,61 +350,41 @@ function TextProperties({
 
                 <div className={styles.propertyGrid}>
                     <div className={styles.buttonGroup}>
-                        <Button
-                            item={`${styles.textAlignLeft} ${
-                                textAlign === 'left' ? styles.propertyActive : ''
-                            }`}
-                            onClick={() => onStyleChange({
-                                textAlign: 'left'
-                            })}
-                        />
-
-                        <Button
-                            item={`${styles.textAlignCenter} ${
-                                textAlign === 'center' ? styles.propertyActive : ''
-                            }`}
-                            onClick={() => onStyleChange({
-                                textAlign: 'center'
-                            })}
-                        />
-
-                        <Button
-                            item={`${styles.textAlignRight} ${
-                                textAlign === 'right' ? styles.propertyActive : ''
-                            }`}
-                            onClick={() => onStyleChange({
-                                textAlign: 'right'
-                            })}
-                        />
+                        {textAlignments.map(alignment => (
+                            <Button
+                                key={alignment.value}
+                                item={`${alignment.iconClassName} ${
+                                    textAlign === alignment.value
+                                        ? styles.propertyActive
+                                        : ''
+                                }`}
+                                title={alignment.title}
+                                aria-label={alignment.title}
+                                aria-pressed={textAlign === alignment.value}
+                                onClick={() => onStyleChange({
+                                    textAlign: alignment.value
+                                })}
+                            />
+                        ))}
                     </div>
 
                     <div className={styles.buttonGroup}>
-                        <Button
-                            item={`${styles.listNone} ${
-                                listType === 'none' ? styles.propertyActive : ''
-                            }`}
-                            onClick={() => onStyleChange({
-                                listType: 'none'
-                            })}
-                        />
-
-                        <Button
-                            item={`${styles.listBullet} ${
-                                listType === 'bullet' ? styles.propertyActive : ''
-                            }`}
-                            onClick={() => onStyleChange({
-                                listType: 'bullet'
-                            })}
-                        />
-
-                        <Button
-                            item={`${styles.listNumber} ${
-                                listType === 'number' ? styles.propertyActive : ''
-                            }`}
-                            onClick={() => onStyleChange({
-                                listType: 'number'
-                            })}
-                        />
+                        {listTypes.map(list => (
+                            <Button
+                                key={list.value}
+                                item={`${list.iconClassName} ${
+                                    listType === list.value
+                                        ? styles.propertyActive
+                                        : ''
+                                }`}
+                                title={list.title}
+                                aria-label={list.title}
+                                aria-pressed={listType === list.value}
+                                onClick={() => onStyleChange({
+                                    listType: list.value
+                                })}
+                            />
+                        ))}
                     </div>
                 </div>
             </div>
@@ -332,67 +392,79 @@ function TextProperties({
             <div className={styles.textSection}>
                 <h3 className={styles.propertyTitle}>Fill</h3>
 
-               <div className={styles.buttonGroup}>
+                <div className={styles.buttonGroup}>
                     <Button
                         item={`${styles.itemColor} ${
-                            activeFill === 'solid' ? styles.propertyActive : ''
+                            activeFill === 'solid'
+                                ? styles.propertyActive
+                                : ''
                         }`}
                         title="Solid"
+                        aria-label="Solid fill"
+                        aria-pressed={activeFill === 'solid'}
                         onClick={onOpenTextColor}
                     />
 
                     <Button
                         item={`${styles.itemGradient} ${
-                            activeFill === 'gradient' ? styles.propertyActive : ''
+                            activeFill === 'gradient'
+                                ? styles.propertyActive
+                                : ''
                         }`}
                         title="Gradient"
+                        aria-label="Gradient fill"
+                        aria-pressed={activeFill === 'gradient'}
                         onClick={onOpenTextGradient}
                     />
 
                     <Button
                         item={`${styles.itemFoto} ${
-                            activeFill === 'image' ? styles.propertyActive : ''
+                            activeFill === 'image'
+                                ? styles.propertyActive
+                                : ''
                         }`}
                         title="Image"
+                        aria-label="Image fill"
+                        aria-pressed={activeFill === 'image'}
                         onClick={onOpenTextFill}
                     />
                 </div>
 
-                <button
-                    type="button"
+                <Button
                     className={styles.textColorField}
-                    onClick={onOpenTextColor}
+                    onClick={openFillPicker}
                 >
                     <span
                         className={styles.textColorPreview}
-                        style={{ backgroundColor: fontColor }}
+                        style={fillPreviewStyle}
+                        aria-hidden="true"
                     />
-                    <span>
-                        {fontColor === '#000000' ? 'Black' : fontColor}
-                    </span>
-                    <span className={styles.chevronIcon} />
-                </button>
+
+                    <span>{fillLabel}</span>
+
+                    <span
+                        className={styles.chevronIcon}
+                        aria-hidden="true"
+                    />
+                </Button>
             </div>
 
             <div className={styles.textSection}>
                 <div className={styles.propertyHeader}>
-                    <h3 className={styles.propertyTitle}>Opacity</h3>
+                    <h3 className={styles.propertyTitle}>
+                        Opacity
+                    </h3>
 
-                    <div className={styles.opacityInput}>
-                        <span className={styles.opacityIcon} />
-                        <input
-                            key={`${textObject.id}-${opacity}`}
-                            defaultValue={`${Math.round(opacity * 100)}%`}
-                            onBlur={event =>
-                                changeOpacity(event.target.value, onStyleChange)
-                            }
-                            onKeyDown={event => {
-                                if (event.key === 'Enter') {
-                                    event.currentTarget.blur();
-                                }
-                            }}
-                        />
-                    </div>
+                    <TextNumberField
+                        objectId={textObject.id}
+                        value={`${Math.round(opacity * 100)}%`}
+                        label="Opacity"
+                        iconClassName={styles.opacityIcon}
+                        className={styles.opacityInput}
+                        onCommit={value => {
+                            changeOpacity(value, onStyleChange);
+                        }}
+                    />
                 </div>
             </div>
         </div>

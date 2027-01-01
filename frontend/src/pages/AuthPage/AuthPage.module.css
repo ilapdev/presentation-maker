@@ -250,6 +250,13 @@
     color: #d92d20;
 }
 
+.brand {
+    position: absolute;
+    top: 24px;
+    left: 28px;
+    max-width: calc(100% - 56px);
+}
+
 @media (max-height: 800px) {
     .container {
         padding-top: 120px;
@@ -260,8 +267,10 @@
     .container {
         padding-top: 120px;
     }
-
-    .logo {
+    
+    .brand {
+        top: 20px;
         left: 20px;
+        max-width: calc(100% - 40px);
     }
 }

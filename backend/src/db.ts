@@ -10,6 +10,17 @@ const db: Database.Database = new Database(databasePath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = true');
 
+const userColumns = prepare(
+    'PRAGMA table_info(users)'
+).all() as { name: string }[];
+
+if (!userColumns.some(column => column.name === 'token_version')) {
+    prepare(`
+        ALTER TABLE users
+        ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0
+    `).run();
+}
+
 db.exec(`
     CREATE TABLE IF NOT EXISTS users (
         id TEXT PRIMARY KEY,

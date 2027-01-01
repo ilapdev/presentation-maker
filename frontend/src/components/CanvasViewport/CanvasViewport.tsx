@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+
+import {
+    CANVAS_WIDTH,
+    CANVAS_HEIGHT,
+    DEFAULT_ZOOM,
+    MIN_ZOOM,
+    MAX_ZOOM,
+    ZOOM_SPEED
+} from '../../domain/canvas';
+
 import styles from './CanvasViewport.module.css';
 
 type CanvasViewportProps = {
@@ -10,71 +20,87 @@ type CanvasViewportProps = {
     onZoomChange?: (zoom: number) => void;
 };
 
-const CANVAS_WIDTH = 960;
-const CANVAS_HEIGHT = 540;
+const HORIZONTAL_PADDING = 24;
+const VERTICAL_PADDING = 80;
 
-function clamp(value: number, min: number, max: number) {
-    return Math.min(max, Math.max(min, value));
+function limitZoom(zoom: number, min: number, max: number) {
+    return Math.min(max, Math.max(min, zoom));
 }
 
 function CanvasViewport({
     children,
     initialZoom,
-    minZoom = 10,
-    maxZoom = 200,
+    minZoom = MIN_ZOOM,
+    maxZoom = MAX_ZOOM,
     onZoomChange
 }: CanvasViewportProps) {
     const viewportRef = useRef<HTMLDivElement>(null);
-    const manualZoomRef = useRef(false);
-    const zoomRef = useRef(initialZoom ?? 100);
-    const callbackRef = useRef(onZoomChange);
-    const [zoom, setZoom] = useState(initialZoom ?? 100);
+    const isManualZoomRef = useRef(false);
+    const zoomRef = useRef(initialZoom ?? DEFAULT_ZOOM);
+    const onZoomChangeRef = useRef(onZoomChange);
+
+    const [zoom, setZoom] = useState(initialZoom ?? DEFAULT_ZOOM);
 
     useEffect(() => {
-        callbackRef.current = onZoomChange;
+        onZoomChangeRef.current = onZoomChange;
     }, [onZoomChange]);
 
     useEffect(() => {
         const viewport = viewportRef.current;
 
-        if (!viewport) return;
+        if (!viewport) {
+            return;
+        }
 
         function updateZoom(value: number) {
-            const next = clamp(value, minZoom, maxZoom);
+            const nextZoom = limitZoom(value, minZoom, maxZoom);
 
-            zoomRef.current = next;
-            setZoom(next);
-            callbackRef.current?.(next);
+            zoomRef.current = nextZoom;
+            setZoom(nextZoom);
+            onZoomChangeRef.current?.(nextZoom);
         }
 
         function fitCanvas() {
-            if (!viewport || manualZoomRef.current) return;
+            if (!viewport || isManualZoomRef.current) {
+                return;
+            }
 
-            const availableWidth = Math.max(1, viewport.clientWidth - 24);
-            const availableHeight = Math.max(1, viewport.clientHeight - 80);
+            const availableWidth = Math.max(
+                1,
+                viewport.clientWidth - HORIZONTAL_PADDING
+            );
+
+            const availableHeight = Math.max(
+                1,
+                viewport.clientHeight - VERTICAL_PADDING
+            );
 
             const fittedZoom = Math.min(
                 availableWidth / CANVAS_WIDTH,
                 availableHeight / CANVAS_HEIGHT
             ) * 100;
 
-            updateZoom(Math.min(initialZoom ?? 100, fittedZoom));
+            updateZoom(Math.min(initialZoom ?? DEFAULT_ZOOM, fittedZoom));
         }
 
         function handleWheel(event: WheelEvent) {
-            if (!event.ctrlKey) return;
+            if (!event.ctrlKey) {
+                return;
+            }
 
             event.preventDefault();
-            manualZoomRef.current = true;
+
+            isManualZoomRef.current = true;
 
             updateZoom(
-                zoomRef.current * Math.exp(-event.deltaY * 0.002)
+                zoomRef.current * Math.exp(-event.deltaY * ZOOM_SPEED)
             );
         }
 
-        const observer = new ResizeObserver(fitCanvas);
+        const resizeObserver = new ResizeObserver(fitCanvas);
 
-        observer.observe(viewport);
+        resizeObserver.observe(viewport);
+
         viewport.addEventListener('wheel', handleWheel, {
             passive: false
         });
@@ -82,7 +108,7 @@ function CanvasViewport({
         fitCanvas();
 
         return () => {
-            observer.disconnect();
+            resizeObserver.disconnect();
             viewport.removeEventListener('wheel', handleWheel);
         };
     }, [initialZoom, minZoom, maxZoom]);
@@ -98,7 +124,11 @@ function CanvasViewport({
             >
                 <div
                     className={styles.canvasContent}
-                    style={{ transform: `scale(${zoom / 100})` }}
+                    style={{
+                        width: CANVAS_WIDTH,
+                        height: CANVAS_HEIGHT,
+                        transform: `scale(${zoom / 100})`
+                    }}
                 >
                     {children}
                 </div>

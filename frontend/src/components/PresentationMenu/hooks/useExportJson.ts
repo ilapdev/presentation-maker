@@ -1,59 +1,61 @@
 import { useAppDispatch } from '../../../store/hooks';
 import { setToast } from '../../../store/slices/uiSlice';
+
 import { validatePresentation } from '../../../functions/validatePresentation';
+
 import type { Presentation } from '../../../types/presentation';
 
-function useExportJson() {
+export function useExportJson() {
     const dispatch = useAppDispatch();
 
-    const exportToJson = (presentation: Presentation) => {
-        const validation = validatePresentation(presentation);
+    function exportToJson(presentation: Presentation) {
+        const validationResult = validatePresentation(presentation);
 
-        if (!validation.ok) {
-            dispatch(setToast({
-                message: validation.errors.join('\n'),
-                type: 'error'
-            }));
+        if (!validationResult.ok) {
+            dispatch(
+                setToast({
+                    message: validationResult.errors.join('\n'),
+                    type: 'error'
+                })
+            );
 
             return;
         }
 
         try {
-            const json = JSON.stringify(validation.data, null, 2);
+            const jsonText = JSON.stringify(
+                validationResult.data,
+                null,
+                2
+            );
 
-            const blob = new Blob([json], {
+            const fileBlob = new Blob([jsonText], {
                 type: 'application/json'
             });
 
-            const url = URL.createObjectURL(blob);
+            const downloadUrl = URL.createObjectURL(fileBlob);
+            const downloadLink = document.createElement('a');
 
-            const link = document.createElement('a');
+            downloadLink.href = downloadUrl;
+            downloadLink.download = `${presentation.name}.json`;
 
-            link.href = url;
-            link.download = `${presentation.name}.json`;
+            document.body.appendChild(downloadLink);
 
-            document.body.appendChild(link);
+            downloadLink.click();
+            downloadLink.remove();
 
-            link.click();
-            link.remove();
-
-            URL.revokeObjectURL(url);
-
-            dispatch(setToast({
-                message: 'Presentation exported',
-                type: 'success'
-            }));
+            URL.revokeObjectURL(downloadUrl);
         } catch {
-            dispatch(setToast({
-                message: 'Failed to export presentation',
-                type: 'error'
-            }));
+            dispatch(
+                setToast({
+                    message: 'Failed to export presentation',
+                    type: 'error'
+                })
+            );
         }
-    };
+    }
 
     return {
         exportToJson
     };
 }
-
-export { useExportJson };

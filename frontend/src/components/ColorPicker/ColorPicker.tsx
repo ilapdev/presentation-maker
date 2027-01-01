@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import styles from './ColorPicker.module.css';
+
 import Button from '../Button/Button';
 import TextInput from '../TextInput/TextInput';
-import GradientEditor from './GradientEditor';
+import GradientEditor from './GradientEditor/GradientEditor';
+
 import useDismiss from './hooks/useDismiss';
 import useHexColor from './hooks/useHexColor';
 
@@ -14,6 +15,13 @@ import {
     updateGradientStop
 } from '../../functions/gradient';
 
+import {
+    HEX_COLOR_PATTERN,
+    STANDARD_COLORS
+} from '../../domain/colors';
+
+import styles from './ColorPicker.module.css';
+
 type ColorPickerProps = {
     isOpen: boolean;
     value: ColorFill;
@@ -22,24 +30,6 @@ type ColorPickerProps = {
     onClose: () => void;
     triggerRef?: RefObject<HTMLElement | null>;
 };
-
-const COLORS = [
-    '#000000',
-    '#434343',
-    '#808080',
-    '#B7B7B7',
-    '#FFFFFF',
-    '#F44336',
-    '#FF9800',
-    '#FFC107',
-    '#4CAF50',
-    '#00BCD4',
-    '#2196F3',
-    '#3F51B5',
-    '#673AB7',
-    '#E91E63',
-    '#795548'
-];
 
 function ColorPicker({
     isOpen,
@@ -51,10 +41,10 @@ function ColorPicker({
 }: ColorPickerProps) {
     const pickerRef = useRef<HTMLDivElement>(null);
 
-    const [selectedId, setSelectedId] = useState('');
+    const [selectedStopId, setSelectedStopId] = useState('');
 
     const activeStop = value.type === 'gradient'
-        ? value.stops.find(stop => stop.id === selectedId)
+        ? value.stops.find(stop => stop.id === selectedStopId)
             ?? value.stops[0]
         : undefined;
 
@@ -71,8 +61,8 @@ function ColorPicker({
         onDismiss: onClose
     });
 
-    function changeFillType(type: 'Solid' | 'Gradient') {
-        if (type === 'Solid') {
+    function changeFillType(fillType: 'solid' | 'gradient') {
+        if (fillType === 'solid') {
             onChange({
                 type: 'solid',
                 color: currentColor
@@ -81,11 +71,13 @@ function ColorPicker({
             return;
         }
 
-        if (value.type === 'gradient') return;
+        if (value.type === 'gradient') {
+            return;
+        }
 
         const gradient = createGradient(currentColor);
 
-        setSelectedId(gradient.stops[0]?.id ?? '');
+        setSelectedStopId(gradient.stops[0]?.id ?? '');
 
         onChange(gradient);
     }
@@ -100,7 +92,9 @@ function ColorPicker({
             return;
         }
 
-        if (!activeStop) return;
+        if (!activeStop) {
+            return;
+        }
 
         onChange(
             updateGradientStop(value, activeStop.id, {
@@ -109,26 +103,21 @@ function ColorPicker({
         );
     }
 
-    function handleHexChange(nextValue: string) {
-        setHex(nextValue);
+    function handleHexChange(nextColor: string) {
+        setHex(nextColor);
 
-        if (/^#[0-9A-Fa-f]{6}$/.test(nextValue)) {
-            changeColor(nextValue);
-
-            return;
-        }
-
-        if (/^#[0-9A-Fa-f]{3}$/.test(nextValue)) {
-            changeColor(nextValue);
+        if (HEX_COLOR_PATTERN.test(nextColor)) {
+            changeColor(nextColor);
         }
     }
 
-    if (!isOpen) return null;
+    if (!isOpen) {
+        return null;
+    }
 
     return (
         <div className={styles.container} ref={pickerRef}>
             <div className={styles.window}>
-
                 <div className={styles.header}>
                     <span>{title}</span>
 
@@ -140,30 +129,23 @@ function ColorPicker({
                 </div>
 
                 <div className={styles.colorContent}>
-
                     <div className={styles.switcher}>
-                        {(['Solid', 'Gradient'] as const).map(type => {
-                            const isActive =
-                                value.type === type.toLowerCase();
-
-                            return (
-                                <Button
-                                    key={type}
-                                    type="button"
-                                    aria-pressed={isActive}
-                                    onClick={() => changeFillType(type)}
-                                >
-                                    {type}
-                                </Button>
-                            );
-                        })}
+                        {(['solid', 'gradient'] as const).map(fillType => (
+                            <Button
+                                key={fillType}
+                                aria-pressed={value.type === fillType}
+                                onClick={() => changeFillType(fillType)}
+                            >
+                                {fillType === 'solid' ? 'Solid' : 'Gradient'}
+                            </Button>
+                        ))}
                     </div>
 
                     {value.type === 'gradient' && (
                         <GradientEditor
                             value={value}
                             selectedId={activeStop?.id ?? ''}
-                            onSelect={setSelectedId}
+                            onSelect={setSelectedStopId}
                             onChange={onChange}
                         />
                     )}
@@ -171,9 +153,7 @@ function ColorPicker({
                     <div className={styles.colorValue}>
                         <span
                             className={styles.colorPreview}
-                            style={{
-                                backgroundColor: currentColor
-                            }}
+                            style={{ backgroundColor: currentColor }}
                         />
 
                         <TextInput
@@ -188,24 +168,20 @@ function ColorPicker({
                     </span>
 
                     <div className={styles.colorPalette}>
-                        {COLORS.map(color => (
+                        {STANDARD_COLORS.map(color => (
                             <Button
                                 key={color}
-                                type="button"
                                 className={`${styles.colorItem} ${
                                     currentColor.toUpperCase() === color
                                         ? styles.selectedColor
                                         : ''
                                 }`}
-                                style={{
-                                    backgroundColor: color
-                                }}
+                                style={{ backgroundColor: color }}
                                 onClick={() => changeColor(color)}
                                 aria-label={color}
                             />
                         ))}
                     </div>
-
                 </div>
             </div>
         </div>

@@ -8,12 +8,17 @@
 
 .draft {
     position: absolute;
-    z-index: 1200;
-    visibility: hidden;
     top: 0;
     left: 0;
+    z-index: 1200;
     width: 300px;
+    visibility: hidden;
     pointer-events: none;
+}
+
+.frame {
+    position: absolute;
+    inset: 0;
 }
 
 .frame [data-selection-frame] {
@@ -23,27 +28,27 @@
 
 .draft .input {
     display: block;
-    pointer-events: none;
-    box-sizing: border-box;
     width: 100%;
     height: 56px;
     margin: 0;
     padding: 8px;
+    overflow: hidden;
+    box-sizing: border-box;
     border: none;
     outline: none;
     background: transparent;
-    color: #000;
-    font: 400 32px/120% Inter, sans-serif;
+    color: #000000;
+    font: 400 32px / 120% Inter, sans-serif;
     text-align: left;
-    resize: none;
-    overflow: hidden;
     overflow-wrap: break-word;
+    resize: none;
+    pointer-events: none;
 }
 
 .input::placeholder {
     opacity: 1;
     color: #737984;
-    text-shadow: 0 0 3px white;
+    text-shadow: 0 0 3px #ffffff;
 }
 
 .frame,

@@ -1,58 +1,106 @@
-import { useCallback, useState } from 'react';
-import styles from './Toast.module.css';
+import { useState } from 'react';
+
 import Button from '../Button/Button';
 import { useTimeout } from './hooks/useTimeout';
 
+import closeIcon from '../../assets/images/Close.svg';
+import styles from './Toast.module.css';
+
 export type ToastType = 'success' | 'error' | 'info';
 
-const DURATIONS: Record<ToastType, number> = {
-    success: 2000,
-    info: 2000,
-    error: 4000
+const toastDurations: Record<ToastType, number | null> = {
+    success: 3000,
+    info: 5000,
+    error: null
 };
 
-const ROLES: Record<ToastType, 'alert' | 'status'> = {
-    error: 'alert',
+const toastRoles: Record<ToastType, 'alert' | 'status'> = {
     success: 'status',
-    info: 'status'
+    info: 'status',
+    error: 'alert'
 };
 
-interface ToastProps {
+const toastSymbols: Record<ToastType, string> = {
+    success: '✓',
+    info: 'i',
+    error: '!'
+};
+
+type ToastProps = {
     id: number;
     message: string;
-    type: 'success' | 'error' | 'info';
+    type: ToastType;
     onClose: (id: number) => void;
-}
+};
 
-function Toast({ id, message, type, onClose }: ToastProps) {
-    const [paused, setPaused] = useState(false);
+function Toast({
+    id,
+    message,
+    type,
+    onClose
+}: ToastProps) {
+    const [isHovered, setIsHovered] = useState(false);
+    const [isFocused, setIsFocused] = useState(false);
 
-    const duration = DURATIONS[type];
+    const isPaused = isHovered || isFocused;
+
+    function handleClose() {
+        onClose(id);
+    }
 
     useTimeout(
-        useCallback(() => onClose(id), [onClose, id]),
-        paused ? null : duration
+        handleClose,
+        toastDurations[type],
+        isPaused
     );
 
     return (
         <div
-            className={`${styles.toast} ${styles[type as keyof typeof styles]}`}
-            style={{ animationDuration: `${duration}ms`, animationPlayState: paused ? 'paused' : 'running' }}
-            role={ROLES[type]}
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
+            className={`${styles.toast} ${styles[type] ?? ''}`}
+            role={toastRoles[type]}
+            aria-atomic="true"
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+            onFocus={() => setIsFocused(true)}
+            onBlur={event => {
+                if (
+                    !event.currentTarget.contains(
+                        event.relatedTarget
+                    )
+                ) {
+                    setIsFocused(false);
+                }
+            }}
+            onKeyDown={event => {
+                if (event.key === 'Escape') {
+                    event.stopPropagation();
+                    handleClose();
+                }
+            }}
         >
-            <span className={styles.indicator} />
+            <span
+                className={styles.statusIcon}
+                aria-hidden="true"
+            >
+                {toastSymbols[type]}
+            </span>
 
             <span className={styles.message}>
                 {message}
             </span>
 
             <Button
-                className={styles.close}
-                onClick={() => onClose(id)}
-                aria-label="Close notification"
-            />
+                className={styles.closeButton}
+                title="Закрыть уведомление"
+                aria-label="Закрыть уведомление"
+                onClick={handleClose}
+            >
+                <img
+                    src={closeIcon}
+                    alt=""
+                    draggable={false}
+                />
+            </Button>
         </div>
     );
 }

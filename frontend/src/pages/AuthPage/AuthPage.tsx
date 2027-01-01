@@ -44,7 +44,7 @@ function AuthPage() {
         <div className={styles.container}>
             <div className={styles.authContent}>
                 <h1 className={styles.title}>
-                    {isLogin ? 'Sign in to Maker' : 'Create your account'}
+                    {isLogin ? 'Sign in to Basic Maker' : 'Create your account'}
                 </h1>
 
                 <div className={styles.googleSection}>

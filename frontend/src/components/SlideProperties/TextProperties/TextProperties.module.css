@@ -379,3 +379,19 @@
     background: url('../../../assets/images/Open Link.svg')
         no-repeat center / contain;
 }
+
+.textProperties .textColorField {
+    justify-content: flex-start;
+    border-radius: 5px;
+    color: #171717;
+}
+
+.textProperties .textColorField::before,
+.textProperties .textColorField::after {
+    content: none;
+    display: none;
+}
+
+.textColorPreview {
+    flex-shrink: 0;
+}

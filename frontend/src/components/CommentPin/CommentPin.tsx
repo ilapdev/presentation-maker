@@ -1,7 +1,9 @@
-import styles from './CommentPin.module.css';
 import type { MouseEvent } from 'react';
+
 import Button from '../Button/Button';
 import { formatCommentTime } from '../../functions/formatCommentTime';
+
+import styles from './CommentPin.module.css';
 
 type CommentPinProps = {
     x: number;
@@ -23,38 +25,54 @@ function CommentPin({
     previewText,
     createdAt,
     isActive = false,
-    dragging,
+    dragging: isDragging = false,
     onDragStart,
     isDraft = false,
     onClick
 }: CommentPinProps) {
-    const hasPreview = !dragging && !isActive && !isDraft && !!previewText;
-    const time = formatCommentTime(createdAt);
+    const hasPreview =
+        !isDragging &&
+        !isActive &&
+        !isDraft &&
+        Boolean(previewText);
+
+    const commentTime = formatCommentTime(createdAt);
+    const authorName = authorEmail.split('@')[0];
+    const authorInitial = authorEmail.charAt(0).toUpperCase();
+
+    const cursor = isDragging
+        ? 'grabbing'
+        : onDragStart
+            ? 'grab'
+            : 'pointer';
+
+    function handleMouseDown(event: MouseEvent<HTMLButtonElement>) {
+        event.stopPropagation();
+        onDragStart?.(event);
+    }
+
+    function handleClick(event: MouseEvent<HTMLButtonElement>) {
+        event.stopPropagation();
+        onClick();
+    }
 
     return (
         <Button
-            type="button"
-            onMouseDown={event => {
-                event.stopPropagation();
-                onDragStart?.(event);
-            }}
             className={`${styles.pin} ${
                 isDraft ? styles.draft : isActive ? styles.active : ''
             } ${hasPreview ? styles.expandable : ''}`}
             style={{
                 left: `${x * 100}%`,
                 top: `${y * 100}%`,
-                cursor: dragging ? 'grabbing' : onDragStart ? 'grab' : 'pointer',
-                transition: dragging ? 'none' : undefined
+                cursor,
+                transition: isDragging ? 'none' : undefined
             }}
-            onClick={event => {
-                event.stopPropagation();
-                onClick();
-            }}
+            onMouseDown={handleMouseDown}
+            onClick={handleClick}
         >
             {!isDraft && (
                 <span className={styles.avatar}>
-                    {authorEmail.charAt(0).toUpperCase()}
+                    {authorInitial}
                 </span>
             )}
 
@@ -62,11 +80,11 @@ function CommentPin({
                 <span className={styles.preview}>
                     <span className={styles.header}>
                         <span className={styles.author}>
-                            {authorEmail.split('@')[0]}
+                            {authorName}
                         </span>
 
                         <time className={styles.time}>
-                            {time}
+                            {commentTime}
                         </time>
                     </span>
 

@@ -5,45 +5,41 @@ function usePresentationMenu() {
 
     const menuRef = useRef<HTMLDivElement>(null);
 
-    const toggleMenu = () => {
+    function toggleMenu() {
         setIsOpen(previous => !previous);
-    };
+    }
 
-    const closeMenu = () => {
+    function closeMenu() {
         setIsOpen(false);
-    };
+    }
 
     useEffect(() => {
-        if (!isOpen) return;
+        if (!isOpen) {
+            return;
+        }
 
-        const handleMouseDown = (event: MouseEvent) => {
+        function handleOutsideClick(event: MouseEvent) {
             if (
+                event.target instanceof Node &&
                 menuRef.current &&
-                !menuRef.current.contains(event.target as Node)
+                !menuRef.current.contains(event.target)
             ) {
                 setIsOpen(false);
             }
-        };
+        }
 
-        const handleKeyDown = (event: KeyboardEvent) => {
+        function handleKeyDown(event: KeyboardEvent) {
             if (event.key === 'Escape') {
                 setIsOpen(false);
             }
-        };
+        }
 
-        document.addEventListener('mousedown', handleMouseDown);
+        document.addEventListener('mousedown', handleOutsideClick);
         document.addEventListener('keydown', handleKeyDown);
 
         return () => {
-            document.removeEventListener(
-                'mousedown',
-                handleMouseDown
-            );
-
-            document.removeEventListener(
-                'keydown',
-                handleKeyDown
-            );
+            document.removeEventListener('mousedown', handleOutsideClick);
+            document.removeEventListener('keydown', handleKeyDown);
         };
     }, [isOpen]);
 

@@ -1,31 +1,36 @@
+.container {
+    position: relative;
+    width: 100%;
+}
+
 .selectFont {
     appearance: none;
     -webkit-appearance: none;
     width: 100%;
     min-width: 0;
     height: 25px;
-    box-sizing: border-box;
     padding: 0 32px 0 10px;
-    font: 400 13px / 16px "EuclidCircularA-Light", sans-serif;
-    color: #333;
-    background-color: transparent;
-    border: 1px solid #E5E5E5;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    border: 1px solid #e5e5e5;
     border-radius: 5px;
     outline: none;
-    cursor: pointer;
-    background-image: url(../../assets/images/Dropdown.svg);
+    background-color: transparent;
+    background-image: url('../../assets/images/Dropdown.svg');
     background-repeat: no-repeat;
     background-position: right 3px center;
-    scrollbar-width: none;
-    overflow-y: auto;  
-    overflow-x: hidden; 
+    color: #333333;
+    font: 400 13px / 16px 'EuclidCircularA-Light', sans-serif;
+    cursor: pointer;
 }
 
 .selectFont span {
     display: block;
     min-width: 0;
-    white-space: nowrap;
     overflow: hidden;
+    white-space: nowrap;
     text-overflow: ellipsis;
 }
 
@@ -36,16 +41,6 @@
 .selectFont:disabled {
     opacity: 0.4;
     cursor: not-allowed;
-}
-
-.container {
-    position: relative;
-    width: 100%;
-}
-
-.arrow {
-    font-size: 18px;
-    color: #777;
 }
 
 .fontWindow {
@@ -59,42 +54,49 @@
     max-height: min(469px, calc(100dvh - min(300px, 30dvh) - 12px));
     overflow: hidden;
     box-sizing: border-box;
-    background: #ffffff;
     border: 1px solid #e5e5e5;
     border-radius: 10px;
-    box-shadow: 0 4px 20px rgb(0 0 0 / 12%);
+    background: #ffffff;
     color: #252525;
+    box-shadow: 0 4px 20px rgb(0 0 0 / 12%);
     font-family: 'EuclidCircularA-Light', sans-serif;
 }
 
 .fontHeader {
-    height: 40px;
-    min-height: 40px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    height: 40px;
+    min-height: 40px;
     padding: 0 8px;
     box-sizing: border-box;
+    border-bottom: 1px solid #eeeeee;
+    color: #252525;
     font-size: 12px;
     font-weight: 600;
-    color: #252525;
-    border-bottom: 1px solid #eeeeee;
 }
 
-.propertyField button {
-    min-width: 0;
-    box-sizing: border-box;
-}
-
-.closeButton {
+.fontHeader .closeButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
     border: none;
-    background: none;
-    font-size: 24px;
+    border-radius: 5px;
+    background: transparent;
     cursor: pointer;
-    color: #777777;
+}
+
+.closeButton:hover {
+    background: #f3f3f3;
 }
 
 .closeButton::after {
+    width: 20px;
+    height: 20px;
     background-image: url('../../assets/images/Close.svg');
 }
 
@@ -106,21 +108,20 @@
 .searchContainer input {
     width: 100%;
     height: 28px;
-    box-sizing: border-box;
     padding: 0 8px 0 28px;
+    box-sizing: border-box;
     border: 1px solid transparent;
     border-radius: 6px;
     outline: none;
     background-color: #f0f0f0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='21' y1='21' x2='16.5' y2='16.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 9px center;
     color: #333333;
     font-size: 12px;
     transition:
         background-color 0.15s ease,
         border-color 0.15s ease;
-
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='21' y1='21' x2='16.5' y2='16.5'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: 9px center;
 }
 
 .searchContainer input::placeholder {
@@ -142,21 +143,21 @@
 }
 
 .fontList {
-    flex: 1;
-    min-height: 0;
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 2px;
-    overflow-y: auto;
+    min-height: 0;
     padding: 0 8px 8px;
+    overflow-y: auto;
 }
 
 .fontItem {
-    width: 100%;
-    min-height: 35px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    width: 100%;
+    min-height: 35px;
     padding: 6px 8px;
     border: none;
     border-radius: 6px;
@@ -180,26 +181,16 @@
 }
 
 .fontName {
+    color: #777777;
     font-family: Arial, sans-serif;
     font-size: 14px;
-    color: #777777;
-}
-
-.fontPreview {
-    font-size: 18px;
-    color: #222222;
 }
 
 .empty {
     padding: 20px 5px;
-    text-align: center;
-    font-size: 12px;
     color: #888888;
-}
-
-.check {
-    font-size: 14px;
-    color: #777777;
+    font-size: 12px;
+    text-align: center;
 }
 
 @media (max-width: 640px) {

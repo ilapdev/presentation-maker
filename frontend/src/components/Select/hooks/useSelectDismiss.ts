@@ -1,28 +1,39 @@
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
 
-type UseSelectDismissOptions = {
+type UseDismissOptions = {
     isActive: boolean;
     containerRef: RefObject<HTMLElement | null>;
+    triggerRef?: RefObject<HTMLElement | null>;
     onDismiss: () => void;
 };
 
-function useSelectDismiss({
+function useDismiss({
     isActive,
     containerRef,
+    triggerRef,
     onDismiss
-}: UseSelectDismissOptions): void {
+}: UseDismissOptions): void {
     useEffect(() => {
-        if (!isActive) return;
+        if (!isActive) {
+            return;
+        }
 
         function handleClickOutside(event: MouseEvent) {
-            if (
-                event.target instanceof Node &&
-                containerRef.current &&
-                !containerRef.current.contains(event.target)
-            ) {
-                onDismiss();
+            const target = event.target;
+
+            if (!(target instanceof Node) || !containerRef.current) {
+                return;
             }
+
+            const isInsideContainer = containerRef.current.contains(target);
+            const isInsideTrigger = triggerRef?.current?.contains(target);
+
+            if (isInsideContainer || isInsideTrigger) {
+                return;
+            }
+
+            onDismiss();
         }
 
         function handleKeyDown(event: KeyboardEvent) {
@@ -38,7 +49,7 @@ function useSelectDismiss({
             document.removeEventListener('mousedown', handleClickOutside);
             document.removeEventListener('keydown', handleKeyDown);
         };
-    }, [isActive, containerRef, onDismiss]);
+    }, [isActive, containerRef, triggerRef, onDismiss]);
 }
 
-export default useSelectDismiss;
+export default useDismiss;

@@ -1,8 +1,7 @@
 import fp from 'fastify-plugin';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import jwt from 'jsonwebtoken';
 import createError from '@fastify/error';
-import { SECRET } from '../config/config.js';
+import { readAuthToken } from '../services/authTokens.js';
 
 
 const UnauthorizedError = createError('UNAUTHORIZED', '%s', 401);
@@ -17,28 +16,13 @@ async function authenticateUser(
     }
 
     const token = authorizationHeader.slice(7);
+    const user = readAuthToken(token);
 
-    try {
-        const tokenData = jwt.verify(token, SECRET, {
-            algorithms: ['HS256']
-        });
-
-        if (
-            typeof tokenData !== 'object' ||
-            tokenData === null ||
-            typeof tokenData.id !== 'string' ||
-            typeof tokenData.email !== 'string'
-        ) {
-            throw UnauthorizedError('Invalid token payload');
-        }
-
-        request.user = {
-            id: tokenData.id,
-            email: tokenData.email
-        };
-    } catch {
+    if (!user) {
         throw UnauthorizedError('Invalid token');
     }
+
+    request.user = user;
 }
 
 async function registerAuthentication(

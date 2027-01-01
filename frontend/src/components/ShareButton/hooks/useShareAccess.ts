@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState, useEffect } from 'react';
-import { accessRequest, type Access, type Role } from '../../../services/access';
+import { useRef, useState } from 'react';
+import { accessRequest } from '../../../services/access';
+import type { Access, Role } from '../../../services/access';
 import { logout } from '../../../services/auth';
 
 export type AccessChange = {
@@ -9,47 +10,62 @@ export type AccessChange = {
 
 type CopyState = 'idle' | 'done' | 'manual';
 
-function handleAuthFailure(): void {
+function redirectToLogin(): void {
     logout();
     window.location.href = '/login';
 }
 
-function useShareAccess(id: string) {
+function useShareAccess(presentationId: string) {
     const [isOpen, setIsOpen] = useState(false);
     const [access, setAccess] = useState<Access>();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [copy, setCopy] = useState<CopyState>('idle');
 
-    const pendingRef = useRef(false);
+    const isRequestPending = useRef(false);
 
-    const link = `${location.origin}/editor/${encodeURIComponent(id)}`;
+    const link = `${window.location.origin}/editor/${encodeURIComponent(presentationId)}`;
 
     async function requestAccess(change?: AccessChange): Promise<boolean> {
-        if (pendingRef.current) return false;
+        if (isRequestPending.current) {
+            return false;
+        }
 
-        pendingRef.current = true;
+        isRequestPending.current = true;
 
         setBusy(true);
         setError('');
         setCopy('idle');
 
         try {
-            setAccess(await accessRequest(id, change));
+            const accessData = await accessRequest(
+                presentationId,
+                change
+            );
+
+            setAccess(accessData);
 
             return true;
-        } catch (reason) {
-            if (reason instanceof Error && 'status' in reason && reason.status === 401) {
-                handleAuthFailure();
+        } catch (requestError) {
+            if (
+                requestError instanceof Error &&
+                'status' in requestError &&
+                requestError.status === 401
+            ) {
+                redirectToLogin();
 
                 return false;
             }
 
-            setError(reason instanceof Error ? reason.message : 'Request failed');
+            const message = requestError instanceof Error
+                ? requestError.message
+                : 'Request failed';
+
+            setError(message);
 
             return false;
         } finally {
-            pendingRef.current = false;
+            isRequestPending.current = false;
             setBusy(false);
         }
     }
@@ -62,25 +78,9 @@ function useShareAccess(id: string) {
         void requestAccess();
     }
 
-    const close = useCallback(() => {
+    function close() {
         setIsOpen(false);
-    }, []);
-
-    useEffect(() => {
-        if (!isOpen) return;
-
-        function handleKeyDown(event: KeyboardEvent) {
-            if (event.key === 'Escape') {
-                setIsOpen(false);
-            }
-        }
-
-        document.addEventListener('keydown', handleKeyDown);
-
-        return () => {
-            document.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [isOpen]);
+    }
 
     async function copyLink() {
         try {

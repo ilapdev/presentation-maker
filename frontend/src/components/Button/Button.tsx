@@ -1,10 +1,10 @@
 import type { ButtonHTMLAttributes } from 'react';
 import styles from './Button.module.css';
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     text?: string;
     item?: string;
-};
+}
 
 function Button({
     text,
@@ -12,13 +12,13 @@ function Button({
     className,
     children,
     type = 'button',
-    ...props
+    ...buttonProps
 }: ButtonProps) {
     return (
         <button
-            {...props}
+            {...buttonProps}
             type={type}
-            className={`${styles.buttonClass} ${className ?? ''} ${item ?? ''}`}
+            className={`${styles.button} ${className ?? ''} ${item ?? ''}`}
         >
             {children ?? text}
         </button>

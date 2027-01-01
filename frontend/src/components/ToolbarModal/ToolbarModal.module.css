@@ -1,83 +1,83 @@
-.modalTools {
-    position: fixed;
-    z-index: 10;
+.toolbar {
+    position: absolute;
     bottom: 10px;
+    left: 50%;
+    z-index: 10;
     display: flex;
     align-items: center;
-    justify-content: flex-start;
     gap: 4px;
-    width: 428px;
+    width: max-content;
+    max-width: calc(100% - 16px);
     height: 48px;
-    padding: 0 8px;
-    border-radius: 8px;
-    outline: none;
-    background-color: #ffffff;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    padding: 5px 7px;
     box-sizing: border-box;
+    border: 1px solid #e8e8e8;
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
+    transform: translateX(-50%);
 }
 
 .tool {
     position: relative;
-    z-index: 1;
     display: flex;
+    flex: 0 0 40px;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
     width: 40px;
     height: 36px;
 }
 
-.tool button {
+.tool .toolButton {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 100%;
-    height: 100%;
     min-width: 0;
-    padding: 0;
+    height: 100%;
     margin: 0;
+    padding: 0;
     border: none;
+    border-radius: 6px;
     background: transparent;
+    box-shadow: none;
     cursor: pointer;
+    transition: background-color 120ms ease;
 }
 
-.tool button:hover {
-    background: transparent;
+.tool .toolButton:hover {
+    background: #f5f5f5;
 }
 
-.indicator {
-    position: absolute;
-    top: 6px;
-    left: 8px;
-    width: 40px;
-    height: 36px;
-    border-radius: 7px;
-    background-color: #eeeeee;
-    pointer-events: none;
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+.tool .toolButton.activeTool {
+    background: #eeeeee;
+}
+
+.tool .toolButton:focus-visible {
+    outline: 2px solid #0d99ff;
+    outline-offset: -2px;
+}
+
+.tool .toolButton:focus:not(:focus-visible) {
+    outline: none;
 }
 
 .tooltip {
     position: absolute;
     bottom: calc(100% + 10px);
+    left: 50%;
     z-index: 20;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 7px 10px;
-    border-radius: 8px;
-    background-color: #252525;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: #252525;
     color: #ffffff;
-    font-size: 12px;
+    font: 400 12px / 16px 'EuclidCircularA-Light', sans-serif;
     white-space: nowrap;
+    visibility: hidden;
     opacity: 0;
-    transform: translate(-50%, 5px);
     pointer-events: none;
-    transition:
-        left 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.2s ease,
-        opacity 0.2s ease;
+    transform: translateX(-50%);
+    transition: opacity 120ms ease;
 }
 
 .tooltip::after {
@@ -85,113 +85,54 @@
     position: absolute;
     top: 100%;
     left: 50%;
-    transform: translateX(-50%);
-    border: 5px solid transparent;
+    border: 4px solid transparent;
     border-top-color: #252525;
+    transform: translateX(-50%);
 }
 
-.tooltipVisible {
+.tool:hover .tooltip,
+.tool:focus-within .tooltip {
+    visibility: visible;
     opacity: 1;
-    transform: translate(-50%, 0);
 }
 
-.shortcut {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 4px;
-    border-radius: 4px;
-    background-color: #454545;
-    color: #ffffff;
-    font-size: 11px;
-    box-sizing: border-box;
-}
-
-.Move::after {
+.moveIcon::after {
     background-image: url('../../assets/images/Move.svg');
 }
 
-.Text::after {
-    background-image: url('../../assets/images/Text.svg');
-}
-
-.Save::after {
-    background-image: url('../../assets/images/Save.svg');
-}
-
-.Comment::after {
+.commentIcon::after {
     background-image: url('../../assets/images/Comment.svg');
 }
 
-.Logout::after {
-    background-image: url('../../assets/images/Close.svg');
+.textIcon::after {
+    background-image: url('../../assets/images/Text.svg');
 }
 
-.Image::after {
+.imageIcon::after {
     background-image: url('../../assets/images/Image.svg');
 }
 
-.backOne::after {
-    background-image: url('../../assets/images/BackOne.svg');
-}
-
-.backTwo::after {
-    background-image: url('../../assets/images/BackTwo.svg');
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .indicator,
-    .tooltip {
-        transition: none;
-    }
-}
-
-.modalTools {
-    position: absolute;
-    bottom: 10px;
-    left: 50%;
-    width: max-content;
-    max-width: calc(100% - 16px);
-    transform: translateX(-50%);
-}
-
 @media (max-width: 640px) {
-    .modalTools {
+    .toolbar {
         gap: 2px;
-        padding: 0 6px;
+        padding-inline: 5px;
     }
 
     .tool {
+        flex-basis: 36px;
         width: 36px;
     }
+}
 
-    .indicator {
-        display: none;
-    }
-
+@media (hover: none) {
     .tooltip {
         display: none;
     }
 }
 
-.tool button:hover,
-.tool button:active {
-    background: transparent;
-    box-shadow: none;
-}
-
-.tool button:focus:not(:focus-visible) {
-    outline: none;
-}
-
-.tool button:focus-visible {
-    outline: 2px solid #0d99ff;
-    outline-offset: -2px;
-}
-
-.tool:hover {
-    background: transparent;
-    box-shadow: none;
+@media (prefers-reduced-motion: reduce) {
+    .tool .toolButton,
+    .tooltip {
+        transition: none;
+    }
 }

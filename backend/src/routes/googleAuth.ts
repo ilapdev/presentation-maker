@@ -1,10 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { randomBytes, randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
 import { db, prepare } from '../db.js';
-import { SECRET } from '../config/config.js';
+import { createAuthToken } from '../services/authTokens.js';
 
 import {
     SALT_ROUNDS,
@@ -15,6 +14,7 @@ import {
 interface GoogleUser {
     id: string;
     email: string;
+    token_version?: number;
 }
 
 interface GoogleUserData {
@@ -116,7 +116,7 @@ export function registerGoogleAuth(app: FastifyInstance): void {
         const googleUserId = googleUserData.sub;
 
         let user = prepare(`
-            SELECT users.id, users.email
+            SELECT users.id, users.email, users.token_version
             FROM google_accounts
             JOIN users ON users.id = google_accounts.user_id
             WHERE google_accounts.google_id = ?
@@ -176,20 +176,19 @@ export function registerGoogleAuth(app: FastifyInstance): void {
             };
         }
 
-        const token = jwt.sign(
-            {
-                id: user.id,
-                email: user.email
-            },
-            SECRET,
-            { expiresIn: TOKEN_LIFETIME }
+        const token = createAuthToken(
+            user,
+            user.token_version ?? 0
         );
 
         reply.header('Cache-Control', 'no-store');
 
         return reply.status(200).send({
             token,
-            user
+            user: {
+                id: user.id,
+                email: user.email
+            }
         });
     });
 }

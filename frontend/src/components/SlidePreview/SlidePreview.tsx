@@ -21,6 +21,7 @@ type SlidePreviewProps = {
     onResizeMouseDown?: (event: React.MouseEvent<HTMLDivElement>) => void;
     onTextChange?: (objectId: string, content: string) => void;
     readOnly?: boolean;
+    onReplaceImage?: (objectId: string) => void;
 };
 
 const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
@@ -33,6 +34,7 @@ const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
     onTextChange,
     readOnly = false,
     onResizeMouseDown,
+    onReplaceImage
 }, ref) => {
     const previewRef = useRef<HTMLDivElement>(null);
     const [scale, setScale] = useState(0);
@@ -75,6 +77,14 @@ const SlidePreview = forwardRef<HTMLDivElement, SlidePreviewProps>(({
                     onObjectClick?.(object.id, event.shiftKey);
                 }}
                 readOnly={readOnly}
+                showHoverFrame={
+                    size === 'large' &&
+                    !readOnly &&
+                    !ids.includes(object.id)
+                }
+                onReplaceImage={
+                    readOnly ? undefined : onReplaceImage
+                }
             />
         ));
     }

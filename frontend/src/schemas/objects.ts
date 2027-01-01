@@ -41,7 +41,8 @@ export const TextObjectSchema = BaseObjectSchema.extend({
 
 export const ImageObjectSchema = BaseObjectSchema.extend({
     type: z.literal('image'),
-    imageUrl: z.string()
+    imageUrl: z.string(),
+    isPlaceholder: z.boolean().optional()
 });
 
 export const SlideObjectSchema = z.discriminatedUnion('type', [

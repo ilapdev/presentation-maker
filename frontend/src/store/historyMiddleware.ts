@@ -25,7 +25,8 @@ import {
     setSlideBackgroundColor,
     setSlideBackgroundImage,
     setSlideBackgroundGradient,
-    clearSlideBackground
+    clearSlideBackground,
+    replaceImageObject,
 } from './slices/presentationSlice.js';
 
 const historyActions = new Set<string>([
@@ -49,7 +50,8 @@ const historyActions = new Set<string>([
     setSlideBackgroundColor.type,
     setSlideBackgroundImage.type,
     setSlideBackgroundGradient.type,
-    clearSlideBackground.type
+    clearSlideBackground.type,
+    replaceImageObject.type,
 ]);
 
 export const historyMiddleware: Middleware = store => next => action => {

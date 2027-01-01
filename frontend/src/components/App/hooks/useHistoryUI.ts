@@ -1,8 +1,6 @@
+import { useCallback } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks.js';
-import {
-    undo,
-    redo
-} from '../../../store/slices/historyActions.js';
+import { undo, redo } from '../../../store/slices/historyActions.js';
 
 type HistoryUI = {
     canUndo: boolean;
@@ -13,22 +11,18 @@ type HistoryUI = {
 
 export function useHistoryUI(): HistoryUI {
     const dispatch = useAppDispatch();
-    const canUndo = useAppSelector(
-        state => state.history.canUndo
-    );
 
-    const canRedo = useAppSelector(
-        state => state.history.canRedo
-    );
+    const canUndo = useAppSelector(state => state.history.canUndo);
+    const canRedo = useAppSelector(state => state.history.canRedo);
 
-    const onUndo = () => {
+    const onUndo = useCallback(() => {
         dispatch(undo());
-    };
+    }, [dispatch]);
 
-    const onRedo = () => {
+    const onRedo = useCallback(() => {
         dispatch(redo());
-    };
-    
+    }, [dispatch]);
+
     return {
         canUndo,
         canRedo,

@@ -10,6 +10,8 @@ type SlideObjectProps = {
     onChange?: (value: string) => void;
     onMouseDown?: (event: React.MouseEvent<HTMLElement>) => void;
     readOnly?: boolean;
+    showHoverFrame?: boolean;
+    onReplaceImage?: (objectId: string) => void;
 };
 
 function SlideObjectView({
@@ -17,7 +19,9 @@ function SlideObjectView({
     onClick,
     onChange,
     onMouseDown,
-    readOnly = false
+    readOnly = false,
+    showHoverFrame,
+    onReplaceImage
 }: SlideObjectProps) {
     const [isEditing, setIsEditing] = useState(false);
 
@@ -31,9 +35,25 @@ function SlideObjectView({
     }
 
     useEffect(() => {
-        if (isEditing) {
-            inputRef.current?.focus();
-        }
+        if (!isEditing) return;
+
+        const textElement = inputRef.current;
+
+        if (!textElement) return;
+
+        textElement.focus({ preventScroll: true });
+
+        const selection = window.getSelection();
+
+        if (!selection) return;
+
+        const range = document.createRange();
+
+        range.selectNodeContents(textElement);
+        range.collapse(false);
+
+        selection.removeAllRanges();
+        selection.addRange(range);
     }, [isEditing]);
 
     const saveText = () => {
@@ -77,7 +97,6 @@ function SlideObjectView({
             overflowWrap: 'anywhere',
             border: 'none',
             background: 'transparent',
-            outline: 'none',
             ...getTextFillStyle(object)
         };
 
@@ -90,6 +109,11 @@ function SlideObjectView({
                     ...textStyle,
                     cursor: isEditing ? 'text' : 'default'
                 }}
+                className={
+                    showHoverFrame && !isEditing
+                        ? styles.hoverFrame
+                        : undefined
+                }
                 contentEditable={isEditing && !readOnly}
                 suppressContentEditableWarning
                 onClick={(event) => {
@@ -136,18 +160,44 @@ function SlideObjectView({
             left: `${object.x}px`,
             top: `${object.y}px`,
             width: `${object.width}px`,
-            height: `${object.height}px`
+            height: `${object.height}px`,
+            opacity: object.opacity ?? 1
         };
+
+        const hoverClass = showHoverFrame
+            ? styles.hoverFrame
+            : '';
+
+        if (object.isPlaceholder) {
+            return (
+                <div
+                    data-object-id={object.id}
+                    className={`${styles.imagePlaceholder} ${hoverClass}`}
+                    style={imageStyle}
+                    onClick={event => {
+                        event.stopPropagation();
+                        onClick?.(event);
+                    }}
+                    onDoubleClick={event => {
+                        if (readOnly) return;
+
+                        event.stopPropagation();
+                        onReplaceImage?.(object.id);
+                    }}
+                    onMouseDown={onMouseDown}
+                />
+            );
+        }
 
         renderedObject = (
             <img
                 data-object-id={object.id}
-                className={styles.imageObject}
+                className={`${styles.imageObject} ${hoverClass}`}
                 style={imageStyle}
                 src={object.imageUrl}
                 alt=""
                 draggable={false}
-                onClick={(event) => {
+                onClick={event => {
                     event.stopPropagation();
                     onClick?.(event);
                 }}

@@ -1,45 +1,76 @@
-import type { ComponentPropsWithRef } from 'react';
+import type {
+    ChangeEvent,
+    ComponentPropsWithRef
+} from 'react';
+
 import styles from './TextInput.module.css';
 
-type TextInputProps = Omit<ComponentPropsWithRef<'input'>, 'onChange'> & {
+type TextInputProps = Omit<
+    ComponentPropsWithRef<'input'>,
+    'onChange'
+> & {
     onChange?: (value: string) => void;
     customClassName?: string;
     unstyled?: boolean;
 };
 
-export default function TextInput({
+function TextInput({
     className,
     customClassName,
     unstyled = false,
     onChange,
-    ...props
+    ...inputProps
 }: TextInputProps) {
-    const classes = [
-        !unstyled && styles.input,
-        className && (styles[className] ?? className),
-        customClassName
-    ]
-        .filter(Boolean)
-        .join(' ');
+    const inputClassNames: string[] = [];
+
+    if (!unstyled && styles.input) {
+        inputClassNames.push(styles.input);
+    }
+
+    if (className) {
+        const selectedClassName = styles[className] ?? className;
+
+        inputClassNames.push(selectedClassName);
+    }
+
+    if (customClassName) {
+        inputClassNames.push(customClassName);
+    }
+
+    function handleChange(event: ChangeEvent<HTMLInputElement>) {
+        onChange?.(event.currentTarget.value);
+    }
 
     return (
         <input
-            {...props}
-            className={classes || undefined}
-            onChange={onChange && (event => onChange(event.currentTarget.value))}
+            {...inputProps}
+            className={inputClassNames.join(' ') || undefined}
+            onChange={onChange ? handleChange : undefined}
         />
     );
 }
 
-type TextAreaProps = Omit<ComponentPropsWithRef<'textarea'>, 'onChange'> & {
+type TextAreaProps = Omit<
+    ComponentPropsWithRef<'textarea'>,
+    'onChange'
+> & {
     onChange?: (value: string) => void;
 };
 
-export function TextArea({ onChange, ...props }: TextAreaProps) {
+export function TextArea({
+    onChange,
+    ...textAreaProps
+}: TextAreaProps) {
+    function handleChange(event: ChangeEvent<HTMLTextAreaElement>) {
+        onChange?.(event.currentTarget.value);
+    }
+
     return (
         <textarea
-            {...props}
-            onChange={onChange && (event => onChange(event.currentTarget.value))}
+            {...textAreaProps}
+            onChange={onChange ? handleChange : undefined}
         />
     );
 }
+
+export default TextInput;

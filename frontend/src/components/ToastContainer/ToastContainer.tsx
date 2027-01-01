@@ -1,9 +1,10 @@
-import { useCallback } from 'react';
 import Toast from '../Toast/Toast';
+
 import {
     useAppDispatch,
     useAppSelector
 } from '../../store/hooks';
+
 import { clearToast } from '../../store/slices/uiSlice';
 
 function ToastContainer() {
@@ -11,9 +12,9 @@ function ToastContainer() {
 
     const toast = useAppSelector(state => state.ui.toast);
 
-    const handleClose = useCallback(() => {
-        dispatch(clearToast());
-    }, [dispatch]);
+    function handleClose(id: number) {
+        dispatch(clearToast(id));
+    }
 
     if (!toast) return null;
 

@@ -1,7 +1,9 @@
-import styles from './CommentLayer.module.css';
 import CommentPin from '../CommentPin/CommentPin';
 import CommentPopup from '../CommentPopup/CommentPopup';
+
 import { useComments } from './hooks/useComments';
+
+import styles from './CommentLayer.module.css';
 
 type CommentLayerProps = {
     presentationId: string;
@@ -15,20 +17,20 @@ type CommentLayerProps = {
 function CommentLayer({
     presentationId,
     slideId,
-    user
+    user: currentUser
 }: CommentLayerProps) {
     const {
         layerRef,
         activeTool,
         slideComments,
-        movingId,
+        movingId: movingCommentId,
         handleDragStart,
         activeComment,
         replies,
-        position,
-        text,
+        position: draftPosition,
+        text: commentText,
         setText,
-        saving,
+        saving: isSaving,
         handleLayerClick,
         handleAddComment,
         handleAddReply,
@@ -36,46 +38,57 @@ function CommentLayer({
         handleCloseComment,
         handleRemoveComment,
         handleResolveComment
-    } = useComments(presentationId, slideId, user);
+    } = useComments(presentationId, slideId, currentUser);
+
+    const isCommentMode = activeTool === 'comment';
 
     return (
         <div
             ref={layerRef}
-            className={`${styles.layer} ${activeTool === 'comment' ? styles.commentMode : ''}`}
+            className={`${styles.layer} ${
+                isCommentMode ? styles.commentMode : ''
+            }`}
             onClick={handleLayerClick}
         >
-            {slideComments.map(comment => (
-                <CommentPin
-                    key={comment.id}
-                    x={comment.x}
-                    y={comment.y}
-                    authorEmail={comment.authorEmail}
-                    dragging={movingId === comment.id}
-                    onDragStart={user?.id === comment.userId && !saving
-                        ? event => handleDragStart(event, comment)
-                        : undefined}
-                    previewText={comment.text}
-                    createdAt={comment.createdAt}
-                    isActive={activeComment?.id === comment.id}
-                    onClick={() => handleOpenComment(comment.id)}
-                />
-            ))}
+            {slideComments.map(comment => {
+                const canDrag =
+                    currentUser?.id === comment.userId && !isSaving;
 
-            {position && user && (
+                return (
+                    <CommentPin
+                        key={comment.id}
+                        x={comment.x}
+                        y={comment.y}
+                        authorEmail={comment.authorEmail}
+                        dragging={movingCommentId === comment.id}
+                        onDragStart={
+                            canDrag
+                                ? event => handleDragStart(event, comment)
+                                : undefined
+                        }
+                        previewText={comment.text}
+                        createdAt={comment.createdAt}
+                        isActive={activeComment?.id === comment.id}
+                        onClick={() => handleOpenComment(comment.id)}
+                    />
+                );
+            })}
+
+            {draftPosition && currentUser && (
                 <>
                     <CommentPin
-                        x={position.x}
-                        y={position.y}
-                        authorEmail={user.email}
+                        x={draftPosition.x}
+                        y={draftPosition.y}
+                        authorEmail={currentUser.email}
                         isDraft
                         onClick={handleCloseComment}
                     />
 
                     <CommentPopup
-                        x={position.x}
-                        y={position.y}
-                        text={text}
-                        saving={saving}
+                        x={draftPosition.x}
+                        y={draftPosition.y}
+                        text={commentText}
+                        saving={isSaving}
                         onTextChange={setText}
                         onSubmit={handleAddComment}
                         onClose={handleCloseComment}
@@ -85,17 +98,17 @@ function CommentLayer({
                 </>
             )}
 
-            {activeComment && !position && (
+            {activeComment && !draftPosition && (
                 <CommentPopup
                     key={activeComment.id}
                     x={activeComment.x}
                     y={activeComment.y}
-                    text={text}
+                    text={commentText}
                     comment={activeComment}
                     replies={replies}
-                    authorEmail={user?.email}
-                    currentUserId={user?.id}
-                    saving={saving}
+                    authorEmail={currentUser?.email}
+                    currentUserId={currentUser?.id}
+                    saving={isSaving}
                     onTextChange={setText}
                     onSubmit={handleAddReply}
                     onClose={handleCloseComment}

@@ -2,24 +2,29 @@ import { useEffect } from 'react';
 
 export function usePreventBrowserZoom() {
     useEffect(() => {
-        const handleWheel = (event: WheelEvent) => {
+        function handleWheel(event: WheelEvent) {
             if (event.ctrlKey || event.metaKey) {
                 event.preventDefault();
             }
-        };
+        }
 
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (!event.ctrlKey && !event.metaKey) return;
+        function handleKeyDown(event: KeyboardEvent) {
+            const isControlPressed = event.ctrlKey || event.metaKey;
 
-            if (
+            if (!isControlPressed) {
+                return;
+            }
+
+            const isZoomKey =
                 event.key === '+' ||
                 event.key === '-' ||
                 event.key === '=' ||
-                event.key === '0'
-            ) {
+                event.key === '0';
+
+            if (isZoomKey) {
                 event.preventDefault();
             }
-        };
+        }
 
         document.addEventListener('wheel', handleWheel, {
             passive: false

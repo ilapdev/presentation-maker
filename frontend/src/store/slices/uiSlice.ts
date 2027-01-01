@@ -24,7 +24,9 @@ const uiSlice = createSlice({
             state.toast = { ...action.payload, id: state.nextId++ };
         },
 
-        clearToast(state) {
+        clearToast(state, action: PayloadAction<number>) {
+            if (state.toast?.id !== action.payload) return;
+
             state.toast = null;
         }
     }

@@ -1,4 +1,7 @@
-import { useLayoutEffect, useRef } from 'react';
+import type { MouseEvent, PointerEvent } from 'react';
+
+import { useSelectionFrameHeight } from './hooks/useSelectionFrameHeight';
+
 import styles from './SelectionFrame.module.css';
 
 type SelectionFrameProps = {
@@ -7,8 +10,19 @@ type SelectionFrameProps = {
     y: number;
     width: number;
     height: number;
-    onResizeMouseDown?: (event: React.MouseEvent<HTMLDivElement>) => void;
+    onResizeMouseDown?: (event: MouseEvent<HTMLDivElement>) => void;
 };
+
+const RESIZE_HANDLES = [
+    { direction: 'nw', left: 0, top: 0 },
+    { direction: 'n', left: '50%', top: 0 },
+    { direction: 'ne', left: '100%', top: 0 },
+    { direction: 'e', left: '100%', top: '50%' },
+    { direction: 'se', left: '100%', top: '100%' },
+    { direction: 's', left: '50%', top: '100%' },
+    { direction: 'sw', left: 0, top: '100%' },
+    { direction: 'w', left: 0, top: '50%' }
+];
 
 function SelectionFrame({
     selectedIds,
@@ -18,65 +32,21 @@ function SelectionFrame({
     height,
     onResizeMouseDown
 }: SelectionFrameProps) {
-    const frameRef = useRef<HTMLDivElement>(null);
-    const geometryRef = useRef({ x, y, height });
-    const selectedIdsRef = useRef(selectedIds);
+    const frameRef = useSelectionFrameHeight({
+        selectedIds,
+        y,
+        height
+    });
 
-    useLayoutEffect(() => {
-        geometryRef.current = { x, y, height };
-    }, [x, y, height]);
-
-    useLayoutEffect(() => {
-        selectedIdsRef.current = selectedIds;
-    }, [selectedIds]);
-
-    const selectedIdsKey = selectedIds?.join('|') ?? '';
-
-    useLayoutEffect(() => {
-        const frame = frameRef.current;
-        const container = frame?.parentElement;
-        const ids = selectedIdsRef.current;
-
-        if (!frame || !container || !ids?.length) {
-            return;
+    function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+        if (
+            onResizeMouseDown &&
+            event.button === 0 &&
+            event.isPrimary
+        ) {
+            event.currentTarget.setPointerCapture(event.pointerId);
         }
-
-        const texts = Array.from(
-            container.querySelectorAll<HTMLElement>('[data-text-object]')
-        ).filter(node => ids.includes(node.dataset.objectId ?? ''));
-
-        if (texts.length === 0) return;
-
-        function fitFrame() {
-            if (!frame || frame.dataset.resizing) return;
-
-            const { y: frameY, height: frameHeight } = geometryRef.current;
-
-            let bottom = frameY + frameHeight;
-
-            for (const node of texts) {
-                const top = parseFloat(node.style.top);
-
-                if (Number.isNaN(top)) continue;
-
-                bottom = Math.max(bottom, top + node.offsetHeight);
-            }
-
-            frame.style.height = `${bottom - frameY}px`;
-        }
-
-        fitFrame();
-
-        const observer = new ResizeObserver(fitFrame);
-
-        texts.forEach(node => {
-            observer.observe(node);
-        });
-
-        return () => {
-            observer.disconnect();
-        };
-    }, [selectedIdsKey]);
+    }
 
     return (
         <div
@@ -90,25 +60,17 @@ function SelectionFrame({
                 height: `${height}px`
             }}
         >
-            {['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(direction => (
+            {RESIZE_HANDLES.map(handle => (
                 <div
-                    key={direction}
-                    data-direction={direction}
+                    key={handle.direction}
+                    data-direction={handle.direction}
                     className={styles.resizeHandle}
                     style={{
-                        left: direction.includes('w')
-                            ? 0
-                            : direction.includes('e')
-                              ? '100%'
-                              : '50%',
-                        top: direction.includes('n') ? 0 : direction.includes('s') ? '100%' : '50%',
-                        cursor: `${direction}-resize`
+                        left: handle.left,
+                        top: handle.top,
+                        cursor: `${handle.direction}-resize`
                     }}
-                    onPointerDown={event => {
-                        if (onResizeMouseDown && event.button === 0 && event.isPrimary) {
-                            event.currentTarget.setPointerCapture(event.pointerId);
-                        }
-                    }}
+                    onPointerDown={handlePointerDown}
                     onMouseDown={onResizeMouseDown}
                     onClick={event => event.stopPropagation()}
                 />

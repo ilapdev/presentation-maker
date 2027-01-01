@@ -14,10 +14,14 @@
     height: 24px;
     margin: 0;
     padding: 0;
-    border: 0;
+    border: none;
     border-radius: 4px;
     background: transparent;
     cursor: pointer;
+}
+
+.container .trigger:hover {
+    background: #f0f0f0;
 }
 
 .trigger img {
@@ -25,18 +29,6 @@
     width: 25px;
     height: 25px;
     object-fit: contain;
-}
-
-.container .trigger::before,
-.container .trigger::after,
-.menu .menuItem::before,
-.menu .menuItem::after {
-    content: none;
-    display: none;
-}
-
-.container .trigger:hover {
-    background: #f0f0f0;
 }
 
 .menu {
@@ -65,11 +57,11 @@
     margin: 0;
     padding: 7px 10px;
     box-sizing: border-box;
-    border: 0;
+    border: none;
     border-radius: 5px;
     background: transparent;
-    color: #fff;
-    font: 400 12px/18px 'EuclidCircularA-Light', sans-serif;
+    color: #ffffff;
+    font: 400 12px / 18px 'EuclidCircularA-Light', sans-serif;
     text-align: left;
     white-space: nowrap;
     cursor: pointer;
@@ -82,6 +74,14 @@
 .menu .menuItem:disabled {
     opacity: 0.5;
     cursor: default;
+}
+
+.container .trigger::before,
+.container .trigger::after,
+.menu .menuItem::before,
+.menu .menuItem::after {
+    content: none;
+    display: none;
 }
 
 @media (max-width: 640px) {

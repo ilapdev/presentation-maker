@@ -58,11 +58,6 @@ function usePresentations() {
                 createPresentationAsync(presentation)
             ).unwrap();
 
-            dispatch(setToast({
-                message: 'Presentation created',
-                type: 'success'
-            }));
-
             navigate(`/editor/${created.id}`);
         } catch {
             setError('Failed to create presentation');
@@ -87,11 +82,6 @@ function usePresentations() {
             setPresentations(previous =>
                 previous.filter(presentation => presentation.id !== id)
             );
-
-            dispatch(setToast({
-                message: 'Presentation deleted',
-                type: 'success'
-            }));
         } catch {
             setError('Failed to delete presentation');
 

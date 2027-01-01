@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
+
 import type { Presentation } from '../../../types/presentation';
 import { useAppDispatch } from '../../../store/hooks';
 import { setToast } from '../../../store/slices/uiSlice';
@@ -15,7 +16,7 @@ export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 function useAutoSave(presentation: Presentation | null) {
     const dispatch = useAppDispatch();
 
-    const sync = useSyncExternalStore(
+    const syncState = useSyncExternalStore(
         subscribeRealtime,
         getRealtimeStatus,
         getRealtimeStatus
@@ -24,24 +25,28 @@ function useAutoSave(presentation: Presentation | null) {
     const triggerSave = useCallback(() => {
         void flushRealtime()
             .then(() => {
-                dispatch(setToast({
-                    message: 'Presentation saved',
-                    type: 'success'
-                }));
+                dispatch(
+                    setToast({
+                        message: 'Presentation saved',
+                        type: 'success'
+                    })
+                );
             })
             .catch(() => {
-                dispatch(setToast({
-                    message: 'Failed to save presentation',
-                    type: 'error'
-                }));
+                dispatch(
+                    setToast({
+                        message: 'Failed to save presentation',
+                        type: 'error'
+                    })
+                );
             });
     }, [dispatch]);
 
     return {
-        status: sync.status,
-        isDirty: presentation !== null && sync.dirty,
+        status: syncState.status,
+        isDirty: presentation !== null && syncState.dirty,
         triggerSave,
-        sync,
+        sync: syncState,
         resolveConflict: resolveRealtimeConflict
     };
 }

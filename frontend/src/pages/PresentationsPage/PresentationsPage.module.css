@@ -488,6 +488,14 @@
     }
 }
 
+.brand {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 4px 8px;
+    margin-bottom: 14px;
+}
+
 @media (max-width: 640px) {
     .container {
         flex-direction: column;

@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef } from 'react';
+import type { CSSProperties } from 'react';
+
 import Button from '../../Button/Button';
 import styles from './SlideContextMenu.module.css';
 
@@ -22,28 +23,12 @@ function SlideContextMenu({
 }: SlideContextMenuProps) {
     const menuRef = useRef<HTMLDivElement>(null);
 
-    useLayoutEffect(() => {
-        const menu = menuRef.current;
-
-        if (!menu) return;
-
-        const margin = 8;
-        const left = Math.max(
-            margin,
-            Math.min(x, window.innerWidth - menu.offsetWidth - margin)
-        );
-        const top = Math.max(
-            margin,
-            Math.min(y, window.innerHeight - menu.offsetHeight - margin)
-        );
-
-        menu.style.left = `${left}px`;
-        menu.style.top = `${top}px`;
-    }, [x, y]);
-
     useEffect(() => {
-        function handlePointerDown(event: PointerEvent) {
-            if (!menuRef.current?.contains(event.target as Node)) {
+        function handleClickOutside(event: PointerEvent) {
+            if (
+                event.target instanceof Node &&
+                !menuRef.current?.contains(event.target)
+            ) {
                 onClose();
             }
         }
@@ -51,26 +36,30 @@ function SlideContextMenu({
         function handleKeyDown(event: KeyboardEvent) {
             if (event.key === 'Escape') {
                 event.stopPropagation();
+
                 onClose();
             }
         }
 
-        document.addEventListener('pointerdown', handlePointerDown);
+        document.addEventListener('pointerdown', handleClickOutside);
         document.addEventListener('keydown', handleKeyDown, true);
         window.addEventListener('resize', onClose);
 
         return () => {
-            document.removeEventListener('pointerdown', handlePointerDown);
+            document.removeEventListener('pointerdown', handleClickOutside);
             document.removeEventListener('keydown', handleKeyDown, true);
             window.removeEventListener('resize', onClose);
         };
     }, [onClose]);
 
-    return createPortal(
+    return (
         <div
             ref={menuRef}
             className={styles.menu}
-            style={{ left: x, top: y }}
+            style={{
+                '--menu-x': `${x}px`,
+                '--menu-y': `${y}px`
+            } as CSSProperties}
             onClick={event => event.stopPropagation()}
             onContextMenu={event => event.preventDefault()}
         >
@@ -88,8 +77,7 @@ function SlideContextMenu({
                 disabled={!canDelete}
                 onClick={onDelete}
             />
-        </div>,
-        document.body
+        </div>
     );
 }
 

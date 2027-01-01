@@ -1,22 +1,26 @@
-import styles from './PresentationMenu.module.css';
 import Button from '../Button/Button';
+
 import usePresentationMenu from './hooks/usePresentationMenu';
 import { useExportJson } from './hooks/useExportJson';
+
 import { useImportJson } from '../../hooks/useImportJson';
 import { usePdfExport } from '../../hooks/usePdfExport';
+
 import { useAppDispatch } from '../../store/hooks';
 import { setPresentation } from '../../store/slices/presentationSlice';
 import { clearHistory } from '../../store/slices/historySlice';
+
 import type { Presentation } from '../../types/presentation';
+
 import dropdownIcon from '../../assets/images/Dropdown.svg';
+
+import styles from './PresentationMenu.module.css';
 
 type PresentationMenuProps = {
     presentation: Presentation;
 };
 
-function PresentationMenu({
-    presentation
-}: PresentationMenuProps) {
+function PresentationMenu({ presentation }: PresentationMenuProps) {
     const dispatch = useAppDispatch();
 
     const {
@@ -31,24 +35,30 @@ function PresentationMenu({
 
     const {
         fileInputRef,
-        importing,
+        importing: isImporting,
         openFilePicker,
         handleFileChange
-    } = useImportJson(importedPresentation => {
-        dispatch(setPresentation({
-            ...importedPresentation,
-            id: presentation.id
-        }));
+    } = useImportJson(handleImportedPresentation);
+
+    function handleImportedPresentation(importedPresentation: Presentation) {
+        dispatch(
+            setPresentation({
+                ...importedPresentation,
+                id: presentation.id
+            })
+        );
 
         dispatch(clearHistory());
-    });
+    }
 
     function handleImport() {
-        const confirmed = window.confirm(
+        const isConfirmed = window.confirm(
             'Replace the current presentation with an imported file?'
         );
 
-        if (!confirmed) return;
+        if (!isConfirmed) {
+            return;
+        }
 
         closeMenu();
         openFilePicker();
@@ -68,17 +78,19 @@ function PresentationMenu({
         <div className={styles.container} ref={menuRef}>
             <Button
                 className={styles.trigger}
+                aria-label="Presentation menu"
+                aria-expanded={isOpen}
                 onClick={toggleMenu}
             >
-                <img src={dropdownIcon} alt="dropdownIcon" />
+                <img src={dropdownIcon} alt="" />
             </Button>
 
             {isOpen && (
                 <div className={styles.menu}>
                     <Button
                         className={styles.menuItem}
-                        text={importing ? 'Importing…' : 'Import JSON'}
-                        disabled={importing}
+                        text={isImporting ? 'Importing…' : 'Import JSON'}
+                        disabled={isImporting}
                         onClick={handleImport}
                     />
 

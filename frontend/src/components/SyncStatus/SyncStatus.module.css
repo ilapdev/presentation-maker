@@ -1,0 +1,18 @@
+.container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #fff4dc;
+    color: #604500;
+    font: 400 12px / 18px Inter, sans-serif;
+}
+
+.container button {
+    width: auto;
+    min-height: 28px;
+    padding: 4px 10px;
+}

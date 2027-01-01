@@ -31,17 +31,13 @@ import { getUser } from '../../services/auth';
 import type { CSSProperties } from 'react';
 
 type WorkspaceProps = {
-    handleExportPdf: () => void;
     isTemplatePanelOpen: boolean;
     onCloseTemplatePanel: () => void;
-    onLogout: () => void;
 };
 
 function Workspace({
-    handleExportPdf,
     onCloseTemplatePanel,
     isTemplatePanelOpen,
-    onLogout
 }: WorkspaceProps) {
     const dispatch = useAppDispatch();
 
@@ -90,6 +86,7 @@ function Workspace({
     const {
         imageInputRef,
         openFile,
+        openImageReplacement,
         handleImageChange
     } = useAddImage();
 
@@ -128,6 +125,12 @@ function Workspace({
                                 ? undefined
                                 : handleTextChange
                         }
+                        onReplaceImage={
+                            isCommentMode
+                                ? undefined
+                                : openImageReplacement
+                        }
+                        
                     />
 
                     <CommentLayer
@@ -142,9 +145,7 @@ function Workspace({
                 </CanvasViewport>
 
                 <ToolbarModal
-                    onSavePdf={handleExportPdf}
                     onAddImage={openFile}
-                    onLogout={onLogout}
                 />
 
                 {isTemplatePanelOpen && (

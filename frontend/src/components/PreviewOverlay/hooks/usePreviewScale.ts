@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 
-const SLIDE_WIDTH = 960;
-const SLIDE_HEIGHT = 540;
+import {
+    CANVAS_WIDTH,
+    CANVAS_HEIGHT
+} from '../../../domain/canvas';
 
 function usePreviewScale(): number {
     const [scale, setScale] = useState(1);
 
     useEffect(() => {
         function handleResize() {
-            const scaleX = window.innerWidth / SLIDE_WIDTH;
-            const scaleY = window.innerHeight / SLIDE_HEIGHT;
+            const widthScale = window.innerWidth / CANVAS_WIDTH;
+            const heightScale = window.innerHeight / CANVAS_HEIGHT;
 
-            setScale(Math.min(scaleX, scaleY));
+            setScale(Math.min(widthScale, heightScale));
         }
 
         handleResize();

@@ -1,92 +1,143 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
+
 import {
     toSlidePoint,
     draftWidth
 } from '../../../domain/geometry';
+
 import type { Position } from '../../../domain/geometry';
 
-type Params = {
+type UseTextDraftOptions = {
     layerRef: RefObject<HTMLDivElement | null>;
     draftRef: RefObject<HTMLDivElement | null>;
     origin: Position;
 };
 
-export function useTextDraft({ layerRef, draftRef, origin }: Params) {
-    const cursorRef = useRef<Position>(origin);
-    const pointRef = useRef<Position>({ x: 0, y: 0 });
-    const placedRef = useRef(false);
+export function useTextDraft({
+    layerRef,
+    draftRef,
+    origin
+}: UseTextDraftOptions) {
+    const cursorPositionRef = useRef<Position>(origin);
+    const draftPositionRef = useRef<Position>({ x: 0, y: 0 });
+    const isPlacedRef = useRef(false);
 
-    const update = useCallback(() => {
+    const updateDraftPosition = useCallback(() => {
         const draft = draftRef.current;
-        const rect = layerRef.current?.getBoundingClientRect();
+        const layer = layerRef.current;
 
-        if (!draft || !rect?.width || !rect.height) return;
+        if (!draft || !layer) return;
 
-        if (!placedRef.current) {
-            const visible =
-                cursorRef.current.x >= rect.left &&
-                cursorRef.current.x <= rect.right &&
-                cursorRef.current.y >= rect.top &&
-                cursorRef.current.y <= rect.bottom;
+        const layerRect = layer.getBoundingClientRect();
 
-            if (!visible) {
+        if (!layerRect.width || !layerRect.height) {
+            draft.style.visibility = 'hidden';
+            return;
+        }
+
+        if (!isPlacedRef.current) {
+            const cursorPosition = cursorPositionRef.current;
+
+            const isCursorInside =
+                cursorPosition.x >= layerRect.left &&
+                cursorPosition.x <= layerRect.right &&
+                cursorPosition.y >= layerRect.top &&
+                cursorPosition.y <= layerRect.bottom;
+
+            if (!isCursorInside) {
                 draft.style.visibility = 'hidden';
                 return;
             }
 
-            pointRef.current = toSlidePoint(cursorRef.current, rect);
+            draftPositionRef.current = toSlidePoint(
+                cursorPosition,
+                layerRect
+            );
         }
 
-        const { x, y } = pointRef.current;
+        const { x, y } = draftPositionRef.current;
 
-        draft.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        draft.style.transform = `translate(${x}px, ${y}px)`;
         draft.style.width = `${draftWidth(x)}px`;
         draft.style.visibility = 'visible';
     }, [layerRef, draftRef]);
 
-    const setCursor = useCallback((point: Position) => {
-        cursorRef.current = point;
-    }, []);
+    function setCursorPosition(position: Position) {
+        cursorPositionRef.current = position;
+    }
 
-    const place = useCallback(() => {
-        if (placedRef.current) return false;
+    function placeDraft(): boolean {
+        if (isPlacedRef.current) return false;
 
-        const rect = layerRef.current?.getBoundingClientRect();
-        if (!rect?.width || !rect.height) return false;
+        const layerRect = layerRef.current?.getBoundingClientRect();
 
-        pointRef.current = toSlidePoint(cursorRef.current, rect);
-        placedRef.current = true;
-        update();
+        if (!layerRect?.width || !layerRect.height) return false;
+
+        draftPositionRef.current = toSlidePoint(
+            cursorPositionRef.current,
+            layerRect
+        );
+
+        isPlacedRef.current = true;
+        updateDraftPosition();
 
         return true;
-    }, [layerRef, update]);
+    }
 
     useEffect(() => {
         const layer = layerRef.current;
+
         if (!layer) return;
 
-        const onMove = (event: PointerEvent) => {
-            if (placedRef.current) return;
+        function handlePointerMove(event: PointerEvent) {
+            if (isPlacedRef.current) return;
 
-            cursorRef.current = { x: event.clientX, y: event.clientY };
-            update();
-        };
+            cursorPositionRef.current = {
+                x: event.clientX,
+                y: event.clientY
+            };
 
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('resize', update);
-        window.addEventListener('scroll', update, true);
+            updateDraftPosition();
+        }
 
-        const observer = new ResizeObserver(update);
-        observer.observe(layer);
+        const resizeObserver = new ResizeObserver(
+            updateDraftPosition
+        );
+
+        resizeObserver.observe(layer);
+
+        window.addEventListener('pointermove', handlePointerMove);
+        window.addEventListener('resize', updateDraftPosition);
+        window.addEventListener('scroll', updateDraftPosition, true);
+
+        updateDraftPosition();
 
         return () => {
-            observer.disconnect();
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('resize', update);
-            window.removeEventListener('scroll', update, true);
-        };
-    }, [layerRef, update]);
+            resizeObserver.disconnect();
 
-    return { pointRef, placedRef, setCursor, place, update };
+            window.removeEventListener(
+                'pointermove',
+                handlePointerMove
+            );
+
+            window.removeEventListener(
+                'resize',
+                updateDraftPosition
+            );
+
+            window.removeEventListener(
+                'scroll',
+                updateDraftPosition,
+                true
+            );
+        };
+    }, [layerRef, updateDraftPosition]);
+
+    return {
+        draftPositionRef,
+        isPlacedRef,
+        setCursorPosition,
+        placeDraft
+    };
 }

@@ -278,5 +278,39 @@ export const objectReducers = {
             action.payload.id,
             action.payload.content
         );
-    }
+
+        
+    },
+
+    replaceImageObject(
+        state: PresentationState,
+        action: PayloadAction<{
+            presentationId: string;
+            slideId: string;
+            objectId: string;
+            imageUrl: string;
+        }>
+    ) {
+        const {
+            presentationId,
+            slideId,
+            objectId,
+            imageUrl
+        } = action.payload;
+
+        if (state.presentation?.id !== presentationId) return;
+
+        const slide = state.presentation.slides.find(
+            slide => slide.id === slideId
+        );
+
+        const imageObject = slide?.objects.find(
+            object => object.id === objectId
+        );
+
+        if (!imageObject || imageObject.type !== 'image') return;
+
+        imageObject.imageUrl = imageUrl;
+        imageObject.isPlaceholder = false;
+    },
 };

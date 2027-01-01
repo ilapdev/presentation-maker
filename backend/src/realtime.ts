@@ -2,7 +2,6 @@ import type { FastifyInstance } from 'fastify';
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 
-import jwt from 'jsonwebtoken';
 import WebSocket, { WebSocketServer } from 'ws';
 
 import type { UserRole } from './domain/access.js';
@@ -14,33 +13,13 @@ import type {
     JoinMessage
 } from './domain/realtime.js';
 
-import { SECRET } from './config/config.js';
+import { readAuthToken } from './services/authTokens.js';
 import { prepare } from './db.js';
 
 const sessions = new Map<WebSocket, Session>();
 
 function readUser(token: string): AuthUser | null {
-    try {
-        const decoded = jwt.verify(token, SECRET, {
-            algorithms: ['HS256']
-        });
-
-        if (
-            typeof decoded !== 'object' ||
-            decoded === null ||
-            typeof decoded.id !== 'string' ||
-            typeof decoded.email !== 'string'
-        ) {
-            return null;
-        }
-
-        return {
-            id: decoded.id,
-            email: decoded.email
-        };
-    } catch {
-        return null;
-    }
+    return readAuthToken(token);
 }
 
 function readRole(

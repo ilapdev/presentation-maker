@@ -39,11 +39,9 @@ function useAuth() {
         try {
             if (mode === 'login') {
                 await login(result.data.email, result.data.password);
-                dispatch(setToast({ message: 'Successfully signed in', type: 'success' }));
             } else {
                 await register(result.data.email, result.data.password);
                 setPasswordConfirm('');
-                dispatch(setToast({ message: 'Account created', type: 'success' }));
             }
             return true;
         } catch (error) {

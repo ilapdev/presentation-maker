@@ -1,47 +1,30 @@
-import { Fragment, useCallback } from 'react';
-import { useState } from 'react';
-import styles from './SlideList.module.css';
+import type { CSSProperties } from 'react';
 
-import SlidePreview from '../SlidePreview/SlidePreview';
-import Button from '../Button/Button';
-import TextInput from '../TextInput/TextInput';
+import SlideListHeader from './SlideListHeader/SlideListHeader';
+import SlideItem from './SlideItem/SlideItem';
+import SlideContextMenu from './SlideContextMenu/SlideContextMenu';
 import PanelResizer from '../PanelResizer/PanelResizer';
-import PresentationMenu from '../PresentationMenu/PresentationMenu';
+
 import usePanelResize from '../../hooks/usePanelResize';
 import { useSlideDrag } from './hooks/useSlideDrag';
-import type { SaveStatus } from '../App/hooks/useAutoSave';
+import useSlideMenu from './hooks/useSlideMenu';
+
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import {
-    addSlide,
-    updatePresentationName,
-    setActiveSlide,
-    removeSlides,
-    duplicateSlide
-} from '../../store/slices/presentationSlice';
+import { setActiveSlide } from '../../store/slices/presentationSlice';
+
 import {
     getPresentation,
     getActiveSlideIndex
 } from '../../store/slices/selectors';
-import type { CSSProperties, MouseEvent } from 'react';
-import SlideContextMenu from './SlideContextMenu/SlideContextMenu';
 
-
-const NO_SELECTED_OBJECTS: string[] = [];
+import styles from './SlideList.module.css';
 
 type SlideListProps = {
     onAddSlideFromTemplate: () => void;
-    saveStatus: SaveStatus;
-    onSave: () => void;
-};
-
-type SlideMenuState = {
-    slideId: string;
-    x: number;
-    y: number;
 };
 
 function SlideList({
-    onAddSlideFromTemplate,
+    onAddSlideFromTemplate
 }: SlideListProps) {
     const dispatch = useAppDispatch();
 
@@ -57,73 +40,20 @@ function SlideList({
         shouldIgnoreClick
     } = useSlideDrag();
 
-    const handleNameChange = useCallback((name: string) => {
-        dispatch(updatePresentationName(name));
-    }, [dispatch]);
+    const {
+        slideMenu,
+        openSlideMenu,
+        closeSlideMenu,
+        handleDuplicateSlide,
+        handleDeleteSlide
+    } = useSlideMenu();
 
-    const addSlideInPresentation = useCallback(() => {
-        dispatch(addSlide(undefined));
-    }, [dispatch]);
-
-    const handleSlideChange = useCallback((slideId: string) => {
-        dispatch(setActiveSlide(slideId));
-    }, [dispatch]);
-
-    const [slideMenu, setSlideMenu] = useState<SlideMenuState | null>(null);
-
-    const closeSlideMenu = useCallback(() => {
-        setSlideMenu(null);
-    }, []);
-
-    function openSlideMenu(
-        event: MouseEvent<HTMLDivElement>,
-        slideId: string
-    ) {
-        event.preventDefault();
-        event.stopPropagation();
-        event.currentTarget.focus();
+    function handleSlideChange(slideId: string) {
+        if (shouldIgnoreClick()) return;
 
         dispatch(setActiveSlide(slideId));
-
-        setSlideMenu({
-            slideId,
-            x: event.clientX,
-            y: event.clientY
-        });
     }
 
-    function handleDuplicateSlide() {
-        if (!slideMenu || !presentation) return;
-
-        dispatch(duplicateSlide(slideMenu.slideId));
-        closeSlideMenu();
-    }
-
-    function handleDeleteSlide() {
-        if (!slideMenu || !presentation) return;
-        if (presentation.slides.length <= 1) return;
-
-        const index = presentation.slides.findIndex(
-            slide => slide.id === slideMenu.slideId
-        );
-
-        if (index === -1) {
-            closeSlideMenu();
-            return;
-        }
-
-        const nextSlide =
-            presentation.slides[index + 1] ??
-            presentation.slides[index - 1];
-
-        dispatch(removeSlides([slideMenu.slideId]));
-
-        if (nextSlide) {
-            dispatch(setActiveSlide(nextSlide.id));
-        }
-
-        closeSlideMenu();
-    }
     if (!presentation) return null;
 
     return (
@@ -143,110 +73,31 @@ function SlideList({
                 />
             </div>
 
-            <div className={styles.titleSection}>
-                <div className={styles.titleRow}>
-                    <TextInput
-                        className="title"
-                        value={presentation.name}
-                        placeholder="Untitled"
-                        onChange={handleNameChange}
-                    />
-
-                    <PresentationMenu presentation={presentation} />
-                </div>
-
-                <div className={styles.subtitle}>Drafts</div>
-            </div>
-
-            <div className={styles.addSlideSection}>
-                <Button
-                    item={styles.newSlideBth}
-                    text="New Slide"
-                    onClick={onAddSlideFromTemplate}
-                />
-
-                <Button
-                    onClick={addSlideInPresentation}
-                    item={styles.plus}
-                />
-            </div>
+            <SlideListHeader
+                presentation={presentation}
+                onAddSlideFromTemplate={onAddSlideFromTemplate}
+            />
 
             <div className={styles.slidesList}>
-                {presentation.slides.map((slide, index) => {
-                    const isDragging =
-                        dragPosition?.slideId === slide.id;
-
-                    const isTarget =
-                        targetSlideId === slide.id;
-
-                    return (
-                        <Fragment key={slide.id}>
-                            {isDragging && dragPosition && (
-                                <div
-                                    className={styles.dragPlaceholder}
-                                    style={{
-                                        width: dragPosition.width,
-                                        height: dragPosition.height
-                                    }}
-                                />
-                            )}
-
-                            <div
-                                data-slide-id={slide.id}
-                                onContextMenu={event => openSlideMenu(event, slide.id)}
-                                onMouseDown={(event) =>
-                                    handleSlideMouseDown(event, slide.id)
-                                }
-                                className={`${styles.slideItem} ${
-                                    index === activeSlideIndex
-                                        ? styles.selected
-                                        : ''
-                                } ${
-                                    isDragging
-                                        ? styles.dragging
-                                        : ''
-                                } ${
-                                    isTarget && !isDragging
-                                        ? styles.dragTarget
-                                        : ''
-                                }`}
-                                style={
-                                    isDragging && dragPosition
-                                        ? {
-                                            position: 'fixed',
-                                            left: dragPosition.left,
-                                            top: dragPosition.top,
-                                            width: dragPosition.width,
-                                            height: dragPosition.height,
-                                            zIndex: 1000,
-                                            pointerEvents: 'none'
-                                        }
-                                        : undefined
-                                }
-                            >
-                                <p className={styles.slideNumber}>
-                                    {index + 1}
-                                </p>
-
-                                <div
-                                    className={styles.slideCard}
-                                    onClick={() => {
-                                        if (shouldIgnoreClick()) return;
-
-                                        handleSlideChange(slide.id);
-                                    }}
-                                >
-                                    <SlidePreview
-                                        size="small"
-                                        slide={slide}
-                                        selectedObjectId={NO_SELECTED_OBJECTS}
-                                    />
-                                </div>
-                            </div>
-                        </Fragment>
-                    );
-                })}
+                {presentation.slides.map((slide, index) => (
+                    <SlideItem
+                        key={slide.id}
+                        slide={slide}
+                        number={index + 1}
+                        isSelected={index === activeSlideIndex}
+                        isTarget={targetSlideId === slide.id}
+                        dragPosition={
+                            dragPosition?.slideId === slide.id
+                                ? dragPosition
+                                : undefined
+                        }
+                        onSelect={handleSlideChange}
+                        onDragStart={handleSlideMouseDown}
+                        onContextMenu={openSlideMenu}
+                    />
+                ))}
             </div>
+
             {slideMenu && (
                 <SlideContextMenu
                     x={slideMenu.x}

@@ -5,19 +5,25 @@ export function useHistoryKeyboard() {
     const { onUndo, onRedo } = useHistoryUI();
 
     useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
+        function handleKeyDown(event: KeyboardEvent) {
             const target = event.target;
+
+            const isTextInput =
+                target instanceof HTMLInputElement ||
+                target instanceof HTMLTextAreaElement ||
+                (target instanceof HTMLElement && target.isContentEditable);
+
             if (
                 event.defaultPrevented ||
                 event.isComposing ||
-                target instanceof HTMLInputElement ||
-                target instanceof HTMLTextAreaElement ||
-                (target instanceof HTMLElement && target.isContentEditable)
+                isTextInput
             ) {
                 return;
             }
 
-            if (!(event.ctrlKey || event.metaKey) || event.repeat) {
+            const isControlPressed = event.ctrlKey || event.metaKey;
+
+            if (!isControlPressed || event.repeat) {
                 return;
             }
 
@@ -35,7 +41,7 @@ export function useHistoryKeyboard() {
                 event.preventDefault();
                 onRedo();
             }
-        };
+        }
 
         window.addEventListener('keydown', handleKeyDown);
 

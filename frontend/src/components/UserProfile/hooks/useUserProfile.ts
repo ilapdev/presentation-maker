@@ -20,14 +20,6 @@ function useUserProfile() {
 
     const handleLogout = () => {
         logout();
-
-        dispatch(
-            setToast({
-                message: 'Successfully signed out',
-                type: 'success'
-            })
-        );
-
         navigate('/login', { replace: true });
     };
 

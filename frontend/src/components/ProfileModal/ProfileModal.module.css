@@ -5,100 +5,109 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 16px;
     box-sizing: border-box;
     background: rgb(0 0 0 / 28%);
 }
 
 .modal {
-    width: 380px;
+    display: flex;
+    flex-direction: column;
+    width: 560px;
     max-width: 100%;
-    max-height: calc(100dvh - 40px);
-    overflow-y: auto;
+    height: min(680px, calc(100dvh - 32px));
+    min-height: 0;
+    overflow: hidden;
     box-sizing: border-box;
     border: 1px solid #383838;
     border-radius: 12px;
+    outline: none;
     background: #1e1e1e;
     color: #ffffff;
     box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
-    font: 400 13px/18px Inter, sans-serif;
+    font: 400 13px / 18px Inter, sans-serif;
     text-align: left;
-    animation: modalIn 160ms ease-out;
-}
-
-@keyframes modalIn {
-    from {
-        opacity: 0;
-        transform: scale(0.96) translateY(6px);
-    }
-    to {
-        opacity: 1;
-        transform: none;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .modal {
-        animation: none;
-    }
+    color-scheme: dark;
 }
 
 .header {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-shrink: 0;
     gap: 12px;
     min-height: 52px;
     padding: 0 16px;
     border-bottom: 1px solid #383838;
-    font-size: 13px;
     font-weight: 600;
 }
 
-.close {
+.modal .close {
     display: flex;
     align-items: center;
     justify-content: center;
     flex: 0 0 28px;
     width: 28px;
-    min-width: 28px;
     height: 28px;
-    margin: 0;
     padding: 0;
     border: none;
     border-radius: 5px;
     background: transparent;
-    cursor: pointer;
 }
 
 .close img {
     display: block;
     width: 24px;
     height: 24px;
-    object-fit: contain;
     filter: brightness(0) invert(1);
     pointer-events: none;
 }
 
-.close:hover {
-    opacity: 0.7;
+.modal .close:hover {
+    background: #333333;
 }
 
-.close:focus-visible {
-    outline: 2px solid #0d99ff;
-    outline-offset: 2px;
+.tabs {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+    padding: 8px 16px;
+    border-bottom: 1px solid #383838;
+}
+
+.modal .tabButton {
+    min-height: 30px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #a6a6a6;
+    font: inherit;
+}
+
+.modal .tabButton:hover {
+    background: #292929;
+}
+
+.modal .tabButton.activeTab {
+    background: #343434;
+    color: #ffffff;
 }
 
 .content {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    padding: 24px 24px;
+    flex: 1;
+    min-height: 0;
+    padding: 24px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #555555 #1e1e1e;
 }
 
 .identity {
     display: flex;
     align-items: center;
     gap: 12px;
+    margin-bottom: 20px;
     padding-bottom: 20px;
     border-bottom: 1px solid #383838;
 }
@@ -115,7 +124,6 @@
     color: #ffffff;
     font-size: 20px;
     font-weight: 600;
-    line-height: 24px;
 }
 
 .info {
@@ -126,17 +134,22 @@
 }
 
 .name {
-    color: #ffffff;
     font-size: 14px;
     font-weight: 600;
-    line-height: 20px;
     overflow-wrap: anywhere;
 }
 
-.caption {
+.email {
     color: #a6a6a6;
-    font-size: 11px;
-    line-height: 16px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.fields,
+.passwordFields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
 }
 
 .field {
@@ -153,15 +166,206 @@
 }
 
 .value {
-    display: block;
     min-width: 0;
     padding: 10px 12px;
     border: 1px solid #414141;
     border-radius: 6px;
     background: #292929;
-    color: #ffffff;
     font-size: 12px;
-    line-height: 18px;
     overflow-wrap: anywhere;
     user-select: text;
+}
+
+.passwordPanel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #383838;
+}
+
+.passwordTitle {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.passwordFields > .field:first-child {
+    grid-column: 1 / -1;
+}
+
+.modal .passwordInput {
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    border: 1px solid #414141;
+    border-radius: 6px;
+    outline: none;
+    background: #292929;
+    color: #ffffff;
+    font: inherit;
+}
+
+.modal .passwordInput:focus {
+    border-color: #0d99ff;
+    box-shadow: 0 0 0 1px #0d99ff;
+}
+
+.modal .passwordInput:disabled {
+    opacity: 0.6;
+}
+
+.caption,
+.status,
+.notice {
+    margin: 0;
+    color: #a6a6a6;
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.status {
+    margin-top: 16px;
+}
+
+.notice {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #383838;
+}
+
+.formActions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.modal .primaryButton,
+.modal .secondaryButton {
+    min-height: 32px;
+    padding: 6px 12px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.modal .primaryButton {
+    background: #0d8de3;
+    color: #ffffff;
+}
+
+.modal .primaryButton:hover:not(:disabled) {
+    background: #087bc7;
+}
+
+.modal .secondaryButton {
+    border-color: #414141;
+    background: #292929;
+    color: #ffffff;
+}
+
+.modal .secondaryButton:hover:not(:disabled) {
+    background: #343434;
+}
+
+.modal button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.modal button::before,
+.modal button::after {
+    content: none;
+    display: none;
+}
+
+.error {
+    margin: 0;
+    color: #ff9b90;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.feedback {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.commentsHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.commentsHeader button {
+    flex-shrink: 0;
+}
+
+.commentsList {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.commentCard {
+    padding: 12px;
+    border: 1px solid #383838;
+    border-radius: 8px;
+    background: #252525;
+}
+
+.commentHeader {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+}
+
+.commentAuthor {
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.commentDate,
+.commentContext {
+    color: #a6a6a6;
+    font-size: 11px;
+}
+
+.commentContext {
+    margin: 6px 0 10px;
+    overflow-wrap: anywhere;
+}
+
+.commentText {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+@media (max-width: 480px) {
+    .content {
+        padding: 16px;
+    }
+
+    .fields,
+    .passwordFields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .commentsHeader {
+        flex-direction: column;
+        gap: 10px;
+    }
 }

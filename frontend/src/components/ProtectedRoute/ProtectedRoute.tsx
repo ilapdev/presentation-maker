@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { getToken } from '../../services/auth';
 
 type ProtectedRouteProps = {
-    children: ReactNode
+    children: ReactNode;
 }
 
 function ProtectedRoute({ children }: ProtectedRouteProps) {

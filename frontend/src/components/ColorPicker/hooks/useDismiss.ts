@@ -15,16 +15,17 @@ function useDismiss({
     onDismiss
 }: UseDismissOptions): void {
     useEffect(() => {
-        if (!isActive) return;
+        if (!isActive) {
+            return;
+        }
 
         function handleClickOutside(event: MouseEvent) {
             const target = event.target as Node;
 
-            if (containerRef.current?.contains(target)) {
-                return;
-            }
+            const isInsideContainer = containerRef.current?.contains(target);
+            const isInsideTrigger = triggerRef?.current?.contains(target);
 
-            if (triggerRef?.current?.contains(target)) {
+            if (isInsideContainer || isInsideTrigger) {
                 return;
             }
 

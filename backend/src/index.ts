@@ -19,6 +19,7 @@ import registerCommentRoutes from './routes/comments.js';
 
 import { registerRealtime } from './realtime.js';
 import { PORT, HOST, FRONTEND_ORIGIN } from './config/config.js';
+import registerProfileRoutes from './routes/profile.js';
 
 await prepareUploads();
 
@@ -83,6 +84,10 @@ await app.register(registerAuthRoutes, {
 
 await app.register(registerPresentationRoutes, {
     prefix: '/api/presentations'
+});
+
+await app.register(registerProfileRoutes, {
+    prefix: '/api/profile'
 });
 
 registerRealtime(app);

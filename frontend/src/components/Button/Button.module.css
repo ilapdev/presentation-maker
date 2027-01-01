@@ -1,30 +1,29 @@
-.buttonClass {
-    font: 14px/16px 'EuclidCircularA-Light', sans-serif;
+.button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #676e78;
-    background: none;
     border: none;
     border-radius: 10px;
+    background: none;
+    color: #676e78;
+    font: 14px / 16px 'EuclidCircularA-Light', sans-serif;
     cursor: pointer;
     transition:
         background-color 0.2s ease,
         color 0.2s ease;
 }
 
-.buttonClass:focus-visible {
+.button:focus-visible {
     outline: 2px solid #0d99ff;
     outline-offset: 2px;
 }
 
-.buttonClass::after {
+.button::after {
     content: '';
     display: inline-block;
+    flex-shrink: 0;
     width: 25px;
     height: 25px;
     background-position: center;
-    outline: none;
     background-repeat: no-repeat;
-    flex-shrink: 0;
 }

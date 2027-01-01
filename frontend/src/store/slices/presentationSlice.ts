@@ -62,6 +62,7 @@ export const {
     restorePresentationState,
     setSlideBackgroundFill,
     applyRealtimePresentation,
+    replaceImageObject
 } = presentationSlice.actions;
 
 export default presentationSlice.reducer;

@@ -1,21 +1,28 @@
-import { clearCommentNavigation } from '../../../store/slices/editorSlice';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
+
 import { useCommentDrag } from './useCommentDrag';
 
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
+
 import {
     getComments,
     getActiveTool,
     getPresentation,
     getCommentNavigation
 } from '../../../store/slices/selectors';
+
 import {
     addCommentAsync,
     removeCommentAsync,
     resolveCommentAsync
 } from '../../../store/slices/commentsSlice';
-import { flushRealtime } from '../../../services/realtime';
+
+import { clearCommentNavigation } from '../../../store/slices/editorSlice';
 import { setToast } from '../../../store/slices/uiSlice';
+
+import { flushRealtime } from '../../../services/realtime';
+import { MAX_COMMENT_LENGTH } from '../../../domain/comments';
 
 type CommentPosition = {
     x: number;
@@ -27,7 +34,11 @@ type CommentAuthor = {
     email: string;
 };
 
-export function useComments(presentationId: string, slideId: string, user: CommentAuthor | null) {
+export function useComments(
+    presentationId: string,
+    slideId: string,
+    currentUser: CommentAuthor | null
+) {
     const dispatch = useAppDispatch();
 
     const comments = useAppSelector(getComments);
@@ -36,16 +47,20 @@ export function useComments(presentationId: string, slideId: string, user: Comme
     const commentNavigation = useAppSelector(getCommentNavigation);
 
     const [position, setPosition] = useState<CommentPosition | null>(null);
-
     const [activeCommentId, setActiveCommentId] = useState<string | null>(null);
-
     const [text, setText] = useState('');
     const [saving, setSaving] = useState(false);
 
     const pendingRef = useRef(false);
     const layerRef = useRef<HTMLDivElement>(null);
     const contextRef = useRef(0);
-    const { moving, setMoving, handleDragStart, ignoreClick } = useCommentDrag({
+
+    const {
+        moving,
+        setMoving,
+        handleDragStart,
+        ignoreClick
+    } = useCommentDrag({
         layerRef,
         contextRef,
         pendingRef,
@@ -61,26 +76,33 @@ export function useComments(presentationId: string, slideId: string, user: Comme
     );
 
     const visibleComments = slideComments.map(comment =>
-        moving?.id === comment.id ? { ...comment, ...moving } : comment
+        moving?.id === comment.id
+            ? { ...comment, ...moving }
+            : comment
     );
 
-    const activeComment = visibleComments.find(comment => comment.id === activeCommentId);
+    const activeComment = visibleComments.find(
+        comment => comment.id === activeCommentId
+    );
 
     const replies = activeComment
         ? comments
-              .filter(
-                  comment =>
-                      comment.parentId === activeComment.id &&
-                      comment.presentationId === presentationId &&
-                      comment.slideId === slideId &&
-                      !comment.resolved
-              )
-              .sort((first, second) => first.createdAt.localeCompare(second.createdAt))
+            .filter(
+                comment =>
+                    comment.parentId === activeComment.id &&
+                    comment.presentationId === presentationId &&
+                    comment.slideId === slideId &&
+                    !comment.resolved
+            )
+            .sort((first, second) =>
+                first.createdAt.localeCompare(second.createdAt)
+            )
         : [];
 
     useEffect(() => {
         if (activeTool !== 'comment') {
             contextRef.current++;
+
             setMoving(null);
             setPosition(null);
             setActiveCommentId(null);
@@ -90,6 +112,7 @@ export function useComments(presentationId: string, slideId: string, user: Comme
 
     useEffect(() => {
         contextRef.current++;
+
         setMoving(null);
         setPosition(null);
         setActiveCommentId(null);
@@ -119,10 +142,17 @@ export function useComments(presentationId: string, slideId: string, user: Comme
         }
 
         dispatch(clearCommentNavigation());
+
         setPosition(null);
         setText('');
         setActiveCommentId(targetComment.id);
-    }, [commentNavigation, presentationId, slideId, comments, dispatch]);
+    }, [
+        commentNavigation,
+        presentationId,
+        slideId,
+        comments,
+        dispatch
+    ]);
 
     useEffect(() => {
         if (!position && !activeCommentId) {
@@ -154,6 +184,11 @@ export function useComments(presentationId: string, slideId: string, user: Comme
         };
     }, [position, activeCommentId]);
 
+    function setCommentSaving(isSaving: boolean) {
+        pendingRef.current = isSaving;
+        setSaving(isSaving);
+    }
+
     function handleLayerClick(event: MouseEvent<HTMLDivElement>) {
         if (pendingRef.current) {
             return;
@@ -164,19 +199,22 @@ export function useComments(presentationId: string, slideId: string, user: Comme
             return;
         }
 
-        if (activeTool !== 'comment' || !user) {
+        if (activeTool !== 'comment' || !currentUser) {
             return;
         }
 
-        const rect = event.currentTarget.getBoundingClientRect();
+        const layerBounds = event.currentTarget.getBoundingClientRect();
 
-        if (rect.width === 0 || rect.height === 0) {
+        if (layerBounds.width === 0 || layerBounds.height === 0) {
             return;
         }
+
+        const x = (event.clientX - layerBounds.left) / layerBounds.width;
+        const y = (event.clientY - layerBounds.top) / layerBounds.height;
 
         setPosition({
-            x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
-            y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height))
+            x: Math.max(0, Math.min(1, x)),
+            y: Math.max(0, Math.min(1, y))
         });
 
         setActiveCommentId(null);
@@ -189,8 +227,8 @@ export function useComments(presentationId: string, slideId: string, user: Comme
         if (
             !position ||
             !message ||
-            message.length > 5000 ||
-            !user ||
+            message.length > MAX_COMMENT_LENGTH ||
+            !currentUser ||
             !presentation ||
             presentation.id !== presentationId ||
             pendingRef.current
@@ -198,10 +236,9 @@ export function useComments(presentationId: string, slideId: string, user: Comme
             return;
         }
 
-        const context = contextRef.current;
+        const requestContext = contextRef.current;
 
-        pendingRef.current = true;
-        setSaving(true);
+        setCommentSaving(true);
 
         try {
             await flushRealtime();
@@ -216,18 +253,11 @@ export function useComments(presentationId: string, slideId: string, user: Comme
                 })
             ).unwrap();
 
-            if (contextRef.current === context) {
+            if (contextRef.current === requestContext) {
                 setPosition(null);
                 setText('');
                 setActiveCommentId(comment.id);
             }
-
-            dispatch(
-                setToast({
-                    message: 'Comment added',
-                    type: 'success'
-                })
-            );
         } catch {
             dispatch(
                 setToast({
@@ -236,22 +266,26 @@ export function useComments(presentationId: string, slideId: string, user: Comme
                 })
             );
         } finally {
-            pendingRef.current = false;
-            setSaving(false);
+            setCommentSaving(false);
         }
     }
 
     async function handleAddReply() {
         const message = text.trim();
 
-        if (!activeComment || !message || message.length > 5000 || !user || pendingRef.current) {
+        if (
+            !activeComment ||
+            !message ||
+            message.length > MAX_COMMENT_LENGTH ||
+            !currentUser ||
+            pendingRef.current
+        ) {
             return;
         }
 
-        const context = contextRef.current;
+        const requestContext = contextRef.current;
 
-        pendingRef.current = true;
-        setSaving(true);
+        setCommentSaving(true);
 
         try {
             await dispatch(
@@ -265,16 +299,9 @@ export function useComments(presentationId: string, slideId: string, user: Comme
                 })
             ).unwrap();
 
-            if (contextRef.current === context) {
+            if (contextRef.current === requestContext) {
                 setText('');
             }
-
-            dispatch(
-                setToast({
-                    message: 'Reply added',
-                    type: 'success'
-                })
-            );
         } catch {
             dispatch(
                 setToast({
@@ -283,22 +310,21 @@ export function useComments(presentationId: string, slideId: string, user: Comme
                 })
             );
         } finally {
-            pendingRef.current = false;
-            setSaving(false);
+            setCommentSaving(false);
         }
     }
 
-    function handleOpenComment(id: string) {
-        if (ignoreClick.current) return;
-
-        if (pendingRef.current) {
+    function handleOpenComment(commentId: string) {
+        if (ignoreClick.current || pendingRef.current) {
             return;
         }
 
         setPosition(null);
         setText('');
 
-        setActiveCommentId(previousId => (previousId === id ? null : id));
+        setActiveCommentId(previousId =>
+            previousId === commentId ? null : commentId
+        );
     }
 
     function handleCloseComment() {
@@ -311,70 +337,58 @@ export function useComments(presentationId: string, slideId: string, user: Comme
         setText('');
     }
 
-    async function handleRemoveComment(id: string) {
+    async function handleRemoveComment(commentId: string) {
         if (pendingRef.current) {
             return;
         }
 
-        const context = contextRef.current;
-        const isRootComment = id === activeCommentId;
+        const requestContext = contextRef.current;
+        const isRootComment = commentId === activeCommentId;
 
-        pendingRef.current = true;
-        setSaving(true);
+        setCommentSaving(true);
 
         try {
-            await dispatch(removeCommentAsync(id)).unwrap();
+            await dispatch(removeCommentAsync(commentId)).unwrap();
 
-            if (isRootComment && contextRef.current === context) {
+            if (
+                isRootComment &&
+                contextRef.current === requestContext
+            ) {
                 setActiveCommentId(null);
                 setPosition(null);
                 setText('');
             }
-
-            dispatch(
-                setToast({
-                    message: isRootComment ? 'Comment deleted' : 'Reply deleted',
-                    type: 'success'
-                })
-            );
         } catch {
             dispatch(
                 setToast({
-                    message: isRootComment ? 'Failed to delete comment' : 'Failed to delete reply',
+                    message: isRootComment
+                        ? 'Failed to delete comment'
+                        : 'Failed to delete reply',
                     type: 'error'
                 })
             );
         } finally {
-            pendingRef.current = false;
-            setSaving(false);
+            setCommentSaving(false);
         }
     }
 
-    async function handleResolveComment(id: string) {
+    async function handleResolveComment(commentId: string) {
         if (pendingRef.current) {
             return;
         }
 
-        const context = contextRef.current;
+        const requestContext = contextRef.current;
 
-        pendingRef.current = true;
-        setSaving(true);
+        setCommentSaving(true);
 
         try {
-            await dispatch(resolveCommentAsync(id)).unwrap();
+            await dispatch(resolveCommentAsync(commentId)).unwrap();
 
-            if (contextRef.current === context) {
+            if (contextRef.current === requestContext) {
                 setActiveCommentId(null);
                 setPosition(null);
                 setText('');
             }
-
-            dispatch(
-                setToast({
-                    message: 'Comment resolved',
-                    type: 'success'
-                })
-            );
         } catch {
             dispatch(
                 setToast({
@@ -383,8 +397,7 @@ export function useComments(presentationId: string, slideId: string, user: Comme
                 })
             );
         } finally {
-            pendingRef.current = false;
-            setSaving(false);
+            setCommentSaving(false);
         }
     }
 

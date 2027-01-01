@@ -1,23 +1,23 @@
 import type { FastifyInstance } from 'fastify';
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
+
 import { prepare } from '../db.js';
 import { registerGoogleAuth } from './googleAuth.js';
-import { SECRET } from '../config/config.js';
+import { createAuthToken } from '../services/authTokens.js';
 
 const SALT_ROUNDS = 10;
-const TOKEN_LIFETIME = '7d';
 const MIN_PASSWORD_LENGTH = 6;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const DUMMY_PASSWORD_HASH =
     '$2b$10$C6UzMDM.H6dfI/f/IKcEe.O1cVp7VFOmzOwy3OaFqDkqOxA6FqVbK';
 
-interface User {
+interface UserRecord {
     id: string;
     email: string;
     password: string;
+    tokenVersion: number;
 }
 
 interface AuthBody {
@@ -87,11 +87,12 @@ export default async function registerAuthRoutes(
             throw error;
         }
 
-        const token = jwt.sign(
-            { id: userId, email },
-            SECRET,
-            { expiresIn: TOKEN_LIFETIME }
-        );
+        const token = createAuthToken({
+            id: userId,
+            email
+        }, 0);
+
+        reply.header('Cache-Control', 'no-store');
 
         return reply.status(201).send({
             token,
@@ -122,13 +123,20 @@ export default async function registerAuthRoutes(
         }
 
         const user = prepare(`
-            SELECT id, email, password
+            SELECT
+                id,
+                email,
+                password,
+                token_version AS tokenVersion
             FROM users
             WHERE email = ?
-        `).get(email) as User | undefined;
+        `).get(email) as UserRecord | undefined;
 
         if (!user) {
-            await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
+            await bcrypt.compare(
+                password,
+                DUMMY_PASSWORD_HASH
+            );
 
             return reply.status(401).send({
                 error: 'Invalid credentials'
@@ -146,14 +154,12 @@ export default async function registerAuthRoutes(
             });
         }
 
-        const token = jwt.sign(
-            {
-                id: user.id,
-                email: user.email
-            },
-            SECRET,
-            { expiresIn: TOKEN_LIFETIME }
-        );
+        const token = createAuthToken({
+            id: user.id,
+            email: user.email
+        }, user.tokenVersion);
+
+        reply.header('Cache-Control', 'no-store');
 
         return reply.status(200).send({
             token,
