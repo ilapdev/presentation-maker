@@ -13,7 +13,8 @@ function UserProfile() {
         initial,
         isOpen,
         toggleProfile,
-        handleLogout
+        handleLogout,
+        closeProfile
     } = useUserProfile();
 
     const [showProfile, setShowProfile] = useState(false);
@@ -24,7 +25,7 @@ function UserProfile() {
     useDismiss({
         ref: rootRef,
         active: isOpen,
-        onDismiss: toggleProfile
+        onDismiss: closeProfile
     });
 
     useDismiss({
@@ -39,9 +40,7 @@ function UserProfile() {
         : 'Unknown';
 
     function closeMenu() {
-        if (isOpen) {
-            toggleProfile();
-        }
+        closeProfile();
     }
 
     return (

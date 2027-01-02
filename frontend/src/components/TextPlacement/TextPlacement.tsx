@@ -201,7 +201,7 @@ function TextPlacement({ origin }: TextPlacementProps) {
                 <textarea
                     ref={inputRef}
                     className={styles.input}
-                    placeholder="Введите текст"
+                    placeholder=""
                     aria-label="Текст слайда"
                     onChange={handleTextChange}
                     onBlur={saveText}

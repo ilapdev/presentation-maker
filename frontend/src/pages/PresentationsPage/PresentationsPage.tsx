@@ -18,6 +18,7 @@ import searchIcon from '../../assets/images/Search.svg';
 import moreIcon from '../../assets/images/MoreActions.svg';
 import gridIcon from '../../assets/images/ShowAsGrid.svg';
 import listIcon from '../../assets/images/ShowAsList.svg';
+import ProfileModal from '../../components/ProfileModal/ProfileModal';
 
 function PresentationsPage() {
     const navigate = useNavigate();
@@ -51,6 +52,7 @@ function PresentationsPage() {
     const { menu, toggleMenu, closeMenu } = useMenus();
 
     const {
+        modalRef,
         isOpen: showProfile,
         open: openProfile,
         close: closeProfile
@@ -378,38 +380,13 @@ function PresentationsPage() {
             />
 
             {showProfile && (
-                <div
-                    className={styles.overlay}
-                    onMouseDown={event => {
-                        if (event.target === event.currentTarget) {
-                            closeProfile();
-                        }
-                    }}
-                >
-                    <div className={styles.profile}>
-                        <div className={styles.profileHeader}>
-                            <div className={styles.profileTitle}>
-                                My profile
-                            </div>
-
-                            <Button
-                                className={styles.pill}
-                                text="Done"
-                                onClick={closeProfile}
-                            />
-                        </div>
-
-                        <div className={styles.avatar}>
-                            {initial}
-                        </div>
-
-                        <div className={styles.profileName}>
-                            {userName}
-                        </div>
-
-                        <div>{email}</div>
-                    </div>
-                </div>
+                <ProfileModal
+                    modalRef={modalRef}
+                    userName={userName}
+                    email={email}
+                    initial={initial}
+                    onClose={closeProfile}
+                />
             )}
         </div>
     );

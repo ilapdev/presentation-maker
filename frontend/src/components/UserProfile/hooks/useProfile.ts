@@ -270,4 +270,7 @@ export function useProfile(activeTab: ProfileTab) {
         passwordError,
         handlePasswordSubmit
     };
+    
 }
+
+export type ProfileState = ReturnType<typeof useProfile>;

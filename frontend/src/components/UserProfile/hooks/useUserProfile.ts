@@ -23,12 +23,17 @@ function useUserProfile() {
         navigate('/login', { replace: true });
     };
 
+    function closeProfile() {
+        setIsOpen(false);
+    }
+
     return {
         user,
         initial,
         isOpen,
         toggleProfile,
-        handleLogout
+        handleLogout,
+        closeProfile
     };
 }
 

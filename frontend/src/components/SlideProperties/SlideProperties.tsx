@@ -1,7 +1,12 @@
 import { useState, useEffect } from 'react';
 
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { getActiveSlide, getPresentation, getComments } from '../../store/slices/selectors';
+import {
+    getActiveSlide,
+    getActiveSlideIndex,
+    getPresentation,
+    getComments
+} from '../../store/slices/selectors';
 
 import { clearSlideBackground, setActiveSlide } from '../../store/slices/presentationSlice';
 import { openCommentFromSidebar } from '../../store/slices/editorSlice';
@@ -29,6 +34,7 @@ function SlideProperties({ slideWidth, slideHeight }: SlidePropertiesProps) {
     const slide = useAppSelector(getActiveSlide);
     const presentation = useAppSelector(getPresentation);
     const comments = useAppSelector(getComments);
+    const activeSlideIndex = useAppSelector(getActiveSlideIndex);
 
     const [activeTab, setActiveTab] = useState<PanelTab>('design');
     const [isImageOpen, setIsImageOpen] = useState(false);
@@ -86,7 +92,12 @@ function SlideProperties({ slideWidth, slideHeight }: SlidePropertiesProps) {
         return null;
     }
 
-    const slideNames = new Map(presentation.slides.map(item => [item.id, item.name]));
+    const slideNames = new Map(
+        presentation.slides.map((slide, index) => [
+            slide.id,
+            `Слайд ${index + 1}`
+        ])
+    );
     const presentationComments =
         activeTab === 'comments'
             ? comments
@@ -138,7 +149,9 @@ function SlideProperties({ slideWidth, slideHeight }: SlidePropertiesProps) {
             </div>
 
             <div className={styles.slideHeader}>
-                <span className={styles.slideName}>{slide.name}</span>
+                <span className={styles.slideName}>
+                    Слайд {activeSlideIndex + 1}
+                </span>
             </div>
 
             <div className={styles.panelContent}>
@@ -221,7 +234,7 @@ function SlideProperties({ slideWidth, slideHeight }: SlidePropertiesProps) {
                                             <span className={styles.commentContent}>
                                                 <span className={styles.commentMeta}>
                                                     #{presentationComments.length - index}
-                                                    {' В· '}
+                                                    {' · '}
                                                     {slideNames.get(comment.slideId)}
                                                 </span>
 

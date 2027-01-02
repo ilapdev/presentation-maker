@@ -131,11 +131,13 @@ describe('updateTextObjectStyle', () => {
         
         const updateSlideId = slide.objects[0]!.id;
         const newSlide = updateTextObjectStyle(
-            slide, 
-            updateSlideId, 
-            'Courier New', 
-            20, 
-            '#FF0000'
+            slide,
+            updateSlideId,
+            {
+                fontFamily: 'Courier New',
+                fontSize: 20,
+                fontColor: '#FF0000'
+            }
         );
 
         expect(newSlide).not.toBe(slide);

@@ -10,17 +10,6 @@ const db: Database.Database = new Database(databasePath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = true');
 
-const userColumns = prepare(
-    'PRAGMA table_info(users)'
-).all() as { name: string }[];
-
-if (!userColumns.some(column => column.name === 'token_version')) {
-    prepare(`
-        ALTER TABLE users
-        ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0
-    `).run();
-}
-
 db.exec(`
     CREATE TABLE IF NOT EXISTS users (
         id TEXT PRIMARY KEY,
@@ -67,6 +56,37 @@ db.exec(`
     CREATE INDEX IF NOT EXISTS idx_comments_parent
         ON comments(parent_id);
 `);
+
+const userColumns = prepare(
+    'PRAGMA table_info(users)'
+).all() as { name: string }[];
+
+if (!userColumns.some(column => column.name === 'token_version')) {
+    prepare(`
+        ALTER TABLE users
+        ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0
+    `).run();
+}
+db.transaction(() => {
+    const result = prepare(`
+        UPDATE presentations
+        SET
+            data = replace(
+                data,
+                'http://localhost:3000/uploads/',
+                '/uploads/'
+            ),
+            thumbnail = replace(
+                thumbnail,
+                'http://localhost:3000/uploads/',
+                '/uploads/'
+            )
+        WHERE instr(data, 'http://localhost:3000/uploads/') > 0
+           OR instr(thumbnail, 'http://localhost:3000/uploads/') > 0
+    `).run();
+
+    console.log(`Исправлены ссылки в презентациях: ${result.changes}`);
+})();
 
 function prepare(query: string): Database.Statement {
     return db.prepare(query);

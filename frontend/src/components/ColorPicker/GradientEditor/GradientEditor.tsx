@@ -1,24 +1,19 @@
 import { useRef } from 'react';
-import type {
-    MouseEvent,
-    PointerEvent,
-    KeyboardEvent
-} from 'react';
+import type { MouseEvent, KeyboardEvent } from 'react';
 
 import Button from '../../Button/Button';
-
 import type { GradientFill } from '../../../types/fill';
-
 import {
     getGradientCSS,
     updateGradientStop,
     addGradientStop,
     removeGradientStop
 } from '../../../functions/gradient';
-
 import { useDomDrag } from '../../../hooks/useDomDrag';
 
-import styles from '../../ColorPicker/ColorPicker.module.css';
+import styles from '../ColorPicker.module.css';
+import GradientTypeSelect from './GradientTypeSelect/GradientTypeSelect';
+import Rotate from "../../../assets/images/Rotate.svg"
 
 type GradientEditorProps = {
     value: GradientFill;
@@ -26,9 +21,6 @@ type GradientEditorProps = {
     onSelect: (id: string) => void;
     onChange: (value: GradientFill) => void;
 };
-
-const DEFAULT_ANGLE_STEP = 1;
-const LARGE_ANGLE_STEP = 15;
 
 function GradientEditor({
     value,
@@ -39,105 +31,26 @@ function GradientEditor({
     const barRef = useRef<HTMLDivElement>(null);
     const { startDrag } = useDomDrag();
 
-    const angle = ((Math.round(value.angle) % 360) + 360) % 360;
-
-    function changeAngle(event: PointerEvent<HTMLDivElement>) {
-        const bounds = event.currentTarget.getBoundingClientRect();
-
-        const x = event.clientX - bounds.left - bounds.width / 2;
-        const y = event.clientY - bounds.top - bounds.height / 2;
-
-        if (Math.hypot(x, y) < 3) {
-            return;
-        }
-
-        const degrees = Math.atan2(x, -y) * 180 / Math.PI;
-
-        const angleStep = event.shiftKey
-            ? LARGE_ANGLE_STEP
-            : DEFAULT_ANGLE_STEP;
-
-        const nextAngle =
-            (Math.round(degrees / angleStep) * angleStep + 360) % 360;
-
-        if (nextAngle !== angle) {
-            onChange({
-                ...value,
-                angle: nextAngle
-            });
-        }
-    }
-
-    function handleAnglePointerDown(event: PointerEvent<HTMLDivElement>) {
-        if (event.button !== 0 || !event.isPrimary) {
-            return;
-        }
-
-        event.currentTarget.setPointerCapture(event.pointerId);
-
-        changeAngle(event);
-    }
-
-    function handleAnglePointerMove(event: PointerEvent<HTMLDivElement>) {
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-            changeAngle(event);
-        }
-    }
-
-    function handleAngleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-        const isIncreaseKey =
-            event.key === 'ArrowRight' || event.key === 'ArrowUp';
-
-        const isDecreaseKey =
-            event.key === 'ArrowLeft' || event.key === 'ArrowDown';
-
-        if (!isIncreaseKey && !isDecreaseKey) {
-            return;
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-
-        const angleStep = event.shiftKey
-            ? LARGE_ANGLE_STEP
-            : DEFAULT_ANGLE_STEP;
-
-        const nextAngle = (
-            angle + (isIncreaseKey ? angleStep : -angleStep) + 360
-        ) % 360;
-
-        onChange({
-            ...value,
-            angle: nextAngle
-        });
-    }
-
     function handleStopDrag(
         event: MouseEvent<HTMLButtonElement>,
         stopId: string,
         position: number
     ) {
+        if (event.button !== 0) return;
+
         event.stopPropagation();
-
-        if (event.button !== 0) {
-            return;
-        }
-
         event.currentTarget.focus();
-
         onSelect(stopId);
 
         const barWidth = barRef.current?.clientWidth ?? 0;
 
-        if (!barWidth) {
-            return;
-        }
+        if (!barWidth) return;
 
         startDrag(event, {
             onMove: deltaX => {
                 const nextPosition = Math.max(
                     0,
-                    Math.min(100, position + (deltaX / barWidth) * 100)
+                    Math.min(100, position + deltaX / barWidth * 100)
                 );
 
                 onChange(
@@ -151,15 +64,11 @@ function GradientEditor({
     }
 
     function handleAddStop(event: MouseEvent<HTMLDivElement>) {
-        if (event.target !== event.currentTarget) {
-            return;
-        }
+        if (event.target !== event.currentTarget) return;
 
         const bounds = barRef.current?.getBoundingClientRect();
 
-        if (!bounds || !bounds.width) {
-            return;
-        }
+        if (!bounds?.width) return;
 
         const position = Math.max(
             0,
@@ -179,13 +88,13 @@ function GradientEditor({
             selectedColor
         );
 
-        onChange(gradient);
-
         const newStop = gradient.stops.find(
             stop => !value.stops.some(
                 previousStop => previousStop.id === stop.id
             )
         );
+
+        onChange(gradient);
 
         if (newStop) {
             onSelect(newStop.id);
@@ -200,14 +109,16 @@ function GradientEditor({
             return;
         }
 
-        event.stopPropagation();
         event.preventDefault();
+        event.stopPropagation();
 
         const gradient = removeGradientStop(value, stopId);
 
+        if (gradient === value) return;
+
         onChange(gradient);
 
-        if (gradient !== value) {
+        if (selectedId === stopId) {
             const firstStop = gradient.stops[0];
 
             if (firstStop) {
@@ -218,50 +129,33 @@ function GradientEditor({
 
     return (
         <div className={styles.gradientEditor}>
-            <div className={styles.switcher}>
-                {(['linear', 'radial'] as const).map(gradientType => (
-                    <Button
-                        key={gradientType}
-                        aria-pressed={value.gradientType === gradientType}
-                        onClick={() => onChange({
-                            ...value,
-                            gradientType
-                        })}
-                    >
-                        {gradientType === 'linear' ? 'Linear' : 'Radial'}
-                    </Button>
-                ))}
-            </div>
-
-            {value.gradientType === 'linear' ? (
-                <div
-                    className={styles.angle}
-                    style={{ background: getGradientCSS(value) }}
-                    role="slider"
-                    tabIndex={0}
-                    aria-label="Gradient angle"
-                    aria-valuemin={0}
-                    aria-valuemax={359}
-                    aria-valuenow={angle}
-                    onPointerDown={handleAnglePointerDown}
-                    onPointerMove={handleAnglePointerMove}
-                    onKeyDown={handleAngleKeyDown}
-                >
-                    <span
-                        className={styles.needle}
-                        style={{ transform: `rotate(${angle}deg)` }}
-                    />
-
-                    <span className={styles.degrees}>
-                        {angle}°
-                    </span>
-                </div>
-            ) : (
-                <div
-                    className={styles.preview}
-                    style={{ background: getGradientCSS(value) }}
+            <div className={styles.gradientSettings}>
+                <GradientTypeSelect
+                    value={value.gradientType}
+                    onChange={gradientType => onChange({
+                        ...value,
+                        gradientType
+                    })}
                 />
-            )}
+
+                <Button
+                    className={styles.rotateGradient}
+                    title="Rotate gradient by 90°"
+                    aria-label="Rotate gradient by 90 degrees"
+                    disabled={value.gradientType !== 'linear'}
+                    onClick={() => onChange({
+                        ...value,
+                        angle: ((value.angle + 90) % 360 + 360) % 360
+                    })}
+                >
+                    <img
+                        src={Rotate}
+                        alt=""
+                        width={18}
+                        height={18}
+                    />
+                </Button>
+            </div>
 
             <div className={styles.gradientTrack}>
                 <div
@@ -269,11 +163,15 @@ function GradientEditor({
                     className={styles.gradientBar}
                     style={{ background: getGradientCSS(value, true) }}
                     onDoubleClick={handleAddStop}
+                    title="Double-click to add a color stop"
                 >
                     {value.stops.map(stop => (
                         <Button
                             key={stop.id}
-                            aria-label="Gradient stop"
+                            aria-label={`Gradient stop at ${Math.round(
+                                stop.position
+                            )}%`}
+                            aria-pressed={selectedId === stop.id}
                             className={`${styles.gradientStop} ${
                                 selectedId === stop.id
                                     ? styles.activeStop
@@ -283,13 +181,16 @@ function GradientEditor({
                                 left: `${stop.position}%`,
                                 backgroundColor: stop.color
                             }}
-                            onMouseDown={event =>
-                                handleStopDrag(event, stop.id, stop.position)
-                            }
+                            onMouseDown={event => handleStopDrag(
+                                event,
+                                stop.id,
+                                stop.position
+                            )}
                             onClick={() => onSelect(stop.id)}
-                            onKeyDown={event =>
-                                handleStopKeyDown(event, stop.id)
-                            }
+                            onKeyDown={event => handleStopKeyDown(
+                                event,
+                                stop.id
+                            )}
                         />
                     ))}
                 </div>

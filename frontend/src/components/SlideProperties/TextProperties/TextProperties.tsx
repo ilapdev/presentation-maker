@@ -1,18 +1,14 @@
-import type { CSSProperties } from 'react';
-
 import Button from '../../Button/Button';
 import TextInput from '../../TextInput/TextInput';
 import Select from '../../Select/Select';
-
 import TextNumberField from './TextNumberField/TextNumberField';
+import TextFill from './TextFill/TextFill';
 import useTextProperties from './hooks/useTextProperties';
 
 import type { TextObject } from '../../../types/objects';
 import type { TextStyleChanges } from '../../../functions/objects';
 
 import { FONTS_LIST } from '../../../assets/fonts/FONTS_LIST';
-import { getGradientCSS } from '../../../functions/gradient';
-
 import {
     changeLineHeight,
     changeLetterSpacing,
@@ -134,57 +130,14 @@ function TextProperties({
         handleTextPresetChange
     } = useTextProperties(textObject, onStyleChange);
 
-    const fontWeight = textObject.fontWeight ?? 400;
-    const fontStyle = textObject.fontStyle ?? 'normal';
+    const isBold = (textObject.fontWeight ?? 400) >= 700;
+    const isItalic = textObject.fontStyle === 'italic';
+
     const textAlign = textObject.textAlign ?? 'left';
     const listType = textObject.listType ?? 'none';
     const lineHeight = textObject.lineHeight ?? 120;
     const letterSpacing = textObject.letterSpacing ?? 0;
     const opacity = textObject.opacity ?? 1;
-
-    const isBold = fontWeight >= 700;
-    const isItalic = fontStyle === 'italic';
-
-    const fontColor = textObject.fill?.type === 'solid'
-        ? textObject.fill.color
-        : textObject.fontColor;
-
-    let activeFill: 'solid' | 'gradient' | 'image' =
-        textObject.fill?.type ?? 'solid';
-
-    if (isImageOpen || textObject.imageFill) {
-        activeFill = 'image';
-    }
-
-    let fillLabel = fontColor === '#000000'
-        ? 'Black'
-        : fontColor;
-
-    let fillPreviewStyle: CSSProperties = {
-        backgroundColor: fontColor
-    };
-
-    let openFillPicker = onOpenTextColor;
-
-    if (textObject.imageFill) {
-        fillLabel = 'Image';
-
-        fillPreviewStyle = {
-            backgroundImage: `url(${JSON.stringify(textObject.imageFill)})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center'
-        };
-
-        openFillPicker = onOpenTextFill;
-    } else if (textObject.fill?.type === 'gradient') {
-        fillLabel = 'Gradient';
-
-        fillPreviewStyle = {
-            background: getGradientCSS(textObject.fill)
-        };
-
-        openFillPicker = onOpenTextGradient;
-    }
 
     return (
         <div className={styles.textProperties}>
@@ -235,7 +188,7 @@ function TextProperties({
 
                 <div className={styles.propertyGrid}>
                     <div className={styles.propertyField}>
-                        <label>Weight</label>
+                        <span>Weight</span>
 
                         <Select
                             value={weightName}
@@ -248,7 +201,7 @@ function TextProperties({
                     </div>
 
                     <div className={styles.propertyField}>
-                        <label>Size</label>
+                        <span>Size</span>
 
                         <TextInput
                             className="inputNumber"
@@ -327,7 +280,7 @@ function TextProperties({
                         }`}
                         title="Underline"
                         aria-label="Underline"
-                        aria-pressed={Boolean(textObject.underline)}
+                        aria-pressed={textObject.underline ?? false}
                         onClick={() => onStyleChange({
                             underline: !textObject.underline
                         })}
@@ -341,7 +294,7 @@ function TextProperties({
                         }`}
                         title="Strikethrough"
                         aria-label="Strikethrough"
-                        aria-pressed={Boolean(textObject.strikethrough)}
+                        aria-pressed={textObject.strikethrough ?? false}
                         onClick={() => onStyleChange({
                             strikethrough: !textObject.strikethrough
                         })}
@@ -389,65 +342,13 @@ function TextProperties({
                 </div>
             </div>
 
-            <div className={styles.textSection}>
-                <h3 className={styles.propertyTitle}>Fill</h3>
-
-                <div className={styles.buttonGroup}>
-                    <Button
-                        item={`${styles.itemColor} ${
-                            activeFill === 'solid'
-                                ? styles.propertyActive
-                                : ''
-                        }`}
-                        title="Solid"
-                        aria-label="Solid fill"
-                        aria-pressed={activeFill === 'solid'}
-                        onClick={onOpenTextColor}
-                    />
-
-                    <Button
-                        item={`${styles.itemGradient} ${
-                            activeFill === 'gradient'
-                                ? styles.propertyActive
-                                : ''
-                        }`}
-                        title="Gradient"
-                        aria-label="Gradient fill"
-                        aria-pressed={activeFill === 'gradient'}
-                        onClick={onOpenTextGradient}
-                    />
-
-                    <Button
-                        item={`${styles.itemFoto} ${
-                            activeFill === 'image'
-                                ? styles.propertyActive
-                                : ''
-                        }`}
-                        title="Image"
-                        aria-label="Image fill"
-                        aria-pressed={activeFill === 'image'}
-                        onClick={onOpenTextFill}
-                    />
-                </div>
-
-                <Button
-                    className={styles.textColorField}
-                    onClick={openFillPicker}
-                >
-                    <span
-                        className={styles.textColorPreview}
-                        style={fillPreviewStyle}
-                        aria-hidden="true"
-                    />
-
-                    <span>{fillLabel}</span>
-
-                    <span
-                        className={styles.chevronIcon}
-                        aria-hidden="true"
-                    />
-                </Button>
-            </div>
+            <TextFill
+                textObject={textObject}
+                isImageOpen={isImageOpen}
+                onOpenColor={onOpenTextColor}
+                onOpenGradient={onOpenTextGradient}
+                onOpenImage={onOpenTextFill}
+            />
 
             <div className={styles.textSection}>
                 <div className={styles.propertyHeader}>

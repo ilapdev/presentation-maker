@@ -1,4 +1,5 @@
 import styles from './Loader.module.css';
+import Logo from "../Logo/Logo";
 
 function Loader() {
     return (
@@ -8,9 +9,7 @@ function Loader() {
             aria-label="Loading"
         >
             <div className={styles.content}>
-                <span className={styles.logo}>
-                    Maker
-                </span>
+                <Logo />
 
                 <div className={styles.track}>
                     <div className={styles.progress} />

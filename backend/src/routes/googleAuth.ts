@@ -4,10 +4,8 @@ import bcrypt from 'bcrypt';
 import { OAuth2Client } from 'google-auth-library';
 import { db, prepare } from '../db.js';
 import { createAuthToken } from '../services/authTokens.js';
-
 import {
     SALT_ROUNDS,
-    TOKEN_LIFETIME,
     MAX_GOOGLE_CODE_LENGTH
 } from '../define/auth.js';
 
@@ -17,32 +15,12 @@ interface GoogleUser {
     token_version?: number;
 }
 
-interface GoogleUserData {
-    sub: string;
-    email: string;
-    email_verified: boolean;
-}
-
 export function registerGoogleAuth(app: FastifyInstance): void {
-    const googleClientId = process.env.GOOGLE_CLIENT_ID;
-    const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 
     const frontendOrigin =
         process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173';
-
-    if (!googleClientId) {
-        throw new Error('GOOGLE_CLIENT_ID is missing in backend/.env');
-    }
-
-    if (!googleClientSecret) {
-        throw new Error('GOOGLE_CLIENT_SECRET is missing in backend/.env');
-    }
-
-    const googleClient = new OAuth2Client(
-        googleClientId,
-        googleClientSecret,
-        frontendOrigin
-    );
 
     prepare(`
         CREATE TABLE IF NOT EXISTS google_accounts (
@@ -51,6 +29,26 @@ export function registerGoogleAuth(app: FastifyInstance): void {
                 REFERENCES users(id) ON DELETE CASCADE
         )
     `).run();
+
+    if (!googleClientId || !googleClientSecret) {
+        app.post('/google/code', async (_request, reply) => {
+            return reply.status(503).send({
+                error: 'Google sign-in is not configured'
+            });
+        });
+
+        app.log.warn(
+            'Google sign-in is disabled. Configure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.'
+        );
+
+        return;
+    }
+
+    const googleClient = new OAuth2Client(
+        googleClientId,
+        googleClientSecret,
+        frontendOrigin
+    );
 
     app.post('/google/code', async (request, reply) => {
         if (
@@ -68,7 +66,7 @@ export function registerGoogleAuth(app: FastifyInstance): void {
 
         if (
             typeof requestBody?.code !== 'string' ||
-            !requestBody.code ||
+            !requestBody.code.trim() ||
             requestBody.code.length > MAX_GOOGLE_CODE_LENGTH
         ) {
             return reply.status(400).send({
@@ -76,7 +74,8 @@ export function registerGoogleAuth(app: FastifyInstance): void {
             });
         }
 
-        let googleUserData: GoogleUserData | undefined;
+        let googleUserId: string;
+        let email: string;
 
         try {
             const { tokens } = await googleClient.getToken({
@@ -93,8 +92,20 @@ export function registerGoogleAuth(app: FastifyInstance): void {
                 audience: googleClientId
             });
 
-            googleUserData = loginTicket.getPayload() as
-                GoogleUserData | undefined;
+            const googleUserData = loginTicket.getPayload();
+
+            if (
+                !googleUserData?.sub ||
+                !googleUserData.email?.trim() ||
+                googleUserData.email_verified !== true
+            ) {
+                return reply.status(401).send({
+                    error: 'Google account could not be verified'
+                });
+            }
+
+            googleUserId = googleUserData.sub;
+            email = googleUserData.email.trim().toLowerCase();
         } catch {
             app.log.warn('Google token exchange failed');
 
@@ -103,28 +114,17 @@ export function registerGoogleAuth(app: FastifyInstance): void {
             });
         }
 
-        if (
-            !googleUserData?.sub ||
-            !googleUserData.email ||
-            !googleUserData.email_verified
-        ) {
-            return reply.status(401).send({
-                error: 'Google account could not be verified'
-            });
-        }
-
-        const googleUserId = googleUserData.sub;
-
         let user = prepare(`
-            SELECT users.id, users.email, users.token_version
+            SELECT
+                users.id,
+                users.email,
+                users.token_version
             FROM google_accounts
             JOIN users ON users.id = google_accounts.user_id
             WHERE google_accounts.google_id = ?
         `).get(googleUserId) as GoogleUser | undefined;
 
         if (!user) {
-            const email = googleUserData.email.trim().toLowerCase();
-
             const existingUser = prepare(`
                 SELECT id
                 FROM users
@@ -172,7 +172,8 @@ export function registerGoogleAuth(app: FastifyInstance): void {
 
             user = {
                 id: userId,
-                email
+                email,
+                token_version: 0
             };
         }
 

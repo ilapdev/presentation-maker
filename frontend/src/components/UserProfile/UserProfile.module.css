@@ -77,6 +77,14 @@
     }
 }
 
+@media (max-width: 640px) {
+    .menu {
+        left: 0;
+        right: auto;
+        width: min(183px, calc(100vw - 24px));
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .menu {
         animation: none;

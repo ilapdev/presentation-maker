@@ -1,25 +1,31 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
 import Button from '../Button/Button';
 import TextInput from '../TextInput/TextInput';
 import GradientEditor from './GradientEditor/GradientEditor';
+import ColorArea from './ColorArea/ColorArea';
 
 import useDismiss from './hooks/useDismiss';
 import useHexColor from './hooks/useHexColor';
 
-import type { ColorFill } from '../../types/fill';
+import { useAppDispatch } from '../../store/hooks';
+import {
+    beginHistoryGroup,
+    endHistoryGroup
+} from '../../store/historyGrouping';
 
+import type { ColorFill } from '../../types/fill';
 import {
     createGradient,
     updateGradientStop
 } from '../../functions/gradient';
-
 import {
     HEX_COLOR_PATTERN,
     STANDARD_COLORS
 } from '../../domain/colors';
 
+import closeIcon from '../../assets/images/Close.svg';
 import styles from './ColorPicker.module.css';
 
 type ColorPickerProps = {
@@ -34,11 +40,11 @@ type ColorPickerProps = {
 function ColorPicker({
     isOpen,
     value,
-    title,
     onChange,
     onClose,
     triggerRef
 }: ColorPickerProps) {
+    const dispatch = useAppDispatch();
     const pickerRef = useRef<HTMLDivElement>(null);
 
     const [selectedStopId, setSelectedStopId] = useState('');
@@ -54,6 +60,16 @@ function ColorPicker({
 
     const { hex, setHex } = useHexColor(currentColor, isOpen);
 
+    useEffect(() => {
+        if (!isOpen) return;
+
+        dispatch(beginHistoryGroup());
+
+        return () => {
+            dispatch(endHistoryGroup());
+        };
+    }, [dispatch, isOpen]);
+
     useDismiss({
         isActive: isOpen,
         containerRef: pickerRef,
@@ -62,6 +78,8 @@ function ColorPicker({
     });
 
     function changeFillType(fillType: 'solid' | 'gradient') {
+        if (value.type === fillType) return;
+
         if (fillType === 'solid') {
             onChange({
                 type: 'solid',
@@ -71,14 +89,9 @@ function ColorPicker({
             return;
         }
 
-        if (value.type === 'gradient') {
-            return;
-        }
-
         const gradient = createGradient(currentColor);
 
         setSelectedStopId(gradient.stops[0]?.id ?? '');
-
         onChange(gradient);
     }
 
@@ -92,14 +105,10 @@ function ColorPicker({
             return;
         }
 
-        if (!activeStop) {
-            return;
-        }
+        if (!activeStop) return;
 
         onChange(
-            updateGradientStop(value, activeStop.id, {
-                color
-            })
+            updateGradientStop(value, activeStop.id, { color })
         );
     }
 
@@ -111,34 +120,45 @@ function ColorPicker({
         }
     }
 
-    if (!isOpen) {
-        return null;
-    }
+    if (!isOpen) return null;
+
+    const pickerTitle = value.type === 'gradient'
+        ? 'Gradient'
+        : 'Fill';
 
     return (
-        <div className={styles.container} ref={pickerRef}>
-            <div className={styles.window}>
+        <div ref={pickerRef} className={styles.container}>
+            <div
+                className={styles.window}
+                role="dialog"
+                aria-label={pickerTitle}
+            >
                 <div className={styles.header}>
-                    <span>{title}</span>
+                    <span>{pickerTitle}</span>
 
                     <Button
                         className={styles.closeButton}
                         title="Close"
+                        aria-label="Close color picker"
                         onClick={onClose}
-                    />
+                    >
+                        <img src={closeIcon} alt="" />
+                    </Button>
                 </div>
 
                 <div className={styles.colorContent}>
                     <div className={styles.switcher}>
-                        {(['solid', 'gradient'] as const).map(fillType => (
-                            <Button
-                                key={fillType}
-                                aria-pressed={value.type === fillType}
-                                onClick={() => changeFillType(fillType)}
-                            >
-                                {fillType === 'solid' ? 'Solid' : 'Gradient'}
-                            </Button>
-                        ))}
+                        <Button
+                            aria-pressed={value.type === 'solid'}
+                            onClick={() => changeFillType('solid')}
+                            text="Solid"
+                        />
+
+                        <Button
+                            aria-pressed={value.type === 'gradient'}
+                            onClick={() => changeFillType('gradient')}
+                            text="Gradient"
+                        />
                     </div>
 
                     {value.type === 'gradient' && (
@@ -150,16 +170,34 @@ function ColorPicker({
                         />
                     )}
 
+                    <ColorArea
+                        value={currentColor}
+                        onChange={changeColor}
+                    />
+
                     <div className={styles.colorValue}>
                         <span
                             className={styles.colorPreview}
                             style={{ backgroundColor: currentColor }}
+                            aria-hidden="true"
                         />
 
                         <TextInput
+                            unstyled
                             value={hex}
                             onChange={handleHexChange}
+                            onBlur={() => setHex(currentColor)}
+                            onKeyDown={event => {
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    event.currentTarget.blur();
+                                }
+                            }}
+                            aria-label="Hex color"
                             placeholder="#000000"
+                            spellCheck={false}
+                            autoComplete="off"
                         />
                     </div>
 
@@ -168,19 +206,26 @@ function ColorPicker({
                     </span>
 
                     <div className={styles.colorPalette}>
-                        {STANDARD_COLORS.map(color => (
-                            <Button
-                                key={color}
-                                className={`${styles.colorItem} ${
-                                    currentColor.toUpperCase() === color
-                                        ? styles.selectedColor
-                                        : ''
-                                }`}
-                                style={{ backgroundColor: color }}
-                                onClick={() => changeColor(color)}
-                                aria-label={color}
-                            />
-                        ))}
+                        {STANDARD_COLORS.map(color => {
+                            const isSelected =
+                                currentColor.toUpperCase() ===
+                                color.toUpperCase();
+
+                            return (
+                                <Button
+                                    key={color}
+                                    className={`${styles.colorItem} ${
+                                        isSelected
+                                            ? styles.selectedColor
+                                            : ''
+                                    }`}
+                                    style={{ backgroundColor: color }}
+                                    onClick={() => changeColor(color)}
+                                    aria-label={color}
+                                    aria-pressed={isSelected}
+                                />
+                            );
+                        })}
                     </div>
                 </div>
             </div>

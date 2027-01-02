@@ -29,8 +29,10 @@ async function uploadSlideImage(file: File): Promise<string> {
     }
 
     const data = await response.json();
+    const apiUrl = new URL(API_BASE, window.location.origin);
+    const imageUrl = new URL(data.url, apiUrl);
 
-    return new URL(data.url, API_BASE).href;
+    return imageUrl.pathname + imageUrl.search + imageUrl.hash;
 }
 
 export { uploadSlideImage };
