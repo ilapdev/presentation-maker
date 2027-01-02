@@ -34,11 +34,7 @@ function AppRouter() {
 
                 <Route
                     path="/view/:id"
-                    element={
-                        <ProtectedRoute>
-                            <ViewPage />
-                        </ProtectedRoute>
-                    }
+                    element={<ViewPage />}
                 />
 
                 <Route

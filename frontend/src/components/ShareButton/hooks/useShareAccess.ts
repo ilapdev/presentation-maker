@@ -1,12 +1,15 @@
 import { useRef, useState } from 'react';
 import { accessRequest } from '../../../services/access';
-import type { Access, Role } from '../../../services/access';
 import { logout } from '../../../services/auth';
+import type {
+    Access,
+    AccessChange
+} from '../../../services/access';
 
-export type AccessChange = {
-    email: string;
-    role: Role | 'remove';
-};
+export type {
+    AccessChange
+} from '../../../services/access';
+
 
 type CopyState = 'idle' | 'done' | 'manual';
 
@@ -24,7 +27,7 @@ function useShareAccess(presentationId: string) {
 
     const isRequestPending = useRef(false);
 
-    const link = `${window.location.origin}/editor/${encodeURIComponent(presentationId)}`;
+    const link = `${window.location.origin}/view/${encodeURIComponent(presentationId)}`;
 
     async function requestAccess(change?: AccessChange): Promise<boolean> {
         if (isRequestPending.current) {

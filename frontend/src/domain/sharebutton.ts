@@ -5,8 +5,7 @@ export const PERMISSION_NAMES = {
 };
 
 export const PERMISSION_OPTIONS = [
-    'Can view',
-    'Can edit'
+    'Can view'
 ];
 
 export const MEMBER_OPTIONS = [

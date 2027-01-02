@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-
 import { loginWithGoogleCode } from '../../../services/auth';
+import { useNavigate, useLocation } from 'react-router-dom';
+import getLoginDestination from '../../../functions/getLoginDestination';
 
 const GOOGLE_SCRIPT_ID = 'google-identity-script';
 const GOOGLE_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
@@ -32,6 +32,8 @@ type GoogleIdentity = {
 
 export function useGoogleLogin() {
     const navigate = useNavigate();
+    const location = useLocation();
+    const destination = getLoginDestination(location.state);
 
     const clientRef = useRef<GoogleCodeClient | null>(null);
 
@@ -59,7 +61,7 @@ export function useGoogleLogin() {
                 await loginWithGoogleCode(response.code);
 
                 if (!isCancelled) {
-                    navigate('/', { replace: true });
+                    navigate(destination, { replace: true });
                 }
             } catch (error) {
                 if (!isCancelled) {
@@ -145,7 +147,7 @@ export function useGoogleLogin() {
             script.removeEventListener('load', initializeGoogle);
             script.removeEventListener('error', handleScriptError);
         };
-    }, [navigate]);
+    }, [navigate, destination]);
 
     function handleLogin() {
         if (!clientRef.current || isBusy) {

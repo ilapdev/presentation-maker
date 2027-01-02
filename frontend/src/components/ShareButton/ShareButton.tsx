@@ -9,6 +9,7 @@ import ShareQrDialog from './ShareQrDialog/ShareQrDialog';
 
 import { getUser } from '../../services/auth';
 import useShareAccess from './hooks/useShareAccess';
+import ShareGeneralAccess from './ShareGeneralAccess/ShareGeneralAccess';
 
 import styles from './ShareButton.module.css';
 
@@ -75,13 +76,24 @@ function ShareButton({ id, className }: ShareButtonProps) {
                         </div>
                     )}
 
-                    {isOwner && (
+                    {isOwner && access && (
+                        <>
+                        <ShareGeneralAccess
+                            publicAccess={access.publicAccess}
+                            busy={busy}
+                            onChange={enabled => {
+                                void requestAccess({
+                                    publicAccess: enabled
+                                });
+                            }}
+                        />
                         <ShareAccessForm
                             busy={busy}
                             onAddAccess={requestAccess}
                         />
+                        </>
                     )}
-
+                        
                     {error && (
                         <div className={styles.error} role="alert">
                             {error}

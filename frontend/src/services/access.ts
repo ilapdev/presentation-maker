@@ -8,7 +8,13 @@ export type Access = {
         email: string;
         role: Role;
     }[];
+    publicAccess: boolean;
 };
+
+
+export type AccessChange =
+    | { email: string; role: Role | 'remove' }
+    | { publicAccess: boolean };
 
 const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api';
 
@@ -32,7 +38,7 @@ async function accessError(response: Response, fallback: string) {
 
 export async function accessRequest(
     id: string,
-    change?: { email: string; role: Role | 'remove' }
+    change?: AccessChange
 ): Promise<Access> {
     const token = getToken();
     if (!token) throw new Error('Sign in first');

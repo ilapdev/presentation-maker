@@ -10,6 +10,7 @@ interface Member {
 
 interface UserAccess {
     role: 'owner' | MemberRole | null;
+    public_access: number;
 }
 
 export function registerAccess(app: FastifyInstance) {
@@ -41,16 +42,19 @@ export function registerAccess(app: FastifyInstance) {
                         WHEN presentation.user_id = ? THEN 'owner'
                         ELSE access.role
                     END AS role
-                FROM presentations AS presentation
+                FROM presentations AS presentation,
+                presentation.public_access,
                 LEFT JOIN presentation_access AS access
                     ON access.presentation_id = presentation.id
                     AND access.user_id = ?
                 WHERE presentation.id = ?
+                
             `).get(
                 currentUser.id,
                 currentUser.id,
                 presentationId
             ) as UserAccess | undefined;
+            
 
             if (!userAccess?.role) {
                 return reply.code(404).send({
@@ -73,6 +77,7 @@ export function registerAccess(app: FastifyInstance) {
 
             return reply.send({
                 role: userAccess.role,
+                publicAccess: Boolean(userAccess.public_access),
                 members
             });
         }
@@ -109,13 +114,9 @@ export function registerAccess(app: FastifyInstance) {
             const email = requestBody.email.trim().toLowerCase();
             const role = requestBody.role;
 
-            if (
-                role !== 'viewer' &&
-                role !== 'editor' &&
-                role !== 'remove'
-            ) {
+            if (role !== 'viewer' && role !== 'remove') {
                 return reply.code(400).send({
-                    error: 'Invalid role'
+                    error: 'Only viewing access can be granted'
                 });
             }
 

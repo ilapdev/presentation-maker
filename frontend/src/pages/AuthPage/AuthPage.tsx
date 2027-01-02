@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import useAuth from './hooks/useAuth';
 import Button from '../../components/Button/Button';
 import GoogleLogin from '../../components/GoogleLogin/GoogleLogin';
+import getLoginDestination from '../../functions/getLoginDestination';
 
 function AuthPage() {
     const location = useLocation();

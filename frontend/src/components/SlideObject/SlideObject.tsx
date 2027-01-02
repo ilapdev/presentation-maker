@@ -202,6 +202,14 @@ function SlideObjectView({
                     onClick?.(event);
                 }}
                 onMouseDown={onMouseDown}
+                onDoubleClick={event => {
+                    if (readOnly) return;
+
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    onReplaceImage?.(object.id);
+                }}
             />
         );
     }
